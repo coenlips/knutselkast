@@ -14,6 +14,13 @@ if (!is_file(__DIR__ . '/config.php')) {
     exit;
 }
 $cfg = require __DIR__ . '/config.php';
+if (strlen((string) ($cfg['password'] ?? '')) < 10 || ($cfg['password'] ?? '') === 'kies-hier-een-lang-familiewachtwoord'
+    || ($cfg['db_user'] ?? '') === 'JOUW_GEBRUIKER') {
+    http_response_code(500);
+    header('Content-Type: application/json');
+    echo json_encode(['error' => 'vul config.php in: databasegegevens en een familie-wachtwoord van minstens 10 tekens']);
+    exit;
+}
 
 /* ---------- CORS: alleen de eigen app mag de API gebruiken ---------- */
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
