@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Knutselkast – beheer</title>
+<link rel="icon" type="image/png" href="icon-192.png">
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fd,#0e1430);--card:light-dark(#fff,#18203f);--ink:light-dark(#1b1d2a,#eef0fa);--muted:light-dark(#69708c,#9aa3c4);--line:light-dark(#e3e6f2,#2a3256);--blue:#2446d6;--sun:#ffc93c;--red:#e5385a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif}
+h1,h2{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.1;margin:0}
+header{background:var(--blue);color:#fff;padding:22px max(5vw,16px)}
+header .in{max-width:1000px;margin:auto;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header h1{font-size:30px}header p{margin:0;opacity:.8}
+main{max-width:1000px;margin:auto;padding:24px max(5vw,16px) 60px;display:grid;gap:20px}
+.card{background:var(--card);border-radius:16px;padding:20px;box-shadow:0 2px 10px rgba(10,20,80,.06)}
+.card h2{font-size:22px;margin-bottom:12px}
+button,input{font:inherit;font-size:16px}
+button{border:0;border-radius:12px;min-height:44px;padding:0 16px;font-weight:800;cursor:pointer;background:var(--line);color:var(--ink)}
+button.pri{background:var(--sun);color:#1b1d2a}button.red{background:var(--red);color:#fff}button.ghost{background:rgba(255,255,255,.18);color:#fff}
+button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+input{min-height:46px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:transparent;color:var(--ink);width:100%}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row input{flex:1 1 220px;width:auto}
+.msg{color:var(--red);font-weight:700;min-height:1.4em;margin:8px 0 0}
+.key{font:800 clamp(22px,5vw,34px)/1.2 ui-monospace,Menlo,monospace;letter-spacing:.04em;background:var(--bg);border:2px dashed var(--blue);border-radius:12px;padding:14px;text-align:center;margin:10px 0;user-select:all;overflow-wrap:anywhere}
+.note{color:var(--muted);font-size:14px}
+.fam{border-top:1px solid var(--line);padding:16px 0;display:grid;gap:10px}
+.fam:first-of-type{border-top:0}
+.fam .top{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.fam b{font-size:19px}
+.tag{font-size:13px;font-weight:800;border-radius:999px;padding:2px 10px;background:var(--line)}
+.tag.off{background:var(--red);color:#fff}
+.stats{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:14px}
+.stats span{white-space:nowrap}
+.stats strong{color:var(--ink)}
+.acts{display:flex;gap:8px;flex-wrap:wrap}.acts button{min-height:38px;font-size:14px;padding:0 12px}
+.box{background:var(--bg);border-radius:12px;padding:14px;display:grid;gap:8px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="in"><div><h1>Knutselkast · beheer</h1><p>Families en sleutels</p></div><button class="ghost" id="out" hidden>Uitloggen</button></div></header>
+<main id="main">
+  <section class="card" id="loginCard">
+    <h2>Inloggen</h2>
+    <form id="login" class="row"><input type="password" id="pw" autocomplete="current-password" placeholder="Beheerwachtwoord" aria-label="Beheerwachtwoord"><button class="pri" type="submit">Inloggen</button></form>
+    <p class="msg" id="lmsg"></p>
+  </section>
+
+  <section class="card" id="newCard" hidden>
+    <h2>Nieuwe familie</h2>
+    <form id="create" class="row"><input id="fname" maxlength="60" placeholder="Naam, bv. Familie Jansen" aria-label="Naam van de familie" autocomplete="off"><button class="pri" type="submit">Sleutel maken</button></form>
+    <p class="msg" id="cmsg"></p>
+    <div id="result" hidden></div>
+  </section>
+
+  <section class="card" id="listCard" hidden>
+    <h2>Families</h2>
+    <div id="list"><p class="note">Laden…</p></div>
+  </section>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const API=window.KK_API||'';
+const APP=location.origin+location.pathname.replace(/beheer\.html$/,'');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let token='';try{token=sessionStorage.getItem('kk-admin')||''}catch(e){}
+let fams=[],ask={};
+
+async function call(a,b){
+  const r=await fetch(API+'?a='+a,{method:b?'POST':'GET',headers:{Authorization:'Bearer '+token,...(b?{'Content-Type':'application/json'}:{})},body:b?JSON.stringify(b):undefined});
+  const j=await r.json().catch(()=>({}));
+  if(r.status===401){logout();throw new Error('Je bent uitgelogd.')}
+  if(!r.ok)throw new Error(j.error||'Er ging iets mis.');return j}
+function show(){const on=!!token;$('#loginCard').hidden=on;$('#newCard').hidden=!on;$('#listCard').hidden=!on;$('#out').hidden=!on;if(on)load()}
+function logout(){if(token)fetch(API+'?a=logout',{method:'POST',headers:{Authorization:'Bearer '+token}}).catch(()=>{});token='';try{sessionStorage.removeItem('kk-admin')}catch(e){}show()}
+
+const mb=b=>b>=1e9?(b/1e9).toFixed(1)+' GB':(b/1e6).toFixed(b<1e7?1:0)+' MB';
+const day=t=>t?new Date(t).toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'}):'nog niet';
+const invite=(name,key)=>`Hoi! Hier is jullie sleutel voor de knutselkast (${name}).\n\n1. Open ${APP} in Safari op de iPad of iPhone.\n2. Log in met deze sleutel: ${key}\n3. Tip: Deel → Zet op beginscherm.\n\nBewaar de sleutel goed; je hebt hem op elk nieuw toestel nodig.`;
+function keyBox(name,key,title){return `<div class="box"><strong>${esc(title)}</strong><div class="key">${esc(key)}</div>
+  <p class="note">Deze sleutel wordt nergens bewaard en is straks niet meer te zien. Kopieer hem nu en geef hem aan ${esc(name)}.</p>
+  <div class="row"><button class="pri" data-copy="${esc(key)}">Sleutel kopiëren</button><button data-copy="${esc(invite(name,key))}">Uitnodiging kopiëren</button></div></div>`}
+
+async function load(){try{fams=(await call('admin_list')).families||[];render()}catch(e){$('#list').innerHTML=`<p class="msg">${esc(e.message)}</p>`}}
+function render(){
+  const tot=fams.reduce((s,f)=>s+f.bytes,0);
+  $('#list').innerHTML=fams.length?`<p class="note">${fams.length} ${fams.length===1?'familie':'families'} · samen ${mb(tot)} aan foto's</p>`+fams.map(f=>{const a=ask[f.id]||'';return `<div class="fam" data-id="${esc(f.id)}">
+    <div class="top"><b>${esc(f.name)}</b>${f.disabled?'<span class="tag off">Geblokkeerd</span>':''}</div>
+    <div class="stats"><span><strong>${f.kids}</strong> kinderen</span><span><strong>${f.works}</strong> werkjes</span><span><strong>${mb(f.bytes)}</strong></span><span><strong>${f.devices}</strong> ${f.devices===1?'toestel':'toestellen'}</span><span>sinds ${day(f.created)}</span><span>laatst actief ${day(f.active)}</span></div>
+    ${a==='rename'?`<div class="row"><input id="rn-${esc(f.id)}" value="${esc(f.name)}" maxlength="60" aria-label="Nieuwe naam"><button class="pri" data-do="rename">Opslaan</button><button data-do="cancel">Annuleren</button></div>`:
+      a==='rekey'?`<div class="box"><span>Nieuwe sleutel maken? De oude sleutel werkt dan niet meer en alle toestellen van ${esc(f.name)} moeten opnieuw inloggen.</span><div class="row"><button class="red" data-do="rekey">Ja, nieuwe sleutel</button><button data-do="cancel">Annuleren</button></div></div>`:
+      a==='delete'?`<div class="box"><span>Alles van ${esc(f.name)} wordt definitief verwijderd: kinderen, werkjes en ${mb(f.bytes)} aan foto's. Typ de naam ter bevestiging.</span><div class="row"><input id="dl-${esc(f.id)}" placeholder="${esc(f.name)}" aria-label="Naam ter bevestiging" autocomplete="off"><button class="red" data-do="delete">Definitief verwijderen</button><button data-do="cancel">Annuleren</button></div></div>`:
+      a.startsWith('key:')?keyBox(f.name,a.slice(4),'Nieuwe sleutel voor '+f.name)+'<div class="row"><button data-do="cancel">Klaar</button></div>':
+      `<div class="acts"><button data-ask="rename">Naam wijzigen</button><button data-ask="rekey">Nieuwe sleutel</button><button data-do="block">${f.disabled?'Deblokkeren':'Blokkeren'}</button><button data-ask="delete">Verwijderen</button></div>`}
+    <p class="msg" id="m-${esc(f.id)}"></p></div>`}).join(''):'<p class="note">Nog geen families. Maak hierboven de eerste aan.</p>'}
+
+$('#login').addEventListener('submit',async e=>{e.preventDefault();const pw=$('#pw').value;if(!pw)return;$('#lmsg').textContent='';
+  try{const r=await fetch(API+'?a=admin_login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.token){$('#lmsg').textContent=r.status===429?'Te vaak geprobeerd. Wacht 10 minuten.':'Dat wachtwoord klopt niet.';return}
+    token=j.token;try{sessionStorage.setItem('kk-admin',token)}catch(err){}$('#pw').value='';show()}
+  catch(err){$('#lmsg').textContent='Geen verbinding met de API.'}});
+$('#out').addEventListener('click',logout);
+$('#create').addEventListener('submit',async e=>{e.preventDefault();const name=$('#fname').value.trim();if(!name){$('#fname').focus();return}$('#cmsg').textContent='';
+  const b=e.target.querySelector('button');b.disabled=true;
+  try{const j=await call('admin_create',{name});$('#fname').value='';$('#result').hidden=false;$('#result').innerHTML=keyBox(j.name,j.key,'Sleutel voor '+j.name);load()}
+  catch(err){$('#cmsg').textContent=err.message}b.disabled=false});
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.copy!==undefined){try{await navigator.clipboard.writeText(b.dataset.copy);const t=b.textContent;b.textContent='Gekopieerd ✓';setTimeout(()=>b.textContent=t,1600)}catch(err){b.textContent='Kopiëren lukte niet – selecteer de sleutel'}return}
+  const fam=b.closest('.fam');if(!fam)return;const id=fam.dataset.id,f=fams.find(x=>x.id===id);if(!f)return;
+  if(b.dataset.ask){ask[id]=b.dataset.ask;render();return}
+  const d=b.dataset.do;if(!d)return;if(d==='cancel'){delete ask[id];render();return}
+  b.disabled=true;
+  try{
+    if(d==='rename'){await call('admin_rename',{id,name:$('#rn-'+id).value.trim()});delete ask[id];await load()}
+    else if(d==='rekey'){const j=await call('admin_rekey',{id});ask[id]='key:'+j.key;await load()}
+    else if(d==='block'){await call('admin_block',{id,disabled:!f.disabled});await load()}
+    else if(d==='delete'){await call('admin_delete',{id,confirm:$('#dl-'+id).value});delete ask[id];await load()}
+  }catch(err){b.disabled=false;const m=document.getElementById('m-'+id);if(m)m.textContent=err.message}});
+show();
+}
+</script>
+</body>
+</html>

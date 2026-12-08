@@ -200,7 +200,7 @@ const kidOf=id=>kids.find(k=>k.id===id);
 const dot=(k,cls='')=>`<span class="dot ${cls}" style="background:${esc(k?.color||'#999')}">${esc((k?.name||'?').slice(0,1).toUpperCase())}</span>`;
 const rot=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))|0;return ((Math.abs(h)%7)-3)*0.7+'deg'};
 const API=window.KK_API||'';let token='';try{token=localStorage.getItem('kk-token')||''}catch(e){}
-let needLogin=false;
+let needLogin=false,familyName='';
 const src=id=>API?API+'?a=img&id='+encodeURIComponent(id)+'&t='+encodeURIComponent(token):'/_blob/'+encodeURIComponent(id);
 
 function open(id){$('#'+id).classList.add('open')}
@@ -212,12 +212,12 @@ function applyMode(){document.body.classList.toggle('kid',kidMode);try{localStor
 
 function render(){
   const n=works.length;
-  $('#sub').textContent=failed?'Opslaan werkt hier niet':!ready?'Even laden…':n?`${n} ${n===1?'werkje':'werkjes'} van ${kids.length} ${kids.length===1?'kind':'kinderen'}`:'Nog leeg – hang het eerste werkje op!';
+  $('#sub').textContent=(familyName&&ready?familyName+' · ':'')+(failed?'Opslaan werkt hier niet':!ready?'Even laden…':n?`${n} ${n===1?'werkje':'werkjes'} van ${kids.length} ${kids.length===1?'kind':'kinderen'}`:'Nog leeg – hang het eerste werkje op!');
   $('#bar').innerHTML=(kids.length?`<button class="chip t ${st.kid?'':'on'}" data-k="">Iedereen</button>`+kids.map(k=>`<button class="chip ${st.kid===k.id?'on':''}" data-k="${esc(k.id)}">${dot(k)}${esc(k.name)}</button>`).join(''):'')+
    `<span class="sep"></span>`+KINDS.map(([v,,p])=>`<button class="chip t ${st.kind===v?'on':''}" data-t="${v}">${p}</button>`).join('')+
    `<button class="chip t ${st.fav?'on':''}" data-f>♥ Favorieten</button><input id="q" type="search" placeholder="Zoeken op titel" value="${esc(st.q)}" class="parent">`;
   document.body.classList.toggle('needlogin',needLogin);
-  if(needLogin){$('#sub').textContent='Even inloggen';$('#bar').innerHTML='';$('#main').innerHTML=`<form class="empty login" id="login"><h2>Welkom in de knutselkast</h2><p>Log in met het familie-wachtwoord. Dit hoeft maar één keer per toestel.</p><input class="f" type="password" id="pw" autocomplete="current-password" aria-label="Familie-wachtwoord" placeholder="Familie-wachtwoord"><button class="big" type="submit">Inloggen</button><p id="lerr2"></p></form>`;return}
+  if(needLogin){$('#sub').textContent='Even inloggen';$('#bar').innerHTML='';$('#main').innerHTML=`<form class="empty login" id="login"><h2>Welkom in de knutselkast</h2><p>Log in met jullie familiesleutel. Dit hoeft maar één keer per toestel.</p><input class="f" type="text" id="pw" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Familiesleutel" placeholder="XXXX-XXXX-XXXX-XXXX"><button class="big" type="submit">Inloggen</button><p id="lerr2"></p></form>`;return}
   if(failed){$('#main').innerHTML=`<div class="empty"><h2>De kast zit op slot</h2><p>${API?'Er is nu geen verbinding met de opslag. Controleer je internet en probeer het straks opnieuw.':'Opslaan en foto\'s bewaren werkt alleen als je deze pagina op claude.ai opent terwijl je bent ingelogd.'}</p>${API?'<button class="big" id="retry">Opnieuw proberen</button>':''}</div>`;$('#retry')?.addEventListener('click',()=>location.reload());return}
   if(!ready)return;
   const q=st.q.trim().toLowerCase();
@@ -438,11 +438,14 @@ function drawKids(){
   <label for="kn">Nieuw kind</label><input class="f" id="kn" maxlength="24" placeholder="Voornaam" autocomplete="off">
   <label>Kleur</label><div class="cols">${COLORS.map(c=>`<button style="background:${c}" data-c="${c}" class="${c===newColor?'on':''}" aria-label="Kleur ${c}"></button>`).join('')}</div>
   <div class="row"><span class="grow"></span><button class="big" id="kadd">Toevoegen</button></div><p class="meta" id="kerr"></p>
-  <label>Ouder-code</label><div class="kl" style="border:0"><b class="meta" style="font-weight:600">${lock?'Er is een code ingesteld voor de kindmodus.':'Nog geen code. Je kiest er een als je de kindmodus aanzet.'}</b><button class="sec" id="kcode">${lock?'Wijzigen':'Instellen'}</button></div>`;
+  <label>Ouder-code</label><div class="kl" style="border:0"><b class="meta" style="font-weight:600">${lock?'Er is een code ingesteld voor de kindmodus.':'Nog geen code. Je kiest er een als je de kindmodus aanzet.'}</b><button class="sec" id="kcode">${lock?'Wijzigen':'Instellen'}</button></div>${API?`<label>Dit toestel</label><div class="kl" style="border:0"><b class="meta" style="font-weight:600">${familyName?'Ingelogd als '+esc(familyName)+'.':'Ingelogd.'}</b><button class="sec" id="klogout">Uitloggen</button></div>`:''}`;
 }
 $('#kidsSheet').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='kx'){close('ovKids');return}
   if(b.id==='kcode'){openLock('set1');return}
+  if(b.id==='klogout'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Zeker weten?';b.className='danger';return}
+    try{await fetch(API+'?a=logout',{method:'POST',headers:{Authorization:'Bearer '+token}})}catch(err){}
+    try{localStorage.removeItem('kk-token');localStorage.removeItem('kk-lock');localStorage.removeItem('kk-kidmode')}catch(err){}location.reload();return}
   if(b.dataset.c){const n=$('#kn').value;newColor=b.dataset.c;drawKids();$('#kn').value=n;return}
   try{
     if(b.dataset.rm){await db.collection('kids').doc(b.dataset.rm).delete()}
@@ -500,9 +503,9 @@ applyMode();render();
 /* ---------- eigen opslag (PHP-API op je hosting) ---------- */
 function goLogin(){token='';try{localStorage.removeItem('kk-token')}catch(e){}needLogin=true;ready=false;clearTimeout(timer);render()}
 $('#main').addEventListener('submit',async e=>{if(e.target.id!=='login')return;e.preventDefault();const b=e.target.querySelector('button'),pw=$('#pw').value;if(!pw)return;b.disabled=true;
-  try{const r=await fetch(API+'?a=login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw,device:navigator.userAgent.slice(0,90)})});const j=await r.json().catch(()=>({}));
-    if(r.ok&&j.token){try{localStorage.setItem('kk-token',j.token)}catch(err){}location.reload();return}
-    $('#lerr2').textContent=r.status===429?'Te vaak geprobeerd. Wacht een paar minuten.':'Dat wachtwoord klopt niet.'}
+  try{const r=await fetch(API+'?a=login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:pw.trim(),device:navigator.userAgent.slice(0,90)})});const j=await r.json().catch(()=>({}));
+    if(r.ok&&j.token){try{localStorage.setItem('kk-token',j.token);localStorage.removeItem('kk-lock')}catch(err){}location.reload();return}
+    $('#lerr2').textContent=r.status===429?'Te vaak geprobeerd. Wacht een paar minuten.':/geblokkeerd/.test(j.error||'')?'Deze familie is geblokkeerd.':'Deze sleutel klopt niet.'}
   catch(err){$('#lerr2').textContent='Geen verbinding met de opslag.'}b.disabled=false});
 function makeApi(){
   const COLS=['kids','works','settings'],data={kids:[],works:[],settings:[]},subs={kids:[],works:[],settings:[]};let loaded=false;
@@ -512,7 +515,7 @@ function makeApi(){
   const strip=d=>{const o={...d};delete o.id;return o};
   const snap=col=>({metadata:{fromCache:false},docs:data[col].map(d=>({id:d.id,exists:true,data:()=>strip(d)}))});
   const emit=col=>subs[col].forEach(s=>s.f(snap(col)));
-  async function refresh(){const j=await call('state');for(const c of COLS)data[c]=Array.isArray(j[c])?j[c]:[];loaded=true;COLS.forEach(emit)}
+  async function refresh(){const j=await call('state');if(j.family&&j.family.name!==familyName){familyName=j.family.name;render()}for(const c of COLS)data[c]=Array.isArray(j[c])?j[c]:[];loaded=true;COLS.forEach(emit)}
   refresh().catch(err=>{for(const c of COLS)subs[c].forEach(s=>s.err&&s.err(err))});
   setInterval(()=>{if(document.visibilityState==='visible')refresh().catch(()=>{})},20000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh().catch(()=>{})});

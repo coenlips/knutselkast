@@ -9,6 +9,7 @@ Kinderen kunnen op de iPad zelf een foto maken; de app knipt het werkje automati
 ```
 docs/                    → de app (wordt door GitHub Pages online gezet)
   index.html             → de hele app
+  beheer.html            → beheerpagina: families aanmaken en sleutels uitgeven
   config.js              → adres van de API
   CNAME                  → knutselkast.coenlips.nl
   manifest.webmanifest, icon-*.png → app-icoon op het beginscherm
@@ -28,8 +29,8 @@ server/knutselkast-api/  → uploaden naar je hosting als coenlips.nl/knutselkas
    `.htaccess`-bestanden mee (ook die in `uploads/`).
 3. Kopieer `config.example.php` naar `config.php` (op de hosting) en vul in:
    - de databasegegevens,
-   - een **familie-wachtwoord** (lang, bv. drie losse woorden). Daarmee log je
-     één keer in op elk toestel.
+   - een **beheerwachtwoord** (`admin_password`, minstens 12 tekens). Daarmee log je
+     in op de beheerpagina om families en sleutels te maken.
 4. Zorg dat de map `uploads/` schrijfbaar is voor PHP (meestal al zo; anders rechten 755).
 5. Controleer dat coenlips.nl via **https** werkt (nodig, want de app draait op https).
 6. Test: open `https://coenlips.nl/knutselkast-api/?a=state` in je browser.
@@ -51,8 +52,30 @@ Foto's worden in de app al verkleind tot max. ±2200 pixels (meestal 0,5–1,5 M
    |-------|-----------|----------------------|
    | CNAME | knutselkast | coenlips.github.io.  |
 
-3. Open https://knutselkast.coenlips.nl, log in met het familie-wachtwoord en
-   voeg onder **Kinderen** de namen toe.
+3. Open https://knutselkast.coenlips.nl/beheer.html, log in met het beheerwachtwoord
+   en maak een familie aan (zie hieronder).
+
+## Families en sleutels
+
+Elke familie heeft een eigen **familiesleutel** (bv. `K7QM-3XRT-P2HD-9WNE`) en ziet
+alleen haar eigen kinderen en werkjes.
+
+- **Beheerpagina:** https://knutselkast.coenlips.nl/beheer.html
+- **Nieuwe familie:** vul een naam in → *Sleutel maken*. De sleutel staat maar één keer
+  in beeld (hij wordt alleen versleuteld bewaard). Kopieer de sleutel of de complete
+  uitnodiging en stuur die naar de familie.
+- **Sleutel kwijt of uitgelekt:** *Nieuwe sleutel*. Alle toestellen van die familie
+  worden uitgelogd en moeten met de nieuwe sleutel opnieuw inloggen.
+- **Blokkeren:** de familie kan tijdelijk niet meer inloggen; de gegevens blijven bewaard.
+- **Verwijderen:** alle werkjes en foto's van die familie worden definitief gewist
+  (je moet ter bevestiging de naam intypen).
+- Hoofd- en kleine letters, spaties en streepjes in de sleutel maken niet uit.
+
+**Overstappen van de oude versie (één familie):** bij de eerste aanroep van de nieuwe
+`index.php` worden alle bestaande gegevens ondergebracht in de familie `first_family_name`.
+Het oude `password` uit `config.php` wordt de sleutel van die familie, en toestellen
+die al ingelogd zijn blijven gewoon ingelogd. Daarna kun je via de beheerpagina een
+nieuwe sleutel voor je eigen familie maken.
 
 ## Wijzigingen doorvoeren
 
@@ -65,17 +88,19 @@ Foto's worden in de app al verkleind tot max. ±2200 pixels (meestal 0,5–1,5 M
 ## 3. Op de iPad en iPhone
 
 Open https://knutselkast.coenlips.nl in Safari → Deel → **Zet op beginscherm**.
-Log één keer in met het familie-wachtwoord. Zet op de iPad de **kindmodus** aan;
+Log één keer in met de familiesleutel. (Uitloggen: Kinderen → *Dit toestel*.) Zet op de iPad de **kindmodus** aan;
 je kiest dan een ouder-code van 4 cijfers waarmee je hem weer uitzet.
 
 ## Veiligheid
 
-- Zonder familie-wachtwoord is niets te zien of te wijzigen; foto's zijn alleen via
-  de API op te vragen met een geldige inlog.
+- Zonder familiesleutel is niets te zien of te wijzigen; foto's zijn alleen via
+  de API op te vragen met een geldige inlog, en alleen door de eigen familie.
+- Sleutels en inlogtokens worden alleen als hash (sha256) bewaard.
+- Een beheer-inlog verloopt na 12 uur en kan geen familiegegevens lezen.
 - Na 5 foute inlogpogingen wacht de API 10 minuten.
 - Alleen https://knutselkast.coenlips.nl mag de API gebruiken (instelling `origins`).
-- Toestel kwijt? Leeg dan de tabel `kk_tokens` in de database; alle toestellen
-  moeten daarna opnieuw inloggen. Verander eventueel ook het familie-wachtwoord.
+- Toestel kwijt? Geef die familie op de beheerpagina een *Nieuwe sleutel*; alle
+  toestellen van die familie moeten daarna opnieuw inloggen.
 
 ## Back-up
 

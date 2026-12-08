@@ -1,25 +1,28 @@
 <?php
 /**
- * Knutselkast API
- * Eén bestand dat de app verbindt met je MySQL-database en de foto's bewaart.
- * Zet dit samen met config.php en de map uploads/ in de map knutselkast-api op coenlips.nl (https://coenlips.nl/knutselkast-api/)
+ * Knutselkast API (meerdere families)
+ * Verbindt de app met je MySQL-database en bewaart de foto's.
+ * Staat in de map knutselkast-api op coenlips.nl (https://coenlips.nl/knutselkast-api/)
  * Werkt met PHP 7.4 en hoger.
+ *
+ * Elke familie logt in met een eigen sleutel en ziet alleen haar eigen werkjes.
+ * Families en sleutels beheer je op de beheerpagina (beheer.html) met het beheerwachtwoord.
  */
 declare(strict_types=1);
 
-if (!is_file(__DIR__ . '/config.php')) {
+function early_fail(string $msg): void
+{
     http_response_code(500);
     header('Content-Type: application/json');
-    echo json_encode(['error' => 'config.php ontbreekt (kopieer config.example.php)']);
+    echo json_encode(['error' => $msg]);
     exit;
 }
+if (!is_file(__DIR__ . '/config.php')) early_fail('config.php ontbreekt (kopieer config.example.php)');
 $cfg = require __DIR__ . '/config.php';
-if (strlen((string) ($cfg['password'] ?? '')) < 10 || ($cfg['password'] ?? '') === 'kies-hier-een-lang-familiewachtwoord'
-    || ($cfg['db_user'] ?? '') === 'JOUW_GEBRUIKER') {
-    http_response_code(500);
-    header('Content-Type: application/json');
-    echo json_encode(['error' => 'vul config.php in: databasegegevens en een familie-wachtwoord van minstens 10 tekens']);
-    exit;
+$ADMIN_PW = (string) ($cfg['admin_password'] ?? '');
+if (($cfg['db_user'] ?? '') === 'JOUW_GEBRUIKER') early_fail('vul config.php in: databasegegevens');
+if (strlen($ADMIN_PW) < 12 || $ADMIN_PW === 'kies-hier-een-lang-beheerwachtwoord') {
+    early_fail('vul config.php in: een beheerwachtwoord (admin_password) van minstens 12 tekens');
 }
 
 /* ---------- CORS: alleen de eigen app mag de API gebruiken ---------- */
@@ -65,6 +68,26 @@ function client_ip(): string
 {
     return substr((string) ($_SERVER['REMOTE_ADDR'] ?? '?'), 0, 64);
 }
+function rid(int $bytes = 8): string
+{
+    return bin2hex(random_bytes($bytes));
+}
+// Sleutels: hoofdletters/cijfers, streepjes en spaties tellen niet mee.
+function norm_key(string $k): string
+{
+    return preg_replace('/[^A-Z0-9]/', '', strtoupper($k)) ?? '';
+}
+function key_hash(string $k): string
+{
+    return hash('sha256', 'kk-key:' . norm_key($k));
+}
+function new_key(): string
+{
+    $abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // zonder 0/O en 1/I
+    $s = '';
+    for ($i = 0; $i < 16; $i++) $s .= $abc[random_int(0, strlen($abc) - 1)];
+    return implode('-', str_split($s, 4));
+}
 
 /* ---------- database ---------- */
 try {
@@ -77,45 +100,106 @@ try {
     fail('geen verbinding met de database', 500);
 }
 
-// Tabellen worden bij het eerste gebruik vanzelf aangemaakt.
-$pdo->exec("CREATE TABLE IF NOT EXISTS kk_docs (
-    col VARCHAR(20) NOT NULL, id VARCHAR(64) NOT NULL, data MEDIUMTEXT NOT NULL, updated BIGINT NOT NULL,
-    PRIMARY KEY (col, id)) DEFAULT CHARSET=utf8mb4");
-$pdo->exec("CREATE TABLE IF NOT EXISTS kk_tokens (
-    hash CHAR(64) NOT NULL PRIMARY KEY, created BIGINT NOT NULL, device VARCHAR(100) NOT NULL DEFAULT '') DEFAULT CHARSET=utf8mb4");
-$pdo->exec("CREATE TABLE IF NOT EXISTS kk_files (
-    id CHAR(32) NOT NULL PRIMARY KEY, ext VARCHAR(4) NOT NULL, bytes INT NOT NULL, created BIGINT NOT NULL) DEFAULT CHARSET=utf8mb4");
-$pdo->exec("CREATE TABLE IF NOT EXISTS kk_fails (
-    ip VARCHAR(64) NOT NULL PRIMARY KEY, n INT NOT NULL, last BIGINT NOT NULL) DEFAULT CHARSET=utf8mb4");
+/* ---------- tabellen aanmaken / bijwerken (gaat vanzelf) ---------- */
+$pdo->exec("CREATE TABLE IF NOT EXISTS kk_meta (k VARCHAR(32) NOT NULL PRIMARY KEY, v VARCHAR(255) NOT NULL) DEFAULT CHARSET=utf8mb4");
+$ver = (int) ($pdo->query("SELECT v FROM kk_meta WHERE k = 'schema'")->fetchColumn() ?: 0);
+if ($ver < 2) {
+    $has = function (string $t) use ($pdo): bool {
+        return (bool) $pdo->query("SHOW TABLES LIKE " . $pdo->quote($t))->fetchColumn();
+    };
+    $hasCol = function (string $t, string $c) use ($pdo): bool {
+        return (bool) $pdo->query("SHOW COLUMNS FROM `$t` LIKE " . $pdo->quote($c))->fetchColumn();
+    };
+    $pdo->exec("CREATE TABLE IF NOT EXISTS kk_families (
+        id VARCHAR(32) NOT NULL PRIMARY KEY, name VARCHAR(80) NOT NULL, key_hash CHAR(64) NOT NULL UNIQUE,
+        created BIGINT NOT NULL, disabled TINYINT NOT NULL DEFAULT 0) DEFAULT CHARSET=utf8mb4");
+    // versie 1 (één familie) → versie 2: kolom 'family' toevoegen
+    if ($has('kk_docs') && !$hasCol('kk_docs', 'family')) {
+        $pdo->exec("ALTER TABLE kk_docs ADD family VARCHAR(32) NOT NULL DEFAULT '' FIRST, DROP PRIMARY KEY, ADD PRIMARY KEY (family, col, id)");
+    }
+    if ($has('kk_files') && !$hasCol('kk_files', 'family')) {
+        $pdo->exec("ALTER TABLE kk_files ADD family VARCHAR(32) NOT NULL DEFAULT '' AFTER id, ADD INDEX (family)");
+    }
+    if ($has('kk_tokens') && !$hasCol('kk_tokens', 'family')) {
+        $pdo->exec("ALTER TABLE kk_tokens ADD family VARCHAR(32) NOT NULL DEFAULT '' AFTER hash, ADD INDEX (family)");
+    }
+    $pdo->exec("CREATE TABLE IF NOT EXISTS kk_docs (
+        family VARCHAR(32) NOT NULL, col VARCHAR(20) NOT NULL, id VARCHAR(64) NOT NULL, data MEDIUMTEXT NOT NULL, updated BIGINT NOT NULL,
+        PRIMARY KEY (family, col, id)) DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS kk_files (
+        id CHAR(32) NOT NULL PRIMARY KEY, family VARCHAR(32) NOT NULL, ext VARCHAR(4) NOT NULL, bytes INT NOT NULL, created BIGINT NOT NULL,
+        INDEX (family)) DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS kk_tokens (
+        hash CHAR(64) NOT NULL PRIMARY KEY, family VARCHAR(32) NOT NULL, created BIGINT NOT NULL, device VARCHAR(100) NOT NULL DEFAULT '',
+        INDEX (family)) DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS kk_fails (
+        ip VARCHAR(64) NOT NULL PRIMARY KEY, n INT NOT NULL, last BIGINT NOT NULL) DEFAULT CHARSET=utf8mb4");
+    // Bestaande gegevens (van vóór meerdere families) horen bij de eerste familie.
+    $old = (int) $pdo->query("SELECT (SELECT COUNT(*) FROM kk_docs WHERE family = '') + (SELECT COUNT(*) FROM kk_files WHERE family = '') + (SELECT COUNT(*) FROM kk_tokens WHERE family = '')")->fetchColumn();
+    if ($old > 0) {
+        $fid = rid();
+        $legacy = (string) ($cfg['password'] ?? '');
+        $pdo->prepare('INSERT INTO kk_families (id, name, key_hash, created) VALUES (?, ?, ?, ?)')
+            ->execute([$fid, (string) ($cfg['first_family_name'] ?? 'Eerste familie'), key_hash($legacy !== '' ? $legacy : new_key()), now()]);
+        foreach (['kk_docs', 'kk_files', 'kk_tokens'] as $t) {
+            $pdo->prepare("UPDATE `$t` SET family = ? WHERE family = ''")->execute([$fid]);
+        }
+    }
+    $pdo->exec("REPLACE INTO kk_meta (k, v) VALUES ('schema', '2')");
+}
 
 const COLS = ['kids', 'works', 'settings'];
+const ADMIN = '*beheer*';
 $UPLOADS = __DIR__ . '/uploads';
 $action = (string) ($_GET['a'] ?? '');
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
-/* ---------- inloggen met het familie-wachtwoord ---------- */
-if ($action === 'login') {
-    if ($method !== 'POST') fail('POST verwacht', 405);
-    $ip = client_ip();
+/* ---------- bescherming tegen raden ---------- */
+function check_fails(PDO $pdo): void
+{
     $st = $pdo->prepare('SELECT n, last FROM kk_fails WHERE ip = ?');
-    $st->execute([$ip]);
+    $st->execute([client_ip()]);
     $f = $st->fetch();
     if ($f && (int) $f['n'] >= 5 && now() - (int) $f['last'] < 10 * 60 * 1000) fail('te vaak geprobeerd', 429);
+}
+function add_fail(PDO $pdo): void
+{
+    $pdo->prepare('INSERT INTO kk_fails (ip, n, last) VALUES (?, 1, ?) ON DUPLICATE KEY UPDATE n = IF(last < ?, 1, n + 1), last = VALUES(last)')
+        ->execute([client_ip(), now(), now() - 10 * 60 * 1000]);
+    usleep(800000);
+}
+function issue_token(PDO $pdo, string $family, string $device): string
+{
+    $pdo->prepare('DELETE FROM kk_fails WHERE ip = ?')->execute([client_ip()]);
+    $t = bin2hex(random_bytes(32));
+    $pdo->prepare('INSERT INTO kk_tokens (hash, family, created, device) VALUES (?, ?, ?, ?)')
+        ->execute([hash('sha256', $t), $family, now(), substr($device, 0, 100)]);
+    return $t;
+}
 
+/* ---------- inloggen: familie met sleutel, beheerder met beheerwachtwoord ---------- */
+if ($action === 'login' || $action === 'admin_login') {
+    if ($method !== 'POST') fail('POST verwacht', 405);
+    check_fails($pdo);
     $b = body();
-    $pw = (string) ($b['password'] ?? '');
-    $ok = $pw !== '' && hash_equals(hash('sha256', (string) $cfg['password']), hash('sha256', $pw));
-    if (!$ok) {
-        $pdo->prepare('INSERT INTO kk_fails (ip, n, last) VALUES (?, 1, ?) ON DUPLICATE KEY UPDATE n = IF(last < ?, 1, n + 1), last = VALUES(last)')
-            ->execute([$ip, now(), now() - 10 * 60 * 1000]);
-        usleep(800000);
-        fail('onjuist wachtwoord', 403);
+    if ($action === 'admin_login') {
+        $pw = (string) ($b['password'] ?? '');
+        if ($pw === '' || !hash_equals(hash('sha256', $ADMIN_PW), hash('sha256', $pw))) {
+            add_fail($pdo);
+            fail('onjuist wachtwoord', 403);
+        }
+        out(['token' => issue_token($pdo, ADMIN, 'beheer')]);
     }
-    $pdo->prepare('DELETE FROM kk_fails WHERE ip = ?')->execute([$ip]);
-    $token = bin2hex(random_bytes(32));
-    $pdo->prepare('INSERT INTO kk_tokens (hash, created, device) VALUES (?, ?, ?)')
-        ->execute([hash('sha256', $token), now(), substr((string) ($b['device'] ?? ''), 0, 100)]);
-    out(['token' => $token]);
+    $key = (string) ($b['key'] ?? $b['password'] ?? '');
+    $st = $pdo->prepare('SELECT id, disabled FROM kk_families WHERE key_hash = ?');
+    $st->execute([key_hash($key)]);
+    $fam = $st->fetch();
+    if ($key === '' || !$fam) {
+        add_fail($pdo);
+        fail('onbekende sleutel', 403);
+    }
+    if ((int) $fam['disabled']) fail('deze familie is geblokkeerd', 403);
+    out(['token' => issue_token($pdo, $fam['id'], (string) ($b['device'] ?? ''))]);
 }
 
 /* ---------- alle andere acties: alleen met geldige sleutel ---------- */
@@ -124,24 +208,103 @@ $token = '';
 if (stripos($auth, 'Bearer ') === 0) $token = trim(substr($auth, 7));
 if ($token === '' && isset($_GET['t'])) $token = (string) $_GET['t']; // voor <img>-links
 if (!preg_match('/^[a-f0-9]{64}$/', $token)) fail('niet ingelogd', 401);
-$st = $pdo->prepare('SELECT 1 FROM kk_tokens WHERE hash = ?');
+$st = $pdo->prepare('SELECT t.family, t.created, f.name, f.disabled FROM kk_tokens t LEFT JOIN kk_families f ON f.id = t.family WHERE t.hash = ?');
 $st->execute([hash('sha256', $token)]);
-if (!$st->fetch()) fail('niet ingelogd', 401);
+$me = $st->fetch();
+if (!$me) fail('niet ingelogd', 401);
+$isAdmin = $me['family'] === ADMIN;
+if ($isAdmin && now() - (int) $me['created'] > 12 * 3600 * 1000) fail('niet ingelogd', 401); // beheer: 12 uur geldig
+if (!$isAdmin && ($me['name'] === null || (int) $me['disabled'])) fail('niet ingelogd', 401);
+$FAM = $me['family'];
+
+if ($action === 'logout') {
+    $pdo->prepare('DELETE FROM kk_tokens WHERE hash = ?')->execute([hash('sha256', $token)]);
+    out(['ok' => true]);
+}
 
 function valid_id($id): bool
 {
     return is_string($id) && preg_match('/^[A-Za-z0-9_-]{1,64}$/', $id) === 1;
 }
+function delete_family_files(PDO $pdo, string $fam, string $dir): void
+{
+    $st = $pdo->prepare('SELECT id, ext FROM kk_files WHERE family = ?');
+    $st->execute([$fam]);
+    foreach ($st->fetchAll() as $f) {
+        $p = "$dir/{$f['id']}.{$f['ext']}";
+        if (is_file($p)) unlink($p);
+    }
+    $pdo->prepare('DELETE FROM kk_files WHERE family = ?')->execute([$fam]);
+}
 
+/* ---------- beheer ---------- */
+if (strpos($action, 'admin_') === 0) {
+    if (!$isAdmin) fail('alleen voor beheer', 403);
+    if ($action === 'admin_list') {
+        $rows = $pdo->query("SELECT f.id, f.name, f.created, f.disabled,
+            (SELECT COUNT(*) FROM kk_docs d WHERE d.family = f.id AND d.col = 'works') AS works,
+            (SELECT COUNT(*) FROM kk_docs d WHERE d.family = f.id AND d.col = 'kids') AS kids,
+            (SELECT COALESCE(SUM(bytes), 0) FROM kk_files x WHERE x.family = f.id) AS bytes,
+            (SELECT MAX(updated) FROM kk_docs d WHERE d.family = f.id) AS active,
+            (SELECT COUNT(*) FROM kk_tokens t WHERE t.family = f.id) AS devices
+            FROM kk_families f ORDER BY f.created")->fetchAll();
+        foreach ($rows as &$r) foreach (['created', 'disabled', 'works', 'kids', 'bytes', 'active', 'devices'] as $k) $r[$k] = (int) $r[$k];
+        out(['families' => $rows]);
+    }
+    if ($method !== 'POST') fail('POST verwacht', 405);
+    $b = body();
+    if ($action === 'admin_create') {
+        $name = trim((string) ($b['name'] ?? ''));
+        if ($name === '' || strlen($name) > 160) fail('geef de familie een naam');
+        $key = new_key();
+        $id = rid();
+        $pdo->prepare('INSERT INTO kk_families (id, name, key_hash, created) VALUES (?, ?, ?, ?)')->execute([$id, $name, key_hash($key), now()]);
+        out(['id' => $id, 'name' => $name, 'key' => $key]);
+    }
+    $id = (string) ($b['id'] ?? '');
+    $st = $pdo->prepare('SELECT id, name FROM kk_families WHERE id = ?');
+    $st->execute([$id]);
+    $fam = $st->fetch();
+    if (!$fam) fail('onbekende familie', 404);
+    if ($action === 'admin_rename') {
+        $name = trim((string) ($b['name'] ?? ''));
+        if ($name === '' || strlen($name) > 160) fail('geef de familie een naam');
+        $pdo->prepare('UPDATE kk_families SET name = ? WHERE id = ?')->execute([$name, $id]);
+        out(['ok' => true]);
+    }
+    if ($action === 'admin_rekey') { // nieuwe sleutel; alle toestellen van die familie moeten opnieuw inloggen
+        $key = new_key();
+        $pdo->prepare('UPDATE kk_families SET key_hash = ? WHERE id = ?')->execute([key_hash($key), $id]);
+        $pdo->prepare('DELETE FROM kk_tokens WHERE family = ?')->execute([$id]);
+        out(['key' => $key]);
+    }
+    if ($action === 'admin_block') {
+        $off = !empty($b['disabled']) ? 1 : 0;
+        $pdo->prepare('UPDATE kk_families SET disabled = ? WHERE id = ?')->execute([$off, $id]);
+        out(['ok' => true]);
+    }
+    if ($action === 'admin_delete') {
+        if (trim((string) ($b['confirm'] ?? '')) !== $fam['name']) fail('typ de naam van de familie ter bevestiging');
+        delete_family_files($pdo, $id, $UPLOADS);
+        foreach (['kk_docs', 'kk_tokens'] as $t) $pdo->prepare("DELETE FROM `$t` WHERE family = ?")->execute([$id]);
+        $pdo->prepare('DELETE FROM kk_families WHERE id = ?')->execute([$id]);
+        out(['ok' => true]);
+    }
+    fail('onbekende actie', 404);
+}
+if ($isAdmin) fail('log in als familie om de kast te gebruiken', 403);
+
+/* ---------- de kast van deze familie ---------- */
 switch ($action) {
     case 'state': {
-        $res = ['kids' => [], 'works' => [], 'settings' => []];
-        foreach ($pdo->query('SELECT col, id, data FROM kk_docs') as $row) {
+        $res = ['family' => ['name' => $me['name']], 'kids' => [], 'works' => [], 'settings' => []];
+        $st = $pdo->prepare('SELECT col, id, data FROM kk_docs WHERE family = ?');
+        $st->execute([$FAM]);
+        foreach ($st->fetchAll() as $row) {
             if (!isset($res[$row['col']])) continue;
             $d = json_decode($row['data'], true);
             if (!is_array($d)) continue;
             if ($row['col'] === 'settings' && $row['id'] === 'lock') {
-                // alleen wat de app nodig heeft om de ouder-code te controleren
                 $d = ['salt' => $d['salt'] ?? '', 'hash' => $d['hash'] ?? '', 'set' => $d['set'] ?? 0];
             }
             $d['id'] = $row['id'];
@@ -159,16 +322,16 @@ switch ($action) {
         if (!in_array($col, COLS, true) || !valid_id($id) || !is_array($data)) fail('ongeldige gegevens');
         unset($data['id']);
         if (!empty($b['merge'])) {
-            $st = $pdo->prepare('SELECT data FROM kk_docs WHERE col = ? AND id = ?');
-            $st->execute([$col, $id]);
+            $st = $pdo->prepare('SELECT data FROM kk_docs WHERE family = ? AND col = ? AND id = ?');
+            $st->execute([$FAM, $col, $id]);
             $old = $st->fetchColumn();
             $old = $old ? json_decode((string) $old, true) : [];
             $data = array_merge(is_array($old) ? $old : [], $data);
         }
         $json = json_encode($data, JSON_UNESCAPED_UNICODE);
         if ($json === false || strlen($json) > 20000) fail('te groot', 413);
-        $pdo->prepare('INSERT INTO kk_docs (col, id, data, updated) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE data = VALUES(data), updated = VALUES(updated)')
-            ->execute([$col, $id, $json, now()]);
+        $pdo->prepare('INSERT INTO kk_docs (family, col, id, data, updated) VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE data = VALUES(data), updated = VALUES(updated)')
+            ->execute([$FAM, $col, $id, $json, now()]);
         out(['ok' => true]);
     }
 
@@ -176,7 +339,7 @@ switch ($action) {
         if ($method !== 'POST') fail('POST verwacht', 405);
         $b = body();
         if (!in_array($b['col'] ?? '', COLS, true) || !valid_id($b['id'] ?? '')) fail('ongeldige gegevens');
-        $pdo->prepare('DELETE FROM kk_docs WHERE col = ? AND id = ?')->execute([$b['col'], $b['id']]);
+        $pdo->prepare('DELETE FROM kk_docs WHERE family = ? AND col = ? AND id = ?')->execute([$FAM, $b['col'], $b['id']]);
         out(['ok' => true]);
     }
 
@@ -192,15 +355,15 @@ switch ($action) {
         $id = bin2hex(random_bytes(16));
         $ext = $types[$info[2]];
         if (!move_uploaded_file($f['tmp_name'], "$UPLOADS/$id.$ext")) fail('opslaan mislukt', 500);
-        $pdo->prepare('INSERT INTO kk_files (id, ext, bytes, created) VALUES (?, ?, ?, ?)')->execute([$id, $ext, (int) $f['size'], now()]);
+        $pdo->prepare('INSERT INTO kk_files (id, family, ext, bytes, created) VALUES (?, ?, ?, ?, ?)')->execute([$id, $FAM, $ext, (int) $f['size'], now()]);
         out(['id' => $id]);
     }
 
     case 'img': {
         $id = (string) ($_GET['id'] ?? '');
         if (!preg_match('/^[a-f0-9]{32}$/', $id)) fail('onbekend', 404);
-        $st = $pdo->prepare('SELECT ext FROM kk_files WHERE id = ?');
-        $st->execute([$id]);
+        $st = $pdo->prepare('SELECT ext FROM kk_files WHERE id = ? AND family = ?');
+        $st->execute([$id, $FAM]);
         $ext = $st->fetchColumn();
         $path = "$UPLOADS/$id.$ext";
         if (!$ext || !is_file($path)) fail('onbekend', 404);
@@ -217,16 +380,13 @@ switch ($action) {
         $b = body();
         $id = (string) ($b['id'] ?? '');
         if (!preg_match('/^[a-f0-9]{32}$/', $id)) fail('ongeldige gegevens');
-        $st = $pdo->prepare('SELECT ext FROM kk_files WHERE id = ?');
-        $st->execute([$id]);
+        $st = $pdo->prepare('SELECT ext FROM kk_files WHERE id = ? AND family = ?');
+        $st->execute([$id, $FAM]);
         $ext = $st->fetchColumn();
-        if ($ext && is_file("$UPLOADS/$id.$ext")) unlink("$UPLOADS/$id.$ext");
-        $pdo->prepare('DELETE FROM kk_files WHERE id = ?')->execute([$id]);
-        out(['ok' => true]);
-    }
-
-    case 'logout': {
-        $pdo->prepare('DELETE FROM kk_tokens WHERE hash = ?')->execute([hash('sha256', $token)]);
+        if ($ext) {
+            if (is_file("$UPLOADS/$id.$ext")) unlink("$UPLOADS/$id.$ext");
+            $pdo->prepare('DELETE FROM kk_files WHERE id = ? AND family = ?')->execute([$id, $FAM]);
+        }
         out(['ok' => true]);
     }
 }
