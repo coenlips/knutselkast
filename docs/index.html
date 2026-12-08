@@ -24,7 +24,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#2446d6,#0e1a4d);--wall2:light-dark(#2c50e4,#13225e);--paper:light-dark(#fffdf8,#f3efe6);--ink:#fff;--pink:#1b1d2a;--sun:#ffc93c;--muted:light-dark(#c9d3ff,#9fb0ee);--sheet:light-dark(#fff,#161c33);--sink:light-dark(#1b1d2a,#eef0fa);--line:light-dark(#e3e6f2,#2a3256)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{touch-action:manipulation;overscroll-behavior:none;-webkit-text-size-adjust:100%;overflow-x:hidden}
+html{touch-action:manipulation;overscroll-behavior:none;-webkit-text-size-adjust:100%;overflow-x:clip}
 body.locked{position:fixed;left:0;right:0;overflow:hidden}
 .ov{overscroll-behavior:contain}.sheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;overflow-x:hidden;touch-action:pan-y}
 /* iPhone Safari maakt datum- en keuzevelden anders breder dan het scherm */
@@ -43,7 +43,7 @@ button,input,select,textarea{font:inherit;font-size:16px}
 button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:0 18px;font-weight:800}
 :focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
-.top{padding-top:max(clamp(20px,3vw,40px),env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;max-width:1240px;margin:auto;padding-bottom:8px}
+.top{padding-top:max(clamp(20px,3vw,40px),calc(env(safe-area-inset-top) + 22px));display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;max-width:1240px;margin:auto;padding-bottom:8px}
 .top h1{font-size:clamp(34px,5vw,50px)}
 .top p{margin:2px 0 0;color:var(--muted)}
 .acts{display:flex;gap:10px;flex-wrap:wrap}
