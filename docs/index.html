@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Onze knutselkast</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#2446d6">
@@ -24,6 +24,9 @@
 :root{color-scheme:light dark;--bg:light-dark(#2446d6,#0e1a4d);--wall2:light-dark(#2c50e4,#13225e);--paper:light-dark(#fffdf8,#f3efe6);--ink:#fff;--pink:#1b1d2a;--sun:#ffc93c;--muted:light-dark(#c9d3ff,#9fb0ee);--sheet:light-dark(#fff,#161c33);--sink:light-dark(#1b1d2a,#eef0fa);--line:light-dark(#e3e6f2,#2a3256)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+html{touch-action:manipulation;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body.locked{position:fixed;left:0;right:0;overflow:hidden}
+.ov{overscroll-behavior:contain}.sheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 body{margin:0;-webkit-tap-highlight-color:transparent;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left);background:var(--bg) radial-gradient(circle at 20% 0%,var(--wall2),transparent 60%) fixed;color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
 button,input,select,textarea{font:inherit;font-size:16px}
@@ -204,8 +207,19 @@ const API=window.KK_API||'';let token='';try{token=localStorage.getItem('kk-toke
 let needLogin=false,familyName='';
 const src=id=>API?API+'?a=img&id='+encodeURIComponent(id)+'&t='+encodeURIComponent(token):'/_blob/'+encodeURIComponent(id);
 
-function open(id){$('#'+id).classList.add('open')}
-function close(id){$('#'+id).classList.remove('open')}
+// Pagina op slot zolang er een venster open is (anders schuift de pagina eronder mee op iPhone/iPad).
+let lockY=0;
+function syncLock(){const any=!!document.querySelector('.ov.open'),b=document.body;
+  if(any&&!b.classList.contains('locked')){lockY=window.scrollY;b.style.top=-lockY+'px';b.classList.add('locked')}
+  else if(!any&&b.classList.contains('locked')){b.classList.remove('locked');b.style.top='';window.scrollTo(0,lockY)}}
+function open(id){$('#'+id).classList.add('open');syncLock()}
+function close(id){$('#'+id).classList.remove('open');syncLock()}
+// Geen zoom door dubbel tikken of knijpen (iOS negeert dit soms in de viewport-instelling).
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+// Binnen een venster mag alleen het venster zelf scrollen, niet de pagina erachter.
+document.addEventListener('touchmove',e=>{if(!document.body.classList.contains('locked'))return;const sh=e.target.closest&&e.target.closest('.sheet');
+  if(!sh||sh.scrollHeight<=sh.clientHeight+1)e.preventDefault()},{passive:false});
 for(const o of document.querySelectorAll('.ov'))o.addEventListener('click',e=>{if(e.target===o&&o.id!=='ovAdd')close(o.id)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')for(const o of document.querySelectorAll('.ov.open'))close(o.id)});
 
