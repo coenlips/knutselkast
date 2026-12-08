@@ -1,4 +1,4 @@
-server/api/config.php
-server/api/uploads/*
-!server/api/uploads/.htaccess
+server/knutselkast-api/config.php
+server/knutselkast-api/uploads/*
+!server/knutselkast-api/uploads/.htaccess
 .DS_Store

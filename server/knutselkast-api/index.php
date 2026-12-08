@@ -2,7 +2,7 @@
 /**
  * Knutselkast API
  * Eén bestand dat de app verbindt met je MySQL-database en de foto's bewaart.
- * Zet dit samen met config.php en de map uploads/ op knutselkast.coenlips.nl/api/
+ * Zet dit samen met config.php en de map uploads/ in de map knutselkast-api op coenlips.nl (https://coenlips.nl/knutselkast-api/)
  * Werkt met PHP 7.4 en hoger.
  */
 declare(strict_types=1);

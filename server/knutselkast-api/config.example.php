@@ -12,5 +12,5 @@ return [
     'password' => 'kies-hier-een-lang-familiewachtwoord',
 
     // Alleen deze websites mogen de API gebruiken
-    'origins' => ['https://knutsels.coenlips.nl'],
+    'origins' => ['https://knutselkast.coenlips.nl'],
 ];
