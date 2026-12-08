@@ -23,6 +23,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # Versienummer invullen, zodat de app zelf ziet dat er een nieuwe versie is
+      - run: |
+          V="${GITHUB_SHA::7}"
+          sed -i "s/const BUILD='dev'/const BUILD='$V'/" docs/index.html
+          grep -q "const BUILD='$V'" docs/index.html
+          echo "$V" > docs/version.txt
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs
