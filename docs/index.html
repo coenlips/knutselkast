@@ -27,7 +27,7 @@
 body.locked .sbar{background:color-mix(in srgb,var(--bg) 40%,rgb(6,10,40))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{touch-action:manipulation;overscroll-behavior:none;-webkit-text-size-adjust:100%;overflow-x:clip}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;overflow-x:clip}
 body.locked{position:fixed;left:0;right:0;overflow:hidden}
 .ov{overscroll-behavior:contain}.sheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;overflow-x:hidden;touch-action:pan-y}
 /* iPhone Safari maakt datum- en keuzevelden anders breder dan het scherm */
@@ -234,24 +234,25 @@ const src=id=>API?API+'?a=img&id='+encodeURIComponent(id)+'&t='+encodeURICompone
 // Pagina op slot zolang er een venster open is (anders schuift de pagina eronder mee op iPhone/iPad).
 let lockY=0;
 function syncLock(){const any=!!document.querySelector('.ov.open'),b=document.body;
-  if(any&&!b.classList.contains('locked')){lockY=window.scrollY;b.style.top=-lockY+'px';b.classList.add('locked')}
-  else if(!any&&b.classList.contains('locked')){b.classList.remove('locked');b.style.top='';window.scrollTo(0,lockY)}}
+  if(any&&!b.classList.contains('locked')){lockY=window.scrollY;b.style.top=-lockY+'px';b.classList.add('locked');
+    document.addEventListener('touchstart',guardStart,{passive:true});document.addEventListener('touchmove',guardMove,{passive:false})}
+  else if(!any&&b.classList.contains('locked')){b.classList.remove('locked');b.style.top='';window.scrollTo(0,lockY);
+    document.removeEventListener('touchstart',guardStart,{passive:true});document.removeEventListener('touchmove',guardMove,{passive:false})}}
 function open(id){$('#'+id).classList.add('open');syncLock()}
 function close(id){$('#'+id).classList.remove('open');syncLock()}
 // Geen zoom door dubbel tikken of knijpen (iOS negeert dit soms in de viewport-instelling).
 document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 ['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
-// Binnen een venster mag alleen het venster zelf scrollen, niet de pagina erachter.
 // Binnen een venster mag alleen het venster zelf omhoog/omlaag scrollen; nooit opzij, en de pagina erachter nooit.
 let tX=0,tY=0;
-document.addEventListener('touchstart',e=>{const t=e.touches[0];tX=t.clientX;tY=t.clientY},{passive:true});
-document.addEventListener('touchmove',e=>{if(!document.body.classList.contains('locked'))return;if(e.touches.length>1){e.preventDefault();return}
+function guardStart(e){const t=e.touches[0];tX=t.clientX;tY=t.clientY}
+function guardMove(e){if(e.touches.length>1){e.preventDefault();return}
   const t=e.touches[0],dx=t.clientX-tX,dy=t.clientY-tY;tX=t.clientX;tY=t.clientY;if(!dx&&!dy)return;
   if(Math.abs(dx)>Math.abs(dy)){e.preventDefault();return}            // opzij: nooit
   const sh=e.target.closest&&e.target.closest('.sheet');
   if(!sh||e.target.closest('.crop')){e.preventDefault();return}        // achtergrond of uitsnede: niet scrollen
   const atTop=sh.scrollTop<=0,atEnd=sh.scrollTop+sh.clientHeight>=sh.scrollHeight-1;
-  if(sh.scrollHeight<=sh.clientHeight+1||(atTop&&dy>0)||(atEnd&&dy<0))e.preventDefault()},{passive:false});
+  if(sh.scrollHeight<=sh.clientHeight+1||(atTop&&dy>0)||(atEnd&&dy<0))e.preventDefault()}
 for(const o of document.querySelectorAll('.ov'))o.addEventListener('click',e=>{if(e.target===o&&o.id!=='ovAdd')close(o.id)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')for(const o of document.querySelectorAll('.ov.open'))close(o.id)});
 
