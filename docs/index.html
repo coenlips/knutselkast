@@ -48,7 +48,9 @@ button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:0 18px
 .band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
 /* Vaste kop: titel en regel eronder blijven staan, de rest schuift eronderdoor */
 .head{position:sticky;top:0;z-index:6;background:var(--bg);padding:calc(env(safe-area-inset-top) + clamp(14px,2.5vw,32px)) max(5vw,16px) 10px;box-shadow:0 8px 18px -12px rgba(0,0,0,.45)}
-.headin{max-width:1240px;margin:auto}
+.headin{max-width:1240px;margin:auto;display:flex;align-items:center;gap:12px}.htxt{flex:1;min-width:0}
+.lockbtn{width:44px;height:44px;min-height:0;padding:0;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;flex:none;cursor:pointer}.lockbtn:active{background:rgba(255,255,255,.3)}
+body.kid .top{display:none}
 .head h1{font-size:clamp(34px,5vw,50px)}.head p{margin:2px 0 0;color:var(--muted)}
 .top{padding-top:6px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;max-width:1240px;margin:auto;padding-bottom:8px}
 .acts{display:flex;gap:10px;flex-wrap:wrap}
@@ -174,13 +176,12 @@ body.needlogin .acts,body.needlogin .fab{display:none!important}
 </style>
 </head>
 <body><div class="sbar" aria-hidden="true"></div>
-<div class="head"><div class="headin"><h1>Onze knutselkast</h1><p id="sub">Even laden…</p></div></div>
+<div class="head"><div class="headin"><div class="htxt"><h1>Onze knutselkast</h1><p id="sub">Even laden…</p></div><button class="kidonly lockbtn" id="unlockBtn" aria-label="Ouders" title="Ouders"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="3" fill="currentColor"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="15" r="1.7" fill="var(--bg)"/><path d="M12 15.5v2.2" stroke="var(--bg)" stroke-width="1.8" stroke-linecap="round"/></svg></button></div></div>
 <header class="band top">
   <div class="acts">
     <button class="big" id="addBtn">+ Werkje toevoegen</button>
     <button class="ghost parent" id="kidsBtn">Kinderen</button>
     <button class="ghost parent" id="kidModeBtn">Kindmodus aan</button>
-    <button class="ghost kidonly" id="unlockBtn">Ouders</button>
   </div>
 </header>
 <div class="bar" id="bar"></div>
