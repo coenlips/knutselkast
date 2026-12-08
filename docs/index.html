@@ -28,6 +28,10 @@ html{touch-action:manipulation;overscroll-behavior:none;-webkit-text-size-adjust
 body.locked{position:fixed;left:0;right:0;overflow:hidden}
 .ov{overscroll-behavior:contain}.sheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;overflow-x:hidden;touch-action:pan-y}
 /* iPhone Safari maakt datum- en keuzevelden anders breder dan het scherm */
+.datef{position:relative;display:flex;align-items:center;overflow:hidden;max-width:100%;background:transparent}
+.datef span{pointer-events:none;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.datef::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px);margin:0 6px 0 8px;opacity:.6;pointer-events:none}
+.datef input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;margin:0;padding:0;font-size:16px;-webkit-appearance:none;appearance:none}
 input[type=date].f,select.f{-webkit-appearance:none;appearance:none;display:block;max-width:100%}
 input[type=date].f{text-align:left}input[type=date].f::-webkit-date-and-time-value{text-align:left}
 input[type=date].f::-webkit-calendar-picker-indicator{margin-left:auto}
@@ -192,6 +196,10 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const pd=s=>{const [y,m,d]=String(s||today()).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
 const fmt=s=>pd(s).toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'});
+// Eigen datumvakje: de iPhone tekent een gewoon datumveld breder dan het scherm.
+const dateField=(id,v)=>`<div class="f datef"><span>${esc(v?fmt(v):'Kies een datum')}</span><input type="date" id="${id}" value="${esc(v)}" aria-label="Datum"></div>`;
+document.addEventListener('input',e=>{const i=e.target;if(i.matches&&i.matches('.datef input')){const sp=i.parentNode.querySelector('span');if(sp)sp.textContent=i.value?fmt(i.value):'Kies een datum'}});
+document.addEventListener('change',e=>{const i=e.target;if(i.matches&&i.matches('.datef input')){const sp=i.parentNode.querySelector('span');if(sp)sp.textContent=i.value?fmt(i.value):'Kies een datum'}});
 const COLORS=['#ff5a5f','#ff9f1c','#2ec4b6','#7b61ff','#e84393','#3a86ff','#43aa8b','#8d6e63'];
 const ICON={
   kleurplaat:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><rect x="8" y="5" width="28" height="36" rx="2"/><path d="M14 30c4-10 10-10 16 0" /><path d="M34 44l10-24 2 1-9 24z" fill="currentColor"/></svg>',
@@ -224,8 +232,16 @@ function close(id){$('#'+id).classList.remove('open');syncLock()}
 document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 ['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 // Binnen een venster mag alleen het venster zelf scrollen, niet de pagina erachter.
-document.addEventListener('touchmove',e=>{if(!document.body.classList.contains('locked'))return;const sh=e.target.closest&&e.target.closest('.sheet');
-  if(!sh||sh.scrollHeight<=sh.clientHeight+1)e.preventDefault()},{passive:false});
+// Binnen een venster mag alleen het venster zelf omhoog/omlaag scrollen; nooit opzij, en de pagina erachter nooit.
+let tX=0,tY=0;
+document.addEventListener('touchstart',e=>{const t=e.touches[0];tX=t.clientX;tY=t.clientY},{passive:true});
+document.addEventListener('touchmove',e=>{if(!document.body.classList.contains('locked'))return;if(e.touches.length>1){e.preventDefault();return}
+  const t=e.touches[0],dx=t.clientX-tX,dy=t.clientY-tY;tX=t.clientX;tY=t.clientY;if(!dx&&!dy)return;
+  if(Math.abs(dx)>Math.abs(dy)){e.preventDefault();return}            // opzij: nooit
+  const sh=e.target.closest&&e.target.closest('.sheet');
+  if(!sh||e.target.closest('.crop')){e.preventDefault();return}        // achtergrond of uitsnede: niet scrollen
+  const atTop=sh.scrollTop<=0,atEnd=sh.scrollTop+sh.clientHeight>=sh.scrollHeight-1;
+  if(sh.scrollHeight<=sh.clientHeight+1||(atTop&&dy>0)||(atEnd&&dy<0))e.preventDefault()},{passive:false});
 for(const o of document.querySelectorAll('.ov'))o.addEventListener('click',e=>{if(e.target===o&&o.id!=='ovAdd')close(o.id)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')for(const o of document.querySelectorAll('.ov.open'))close(o.id)});
 
@@ -283,7 +299,7 @@ function drawAdd(){
   else if(d.step==='photo')h+=`<h2>${dot(k)} Hoi ${esc(k?.name)}! ${d.srcC?'Klopt de rand?':'Kies een foto'}</h2>`+(d.loading?`<p class="wait">${kidMode?'Even knippen…':'Even kijken waar je tekening is…'}</p>`:d.srcC?`<p class="meta" style="margin:0">Sleep de gele bolletjes naar de hoeken van je werkje.</p>${cropUI()}<div class="row"><button class="sec" id="again">Opnieuw</button><button class="sec" id="whole">Hele foto</button><span class="grow"></span><button class="big" id="next">${d.busy?'Bezig…':'Klaar!'}</button></div><p class="meta" id="perr"></p>`:`<div class="pick"><button class="cam" data-src="cam">${CAM}Camera</button><button class="cam" data-src="file">${LIB}Uit mijn foto's</button></div><div class="row"><button class="sec" id="back">Terug</button></div>`);
   else if(d.step==='kind')h+=`<h2>Wat heb je gemaakt?</h2>${d.outUrl?`<img class="mini" src="${d.outUrl}" alt="Jouw uitsnede">`:''}<div class="kinds">${KINDS.map(([v,n])=>`<button data-kind="${v}" class="${d.kind===v?'on':''}">${ICON[v]}${n}</button>`).join('')}</div>
    <label for="tt">Hoe heet het? <span class="meta">(mag je overslaan)</span></label><input class="f" id="tt" maxlength="60" value="${esc(d.title)}" placeholder="Bijvoorbeeld: Mijn draak">
-   <div class="parent"><label for="dd">Datum</label><input class="f" type="date" id="dd" value="${esc(d.date)}"></div>
+   <div class="parent"><label for="dd">Datum</label>${dateField('dd',d.date)}</div>
    <div class="row"><button class="sec" id="back">Terug</button><span class="grow"></span><button class="big" id="save" ${d.kind?'':'disabled style="opacity:.5"'}>Ophangen!</button></div><p class="meta" id="err"></p>`;
   else if(d.step==='saving')h+=`<div class="yay"><h2>Even ophangen…</h2><p class="meta" id="prog">Foto wordt bewaard</p></div>`;
   else if(d.step==='done')h+=`<div class="yay">${dot(k)}<h2>Wat mooi, ${esc(k?.name)}!</h2><p>Je werkje hangt nu in de kast.</p><div class="row" style="justify-content:center"><button class="sec" id="more">Nog een werkje</button><button class="big" id="ax2">Bekijk de muur</button></div></div>`;
@@ -434,7 +450,7 @@ function drawView(){
   ${kids.length>1?`<div class="parent"><p class="meta" style="margin:10px 0 6px">Van wie is dit werkje?</p><div class="who">${kids.map(x=>`<button class="${x.id===w.kid?'on':''}" data-kid="${esc(x.id)}" aria-pressed="${x.id===w.kid}">${dot(x)}${esc(x.name)}</button>`).join('')}</div></div>`:''}
   <div class="row"><button class="${w.fav?'big':'sec'}" id="vfav">${w.fav?'♥ Favoriet':'♡ Favoriet maken'}</button><span class="grow"></span><a class="sec" style="display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:14px;font-weight:800;text-decoration:none" href="${src(w.img)}" target="_blank" rel="noopener">Volledige foto</a></div>
   <div class="parent">${w.orig?'<div class="row" style="margin-top:10px"><button class="sec" id="vcrop">Uitsnede aanpassen</button></div>':''}<label for="et">Titel</label><input class="f" id="et" maxlength="60" value="${esc(w.title)}">
-  <label for="ed">Datum</label><input class="f" type="date" id="ed" value="${esc(w.date)}">
+  <label for="ed">Datum</label>${dateField('ed',w.date)}
   <label for="es">Soort</label><select class="f" id="es">${KINDS.map(([v,n])=>`<option value="${v}" ${w.kind===v?'selected':''}>${n}</option>`).join('')}</select>
   <label for="en">Notitie <span class="meta">(bv. wat je kind erover vertelde)</span></label><textarea class="f" id="en" rows="2" maxlength="400">${esc(w.note)}</textarea>
   <div class="row"><button class="${confirmDel?'danger':'sec'}" id="vdel">${confirmDel?'Echt weggooien?':'Verwijderen'}</button>${confirmDel?'<button class="sec" id="vno">Nee, bewaren</button>':''}<span class="grow"></span><button class="big" id="vsave">Opslaan</button></div><p class="meta" id="verr"></p></div>`;
