@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Onze knutselkast</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2446d6">
+<meta name="claude:search" content="Een digitale kast om kleurplaten, tekeningen en knutselwerkjes van kinderen te bewaren als foto's, opgehangen als papiertjes met plakband op een blauwe muur. Kinderen kunnen in een eenvoudige kindmodus op de iPad zelf een foto maken en hun werkje toevoegen; ouders filteren per kind, geven titels, maken favorieten en verwijderen. Lijkt op een familie-fotoalbum of kunstportfolio.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Knutselkast">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, speels, rustig genoeg voor ouders; grote knoppen voor kleine handen.
+   IDEA: de muur in de gang waar de werkjes met plakband hangen.
+   PICTURE: de muur zelf – foto's als papiertjes, licht scheef, met een strookje tape.
+   COLOUR and TYPE: kobaltblauwe muur, papierwit, zonnebloemgeel accent; Baloo 2 + Nunito.
+   LAYOUT: kleine kop met knoppen, filterrij, daaronder de muur per maand. */
+:root{color-scheme:light dark;--bg:light-dark(#2446d6,#0e1a4d);--wall2:light-dark(#2c50e4,#13225e);--paper:light-dark(#fffdf8,#f3efe6);--ink:#fff;--pink:#1b1d2a;--sun:#ffc93c;--muted:light-dark(#c9d3ff,#9fb0ee);--sheet:light-dark(#fff,#161c33);--sink:light-dark(#1b1d2a,#eef0fa);--line:light-dark(#e3e6f2,#2a3256)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;-webkit-tap-highlight-color:transparent;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left);background:var(--bg) radial-gradient(circle at 20% 0%,var(--wall2),transparent 60%) fixed;color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;font-size:16px}
+button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:0 18px;font-weight:800}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
+.top{padding-top:max(clamp(20px,3vw,40px),env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;max-width:1240px;margin:auto;padding-bottom:8px}
+.top h1{font-size:clamp(34px,5vw,50px)}
+.top p{margin:2px 0 0;color:var(--muted)}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+.big{background:var(--sun);color:#1b1d2a;font-size:18px;min-height:52px;padding:0 24px;box-shadow:0 4px 0 #c99412}
+.big:active{transform:translateY(3px);box-shadow:0 1px 0 #c99412}
+.ghost{background:rgba(255,255,255,.14);color:#fff}
+.bar{max-width:1240px;margin:auto;padding:8px max(5vw,16px) 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:0 14px 0 6px;display:inline-flex;align-items:center;gap:8px;font-weight:700}
+.chip.on{background:#fff;color:#1b1d2a}
+.chip.t{padding:0 16px}
+.dot{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;font:800 16px "Baloo 2",sans-serif;flex:none}
+.bar input{flex:1 1 180px;max-width:280px;border:0;border-radius:999px;min-height:44px;padding:0 16px;background:rgba(255,255,255,.95);color:#1b1d2a}
+.sep{width:1px;height:28px;background:rgba(255,255,255,.25);margin:0 4px}
+main{max-width:1240px;margin:auto;padding:8px max(5vw,16px) 80px}
+.month{font-size:26px;margin:34px 0 14px;color:#fff}
+.wall{display:flex;gap:26px;align-items:flex-start}.col{flex:1 1 0;display:flex;flex-direction:column;gap:34px}
+.card{background:var(--paper);color:#1b1d2a;padding:10px 10px 12px;border-radius:3px;box-shadow:0 10px 22px rgba(5,10,50,.35);position:relative;transform:rotate(var(--r));transition:transform .25s;text-align:start;font-weight:600;display:block;width:100%;min-height:0}
+@media(hover:hover){.card:hover{transform:rotate(0) scale(1.03)}}.card:focus-visible{transform:rotate(0) scale(1.03)}
+.card::before{content:"";position:absolute;top:-12px;left:50%;width:86px;height:24px;margin-left:-43px;background:rgba(255,236,170,.75);transform:rotate(calc(var(--r)*-2));box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.card img{width:100%;height:auto;display:block;background:#eee;border-radius:2px}
+.card .cap{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:15px}
+.card .cap .dot{width:26px;height:26px;font-size:13px}
+.card .cap b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.heart{position:absolute;top:16px;right:16px;background:#fff;color:#e5385a;border-radius:50%;width:32px;height:32px;display:grid;place-items:center;font-size:18px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.empty{text-align:center;padding:60px 16px;color:var(--muted)}
+.empty h2{color:#fff;font-size:32px;margin-bottom:8px}
+.note{background:rgba(255,255,255,.14);border-radius:14px;padding:12px 16px;margin-top:20px}
+/* sheets */
+.ov{position:fixed;inset:0;background:rgba(6,10,40,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.ov.open{display:flex}
+.sheet{background:var(--sheet);color:var(--sink);border-radius:24px;width:min(720px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:clamp(20px,4vw,36px);position:relative}
+.sheet h2{display:flex;align-items:center;gap:12px;font-size:clamp(28px,4vw,40px);margin-bottom:18px;padding-right:48px}
+.x{position:absolute;top:14px;right:14px;background:var(--line);color:var(--sink);width:44px;padding:0;font-size:22px}
+.kids{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px}
+.kidbtn{background:var(--line);color:var(--sink);min-height:150px;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:22px}
+.kidbtn .dot{width:76px;height:76px;font-size:38px}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cam{width:100%;min-height:220px;padding:12px;text-align:center;line-height:1.15;border-radius:22px;border:4px dashed #9aa6d6;background:var(--line);color:var(--sink);font-size:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.cam svg{width:64px;height:64px}
+.crop{position:relative;margin:14px auto 4px;touch-action:none;user-select:none;-webkit-user-select:none}
+.crop canvas{display:block;width:100%;height:auto;border-radius:8px}
+.crop svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.hd{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:rgba(255,201,60,.3);border:3px solid #ffc93c;touch-action:none;cursor:grab}
+.hd::after{content:"";position:absolute;inset:15px;border-radius:50%;background:#ffc93c}
+.hd:focus-visible{outline:3px solid #fff}
+.mini{display:block;max-height:150px;max-width:60%;margin:0 auto 16px;border-radius:4px;box-shadow:0 6px 16px rgba(5,10,50,.25)}
+.wait{text-align:center;padding:40px 0;font-weight:800}
+.prev{width:100%;max-height:46vh;object-fit:contain;border-radius:14px;background:var(--line)}
+.kinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.kinds button{background:var(--line);color:var(--sink);min-height:120px;border-radius:20px;font-size:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px}
+.kinds button.on{background:var(--sun);color:#1b1d2a}
+.kinds svg{width:44px;height:44px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;align-items:center}
+.row .grow{flex:1}
+label{display:block;font-weight:800;margin:14px 0 6px}
+.f{width:100%;min-height:48px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:transparent;color:var(--sink)}
+.sec{background:var(--line);color:var(--sink)}
+.danger{background:#e5385a;color:#fff}
+.view img{width:100%;max-height:62vh;object-fit:contain;border-radius:12px;background:var(--line)}
+.meta{color:#7a809c;font-size:15px}
+.kl{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.kl b{flex:1}
+.cols{display:flex;gap:8px;flex-wrap:wrap}
+.cols button{width:44px;padding:0;border-radius:50%}
+.cols button.on{outline:4px solid var(--sink);outline-offset:2px}
+.yay{text-align:center;padding:30px 0}
+.yay .dot{width:110px;height:110px;font-size:54px;margin:0 auto 16px;animation:pop .6s}
+@keyframes pop{0%{transform:scale(.2) rotate(-30deg)}70%{transform:scale(1.15)}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){.yay .dot{animation:none}.card{transition:none}}
+.busy{opacity:.6;pointer-events:none}
+body.kid .parent{display:none!important}
+.kidonly{display:none}body.kid .kidonly{display:inline-flex;align-items:center;justify-content:center}
+.fab{display:none}
+@media(max-width:600px){
+ .top{flex-direction:column;align-items:stretch;gap:10px;padding-bottom:4px}
+ .top h1{font-size:30px}.top p{font-size:14px}
+ .acts{flex-wrap:nowrap}
+ .acts .big{display:none}
+ .acts .ghost{flex:1;min-height:40px;padding:0 14px;font-size:15px}
+ .fab{display:flex;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:5;align-items:center;gap:8px;box-shadow:0 4px 0 #c99412,0 10px 24px rgba(5,10,50,.45);white-space:nowrap}
+ .fab:active{transform:translateX(-50%) translateY(3px)}
+ .bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:6px;scroll-padding-inline:16px}
+ .bar::-webkit-scrollbar{display:none}
+ .bar>*{flex:none}
+ .bar input{order:-1;flex:0 0 170px;min-height:40px}
+ .chip{min-height:40px;font-size:15px}.chip .dot{width:28px;height:28px;font-size:14px}
+ .sep{display:none}
+ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+ .month{font-size:22px;margin:26px 0 12px}
+ .wall{gap:14px}.col{gap:26px}
+ .card{padding:6px 6px 8px}
+ .card::before{width:60px;margin-left:-30px;height:20px;top:-10px}
+ .card .cap{font-size:13px;gap:6px;margin-top:7px}.card .cap .dot{width:22px;height:22px;font-size:11px}
+ .heart{top:10px;right:10px;width:28px;height:28px;font-size:15px}
+ .ov{padding:0;align-items:flex-end}
+ .sheet{width:100%;border-radius:22px 22px 0 0;max-height:calc(100% - env(safe-area-inset-top) - 12px);padding:22px 16px calc(22px + env(safe-area-inset-bottom))}
+ .sheet h2{font-size:26px}
+ .kids{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .kidbtn{min-height:120px;font-size:19px}.kidbtn .dot{width:60px;height:60px;font-size:30px}
+ .cam{min-height:160px;font-size:19px}.cam svg{width:52px;height:52px}
+ .kinds button{min-height:96px;font-size:15px}.kinds svg{width:36px;height:36px}
+ .row .big,.row .sec,.row .danger{flex:1}.row .grow{display:none}
+ .view img{max-height:50vh}
+}
+body.kid .acts .big{display:none}
+body.kid .fab{display:flex;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom));z-index:5;width:112px;height:112px;min-height:0;padding:0;border-radius:50%;align-items:center;justify-content:center;font-size:64px;box-shadow:0 6px 0 #c99412,0 14px 30px rgba(5,10,50,.5)}
+body.kid .fab:active{transform:translateX(-50%) translateY(4px);box-shadow:0 2px 0 #c99412,0 8px 20px rgba(5,10,50,.5)}
+body.kid .fab .lbl{display:none}
+body.kid main{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
+@media(prefers-reduced-motion:no-preference){body.kid .fab .plus{animation:pulse 2.4s ease-in-out infinite}}
+@keyframes pulse{0%,100%{transform:none}50%{transform:scale(1.12)}}
+.dots{display:flex;gap:18px;justify-content:center;margin:6px 0 22px}
+.dots i{width:18px;height:18px;border-radius:50%;border:3px solid var(--sink)}.dots i.on{background:var(--sink)}
+.dots.shake{animation:shake .35s}@keyframes shake{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+.pad{display:grid;grid-template-columns:repeat(3,76px);gap:14px;justify-content:center}
+.pad button{height:76px;border-radius:50%;font-size:30px;background:var(--line);color:var(--sink);padding:0}
+.pad .t{background:none;font-size:15px}.pad #ldel{font-size:26px}
+.lmsg{text-align:center;min-height:1.5em}
+body.needlogin .acts,body.needlogin .fab{display:none!important}
+.login{max-width:420px;margin:0 auto;display:grid;gap:12px}.login .f{background:#fff;color:#1b1d2a;border:0}#lerr2{color:#fff;font-weight:700;min-height:1.5em;margin:0}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div><h1>Onze knutselkast</h1><p id="sub">Even laden…</p></div>
+  <div class="acts">
+    <button class="big" id="addBtn">+ Werkje toevoegen</button>
+    <button class="ghost parent" id="kidsBtn">Kinderen</button>
+    <button class="ghost parent" id="kidModeBtn">Kindmodus aan</button>
+    <button class="ghost kidonly" id="unlockBtn">Ouders</button>
+  </div>
+</header>
+<div class="bar" id="bar"></div>
+<button class="big fab" id="fab" aria-label="Werkje toevoegen"><svg class="plus" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><path d="M12 4v16M4 12h16" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg><span class="lbl">Werkje toevoegen</span></button>
+<main id="main"><div class="empty"><h2>De kast gaat open…</h2></div></main>
+
+<div class="ov" id="ovAdd"><div class="sheet" id="add"></div></div>
+<div class="ov" id="ovView"><div class="sheet view" id="view"></div></div>
+<div class="ov" id="ovKids"><div class="sheet" id="kidsSheet"></div></div>
+<div class="ov" id="ovLock"><div class="sheet" id="lock"></div></div>
+<input type="file" id="file" accept="image/*" hidden>
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const pd=s=>{const [y,m,d]=String(s||today()).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const fmt=s=>pd(s).toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'});
+const COLORS=['#ff5a5f','#ff9f1c','#2ec4b6','#7b61ff','#e84393','#3a86ff','#43aa8b','#8d6e63'];
+const ICON={
+  kleurplaat:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><rect x="8" y="5" width="28" height="36" rx="2"/><path d="M14 30c4-10 10-10 16 0" /><path d="M34 44l10-24 2 1-9 24z" fill="currentColor"/></svg>',
+  tekening:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="18" cy="16" r="7"/><path d="M6 42c2-10 22-10 24 0M34 40l8-30"/></svg>',
+  knutsel:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><circle cx="12" cy="36" r="6"/><circle cx="26" cy="38" r="6"/><path d="M15 32L40 6M23 33L36 8"/></svg>'};
+const KINDS=[['kleurplaat','Kleurplaat','Kleurplaten'],['tekening','Tekening','Tekeningen'],['knutsel','Knutsel','Knutsels']];
+const kindName=k=>(KINDS.find(x=>x[0]===k)||KINDS[2])[1];
+const LIB='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><rect x="6" y="9" width="36" height="30" rx="3"/><circle cx="17" cy="19" r="4"/><path d="M6 34l11-10 8 7 6-5 11 9"/></svg>';
+const CAM='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M6 15h9l3-5h12l3 5h9v24H6z"/><circle cx="24" cy="27" r="7"/></svg>';
+
+let db=null,assets=null,kids=[],works=[],ready=false,failed=false;
+const st={kid:'',kind:'',fav:false,q:''};
+let kidMode=false;try{kidMode=localStorage.getItem('kk-kidmode')==='1'}catch(e){}
+
+const kidOf=id=>kids.find(k=>k.id===id);
+const dot=(k,cls='')=>`<span class="dot ${cls}" style="background:${esc(k?.color||'#999')}">${esc((k?.name||'?').slice(0,1).toUpperCase())}</span>`;
+const rot=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))|0;return ((Math.abs(h)%7)-3)*0.7+'deg'};
+const API=window.KK_API||'';let token='';try{token=localStorage.getItem('kk-token')||''}catch(e){}
+let needLogin=false;
+const src=id=>API?API+'?a=img&id='+encodeURIComponent(id)+'&t='+encodeURIComponent(token):'/_blob/'+encodeURIComponent(id);
+
+function open(id){$('#'+id).classList.add('open')}
+function close(id){$('#'+id).classList.remove('open')}
+for(const o of document.querySelectorAll('.ov'))o.addEventListener('click',e=>{if(e.target===o&&o.id!=='ovAdd')close(o.id)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')for(const o of document.querySelectorAll('.ov.open'))close(o.id)});
+
+function applyMode(){document.body.classList.toggle('kid',kidMode);try{localStorage.setItem('kk-kidmode',kidMode?'1':'0')}catch(e){}}
+
+function render(){
+  const n=works.length;
+  $('#sub').textContent=failed?'Opslaan werkt hier niet':!ready?'Even laden…':n?`${n} ${n===1?'werkje':'werkjes'} van ${kids.length} ${kids.length===1?'kind':'kinderen'}`:'Nog leeg – hang het eerste werkje op!';
+  $('#bar').innerHTML=(kids.length?`<button class="chip t ${st.kid?'':'on'}" data-k="">Iedereen</button>`+kids.map(k=>`<button class="chip ${st.kid===k.id?'on':''}" data-k="${esc(k.id)}">${dot(k)}${esc(k.name)}</button>`).join(''):'')+
+   `<span class="sep"></span>`+KINDS.map(([v,,p])=>`<button class="chip t ${st.kind===v?'on':''}" data-t="${v}">${p}</button>`).join('')+
+   `<button class="chip t ${st.fav?'on':''}" data-f>♥ Favorieten</button><input id="q" type="search" placeholder="Zoeken op titel" value="${esc(st.q)}" class="parent">`;
+  document.body.classList.toggle('needlogin',needLogin);
+  if(needLogin){$('#sub').textContent='Even inloggen';$('#bar').innerHTML='';$('#main').innerHTML=`<form class="empty login" id="login"><h2>Welkom in de knutselkast</h2><p>Log in met het familie-wachtwoord. Dit hoeft maar één keer per toestel.</p><input class="f" type="password" id="pw" autocomplete="current-password" aria-label="Familie-wachtwoord" placeholder="Familie-wachtwoord"><button class="big" type="submit">Inloggen</button><p id="lerr2"></p></form>`;return}
+  if(failed){$('#main').innerHTML=`<div class="empty"><h2>De kast zit op slot</h2><p>${API?'Er is nu geen verbinding met de opslag. Controleer je internet en probeer het straks opnieuw.':'Opslaan en foto\'s bewaren werkt alleen als je deze pagina op claude.ai opent terwijl je bent ingelogd.'}</p>${API?'<button class="big" id="retry">Opnieuw proberen</button>':''}</div>`;$('#retry')?.addEventListener('click',()=>location.reload());return}
+  if(!ready)return;
+  const q=st.q.trim().toLowerCase();
+  const list=works.filter(w=>(!st.kid||w.kid===st.kid)&&(!st.kind||w.kind===st.kind)&&(!st.fav||w.fav)&&(!q||String(w.title||'').toLowerCase().includes(q)||String(w.note||'').toLowerCase().includes(q)))
+    .sort((a,b)=>String(b.date).localeCompare(String(a.date))||(b.created||0)-(a.created||0));
+  if(!list.length){
+    $('#main').innerHTML=n?`<div class="empty"><h2>Niets gevonden</h2><p>Probeer een ander filter.</p></div>`:
+     `<div class="empty"><h2>${kids.length?'De muur is nog leeg':'Welkom!'}</h2><p>${kids.length?'Tik op “Werkje toevoegen” en maak een foto van een kleurplaat of knutsel.':'Voeg eerst de namen van je kinderen toe. Daarna kunnen ze zelf hun werkjes ophangen.'}</p>${kids.length?'':'<button class="big parent" id="firstKids">Kinderen toevoegen</button>'}</div>`;
+    $('#firstKids')?.addEventListener('click',openKids);return}
+  const groups={};for(const w of list){const d=pd(w.date);const key=d.toLocaleDateString('nl-NL',{month:'long',year:'numeric'});(groups[key]=groups[key]||[]).push(w)}
+  const mw=$('#main').clientWidth||window.innerWidth,NC=mw<640?2:Math.max(2,Math.floor((mw-32+26)/(230+26)));lastCols=NC;
+  const card=w=>{const k=kidOf(w.kid),a=arOf(w);return `<button class="card" data-w="${esc(w.id)}" style="--r:${rot(w.id)}"><img loading="lazy" alt="${esc(w.title||kindName(w.kind))}" src="${src(w.thumb||w.img)}"${a?` style="aspect-ratio:1/${a.toFixed(4)}"`:''}>${w.fav?'<span class="heart">♥</span>':''}<span class="cap">${dot(k)}<b>${esc(w.title||kindName(w.kind))}</b></span></button>`};
+  $('#main').innerHTML=Object.entries(groups).map(([m,ws])=>{const cols=Array.from({length:NC},()=>({h:0,items:[]}));
+    for(const w of ws){const c=cols.reduce((a,b)=>b.h<a.h-.01?b:a);c.items.push(w);c.h+=(arOf(w)||1.25)+.2}
+    return `<h2 class="month">${esc(m)}</h2><div class="wall">${cols.map(c=>`<div class="col">${c.items.map(card).join('')}</div>`).join('')}</div>`}).join('');
+}
+
+$('#bar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if('k' in b.dataset)st.kid=b.dataset.k;else if('t' in b.dataset)st.kind=st.kind===b.dataset.t?'':b.dataset.t;else if('f' in b.dataset)st.fav=!st.fav;render()});
+$('#bar').addEventListener('input',e=>{if(e.target.id==='q'){st.q=e.target.value;const p=e.target.selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(p,p)}});
+let lastCols=0,relay=null;const arCache={};const arOf=w=>{const a=+w.ar||arCache[w.id];return a>0.05&&a<20?a:0};
+$('#main').addEventListener('load',e=>{const im=e.target;if(im.tagName!=='IMG')return;const id=im.closest('[data-w]')?.dataset.w;if(!id||!im.naturalWidth)return;
+  const w=works.find(x=>x.id===id);if(!w||arOf(w))return;arCache[id]=im.naturalHeight/im.naturalWidth;clearTimeout(relay);relay=setTimeout(render,200)},true);
+window.addEventListener('resize',()=>{const mw=$('#main').clientWidth,NC=mw<640?2:Math.max(2,Math.floor((mw-32+26)/(230+26)));if(ready&&NC!==lastCols){clearTimeout(relay);relay=setTimeout(render,150)}});
+$('#main').addEventListener('click',e=>{const c=e.target.closest('[data-w]');if(c)openView(c.dataset.w)});
+
+/* ---------- toevoegen (stappen, groot voor kinderen) ---------- */
+let draft=null;
+function openAdd(){
+  if(!db||!assets){draft={step:'off'}}else draft={step:kids.length?'who':'nokids',kid:st.kid||'',kind:'',title:'',date:today(),file:null,url:''};
+  if(draft.step==='who'&&draft.kid&&kids.length===1)draft.step='photo';
+  open('ovAdd');drawAdd();
+}
+function drawAdd(){
+  const d=draft,k=kidOf(d.kid);let h='<button class="x" id="ax" aria-label="Sluiten">✕</button>';
+  if(d.step==='off')h+=`<h2>Toevoegen lukt hier niet</h2><p>${API?'Er is nu geen verbinding met de opslag. Probeer het straks opnieuw.':'Open de knutselkast op claude.ai terwijl je bent ingelogd, dan kun je foto\'s bewaren.'}</p>`;
+  else if(d.step==='nokids')h+=`<h2>Wie heeft dit gemaakt?</h2><p>Er staan nog geen kinderen in de kast.</p><div class="row">${kidMode?'<p>Vraag papa of mama om je naam toe te voegen.</p>':'<button class="big" id="goKids">Kinderen toevoegen</button>'}</div>`;
+  else if(d.step==='who')h+=`<h2>Wie ben jij?</h2><div class="kids">${kids.map(k=>`<button class="kidbtn" data-kid="${esc(k.id)}">${dot(k)}${esc(k.name)}</button>`).join('')}</div>`;
+  else if(d.step==='photo')h+=`<h2>${dot(k)} Hoi ${esc(k?.name)}! ${d.srcC?'Klopt de rand?':'Kies een foto'}</h2>`+(d.loading?`<p class="wait">${kidMode?'Even knippen…':'Even kijken waar je tekening is…'}</p>`:d.srcC?`<p class="meta" style="margin:0">Sleep de gele bolletjes naar de hoeken van je werkje.</p><div class="crop" id="crop"><svg id="cropSvg" preserveAspectRatio="none"><path id="shade" fill="rgba(6,10,40,.55)" fill-rule="evenodd"/><polygon id="edge" fill="none" stroke="#ffc93c" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>${[0,1,2,3].map(i=>`<div class="hd" data-i="${i}" tabindex="0" role="slider" aria-label="Hoek ${i+1}"></div>`).join('')}</div><div class="row"><button class="sec" id="again">Opnieuw</button><button class="sec" id="whole">Hele foto</button><span class="grow"></span><button class="big" id="next">${d.busy?'Bezig…':'Klaar!'}</button></div><p class="meta" id="perr"></p>`:`<div class="pick"><button class="cam" data-src="cam">${CAM}Camera</button><button class="cam" data-src="file">${LIB}Uit mijn foto's</button></div><div class="row"><button class="sec" id="back">Terug</button></div>`);
+  else if(d.step==='kind')h+=`<h2>Wat heb je gemaakt?</h2>${d.outUrl?`<img class="mini" src="${d.outUrl}" alt="Jouw uitsnede">`:''}<div class="kinds">${KINDS.map(([v,n])=>`<button data-kind="${v}" class="${d.kind===v?'on':''}">${ICON[v]}${n}</button>`).join('')}</div>
+   <label for="tt">Hoe heet het? <span class="meta">(mag je overslaan)</span></label><input class="f" id="tt" maxlength="60" value="${esc(d.title)}" placeholder="Bijvoorbeeld: Mijn draak">
+   <div class="parent"><label for="dd">Datum</label><input class="f" type="date" id="dd" value="${esc(d.date)}"></div>
+   <div class="row"><button class="sec" id="back">Terug</button><span class="grow"></span><button class="big" id="save" ${d.kind?'':'disabled style="opacity:.5"'}>Ophangen!</button></div><p class="meta" id="err"></p>`;
+  else if(d.step==='saving')h+=`<div class="yay"><h2>Even ophangen…</h2><p class="meta" id="prog">Foto wordt bewaard</p></div>`;
+  else if(d.step==='done')h+=`<div class="yay">${dot(k)}<h2>Wat mooi, ${esc(k?.name)}!</h2><p>Je werkje hangt nu in de kast.</p><div class="row" style="justify-content:center"><button class="sec" id="more">Nog een werkje</button><button class="big" id="ax2">Bekijk de muur</button></div></div>`;
+  $('#add').innerHTML=h;
+  if(d.step==='photo'&&d.srcC&&!d.loading)setupCrop();
+}
+$('#add').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=draft;
+  if(b.id==='ax'||b.id==='ax2'){if(d.outUrl)URL.revokeObjectURL(d.outUrl);d.srcC=null;close('ovAdd');return}
+  if(b.id==='goKids'){close('ovAdd');openKids();return}
+  if(b.dataset.kid){d.kid=b.dataset.kid;d.step='photo'}
+  else if(b.dataset.src||b.id==='again'){const i=$('#'+(b.dataset.src||d.src||'cam'));d.src=i.id;i.value='';i.click();return}
+  else if(b.id==='next'){if(d.busy)return;d.busy=true;drawAdd();setTimeout(async()=>{try{const c=warp(d.srcC,d.quad);d.ar=c.height/c.width;d.out=await toJpeg(c,.88);if(d.outUrl)URL.revokeObjectURL(d.outUrl);d.outUrl=URL.createObjectURL(d.out);d.step='kind'}catch(err){d.err='Uitsnijden lukte niet. Probeer “Hele foto”.'}d.busy=false;drawAdd();if(d.err){$('#perr').textContent=d.err;d.err=''}},30);return}
+  else if(b.id==='whole'){const c=d.srcC;d.quad=[[0,0],[c.width,0],[c.width,c.height],[0,c.height]];updateCrop();return}
+  else if(b.id==='back'){if(d.step==='kind'&&kidMode)d.srcC=null;d.step=d.step==='kind'?'photo':'who'}
+  else if(b.dataset.kind){d.title=$('#tt').value;d.kind=b.dataset.kind}
+  else if(b.id==='save'){d.title=$('#tt').value;const dd=$('#dd');if(dd&&dd.value)d.date=dd.value;saveDraft();return}
+  else if(b.id==='more'){if(d.outUrl)URL.revokeObjectURL(d.outUrl);draft={step:'photo',kid:d.kid,kind:'',title:'',date:today(),src:d.src}}
+  drawAdd()});
+for(const i of [$('#file'),$('#cam')])i.addEventListener('change',async()=>{const f=i.files[0];if(!f)return;const d=draft;d.loading=true;d.srcC=null;drawAdd();
+  try{await new Promise(r=>setTimeout(r,30));d.srcC=await loadCanvas(f,2400);const res=detect(d.srcC);d.quad=res.q;
+    if(kidMode){const c=d.srcC,q=res.ok?res.q:[[0,0],[c.width,0],[c.width,c.height],[0,c.height]];await new Promise(r=>setTimeout(r,30));
+      const wc=warp(c,q);d.ar=wc.height/wc.width;d.out=await toJpeg(wc,.88);if(d.outUrl)URL.revokeObjectURL(d.outUrl);d.outUrl=URL.createObjectURL(d.out);d.srcC=null;d.step='kind'}}catch(e){d.srcC=null;d.bad=true}
+  d.loading=false;drawAdd();if(d.bad){d.bad=false;$('#add').insertAdjacentHTML('beforeend','<p class="meta">Deze foto kon niet geopend worden. Probeer een andere.</p>')}});
+
+/* ---------- randen herkennen & recht trekken ---------- */
+async function loadCanvas(file,max){
+  const url=URL.createObjectURL(file);try{const img=new Image();img.src=url;await img.decode();
+    const s=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement('canvas');
+    c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c}
+  finally{URL.revokeObjectURL(url)}}
+const toJpeg=(c,q)=>new Promise((r,j)=>c.toBlob(b=>b?r(b):j(new Error('blob')),'image/jpeg',q));
+function detect(c){
+  // zoekt de vier lange rechte randen van het werkje (zoals een scan-app)
+  const W=c.width,H=c.height,fb={q:[[W*.03,H*.03],[W*.97,H*.03],[W*.97,H*.97],[W*.03,H*.97]],ok:false};
+  const sc=Math.min(1,320/Math.max(W,H)),w=Math.max(32,Math.round(W*sc)),h=Math.max(32,Math.round(H*sc)),n=w*h;
+  const t=document.createElement('canvas');t.width=w;t.height=h;const x=t.getContext('2d',{willReadFrequently:true});x.filter='blur(1.2px)';x.drawImage(c,0,0,w,h);
+  const px=x.getImageData(0,0,w,h).data;
+  // kleurgradiënt: per pixel het kanaal met de sterkste overgang
+  const GX=new Float32Array(n),GY=new Float32Array(n),M=new Float32Array(n);
+  for(let y=1;y<h-1;y++)for(let xx=1;xx<w-1;xx++){const i=y*w+xx;let bx=0,by=0,bm=0;
+    for(let ch=0;ch<3;ch++){const v=(dx,dy)=>px[((y+dy)*w+xx+dx)*4+ch];
+      const gx=(v(1,-1)+2*v(1,0)+v(1,1))-(v(-1,-1)+2*v(-1,0)+v(-1,1)),gy=(v(-1,1)+2*v(0,1)+v(1,1))-(v(-1,-1)+2*v(0,-1)+v(1,-1));
+      const mm=gx*gx+gy*gy;if(mm>bm){bm=mm;bx=gx;by=gy}}
+    GX[i]=bx;GY[i]=by;M[i]=Math.sqrt(bm)}
+  const T=36,E=new Uint8Array(n);
+  for(let y=1;y<h-1;y++)for(let xx=1;xx<w-1;xx++){const i=y*w+xx,mm=M[i];if(mm<T)continue;const ax=Math.abs(GX[i]),ay=Math.abs(GY[i]);
+    const o=ax>2.4*ay?1:ay>2.4*ax?w:(GX[i]*GY[i]>0?w+1:w-1);if(mm>=M[i-o]&&mm>=M[i+o])E[i]=1}
+  // Hough-stemmen in de richting van de gradiënt
+  const NT=180,diag=Math.ceil(Math.hypot(w,h)),NR=2*diag+1,acc=new Float32Array(NT*NR),cs=[],sn=[];
+  for(let k=0;k<NT;k++){const a=(k-45)*Math.PI/180;cs.push(Math.cos(a));sn.push(Math.sin(a))}
+  for(let y=1;y<h-1;y++)for(let xx=1;xx<w-1;xx++){const i=y*w+xx;if(!E[i])continue;
+    let ph=Math.atan2(GY[i],GX[i]);while(ph<-Math.PI/4)ph+=Math.PI;while(ph>=Math.PI*.75)ph-=Math.PI;const k0=Math.round(ph*180/Math.PI)+45;
+    for(let d=-3;d<=3;d++){const k=k0+d;if(k<0||k>=NT)continue;const rf=xx*cs[k]+y*sn[k]+diag,r=Math.floor(rf),f=rf-r,wt=1-Math.abs(d)*.12;acc[k*NR+r]+=(1-f)*wt;acc[k*NR+r+1]+=f*wt}}
+  // pieken zoeken
+  const peaks=[];for(let k=0;k<NT;k++)for(let r=0;r<NR;r++){const v=acc[k*NR+r];if(v<Math.min(w,h)*.03)continue;let mx=true;
+    for(let dk=-4;dk<=4&&mx;dk++)for(let dr=-5;dr<=5;dr++){const kk=k+dk,rr=r+dr;if(kk<0||kk>=NT||rr<0||rr>=NR||(!dk&&!dr))continue;if(acc[kk*NR+rr]>v||(acc[kk*NR+rr]===v&&(dk<0||(!dk&&dr<0)))){mx=false;break}}
+    if(mx)peaks.push({k,r:r-diag,v})}
+  peaks.sort((a,b)=>b.v-a.v);
+  const hor=peaks.filter(p=>Math.abs(p.k-135)<40).slice(0,16),ver=peaks.filter(p=>Math.abs(p.k-45)<45).slice(0,16);
+  if(hor.length<2||ver.length<2)return fb;
+  const L=p=>({c:cs[p.k],s:sn[p.k],r:p.r});
+  const inter=(a,b)=>{const det=a.c*b.s-a.s*b.c;if(Math.abs(det)<1e-6)return null;return [(a.r*b.s-a.s*b.r)/det,(a.c*b.r-a.r*b.c)/det]};
+  const yAt=(l,X)=>Math.abs(l.s)<1e-6?null:(l.r-X*l.c)/l.s,xAt=(l,Y)=>Math.abs(l.c)<1e-6?null:(l.r-Y*l.s)/l.c;
+  const cover=(P,Q)=>{const dx=Q[0]-P[0],dy=Q[1]-P[1],len=Math.hypot(dx,dy);if(len<4)return 0;const nx=-dy/len,ny=dx/len,N=Math.ceil(len/1.5);let hit=0,tot=0;
+    for(let i=0;i<=N;i++){const X=P[0]+dx*i/N,Y=P[1]+dy*i/N;if(X<2||Y<2||X>w-3||Y>h-3)continue;tot++;let ok2=false;
+      for(let o=-2;o<=2&&!ok2;o++){const j=Math.round(Y+ny*o)*w+Math.round(X+nx*o);const mm=M[j];if(mm>=T&&Math.abs(GX[j]*nx+GY[j]*ny)/mm>.8)ok2=true}if(ok2)hit++}
+    return tot>N*.6?hit/tot:0};
+  const area=pg=>{let A=0;for(let i=0;i<4;i++){const a=pg[i],b=pg[(i+1)%4];A+=a[0]*b[1]-b[0]*a[1]}return A/2};
+  let best=null;
+  for(let a=0;a<hor.length;a++)for(let b2=a+1;b2<hor.length;b2++)for(let c2=0;c2<ver.length;c2++)for(let d=c2+1;d<ver.length;d++){
+    let h1=L(hor[a]),h2=L(hor[b2]),v1=L(ver[c2]),v2=L(ver[d]);
+    if(yAt(h1,w/2)>yAt(h2,w/2))[h1,h2]=[h2,h1];if(xAt(v1,h/2)>xAt(v2,h/2))[v1,v2]=[v2,v1];
+    const q=[inter(h1,v1),inter(h1,v2),inter(h2,v2),inter(h2,v1)];if(q.some(p=>!p||p[0]<-w*.05||p[1]<-h*.05||p[0]>w*1.05||p[1]>h*1.05))continue;
+    const A=area(q);if(A<n*.12)continue;
+    let convex=true;for(let i=0;i<4;i++){const p0=q[i],p1=q[(i+1)%4],p2=q[(i+2)%4];if((p1[0]-p0[0])*(p2[1]-p1[1])-(p1[1]-p0[1])*(p2[0]-p1[0])<=0)convex=false}if(!convex)continue;
+    const cv=[0,1,2,3].map(i=>cover(q[i],q[(i+1)%4]));const mean=(cv[0]+cv[1]+cv[2]+cv[3])/4,mn=Math.min(...cv);
+    const score=mean+.35*A/n+.3*mn;if(!best||score>best.score)best={q,score,mean,mn}}
+  if(!best)return fb;
+  const q=best.q.map(([X,Y])=>[Math.min(W,Math.max(0,X/sc)),Math.min(H,Math.max(0,Y/sc))]);
+  return {q,ok:best.mean>.6&&best.mn>.4}}
+function solve(A,bv){const N=bv.length;for(let i=0;i<N;i++){let p=i;for(let r=i+1;r<N;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;[A[i],A[p]]=[A[p],A[i]];[bv[i],bv[p]]=[bv[p],bv[i]];
+  for(let r=i+1;r<N;r++){const f=A[r][i]/A[i][i];for(let c=i;c<N;c++)A[r][c]-=f*A[i][c];bv[r]-=f*bv[i]}}
+  const x=new Array(N);for(let i=N-1;i>=0;i--){let s2=bv[i];for(let c=i+1;c<N;c++)s2-=A[i][c]*x[c];x[i]=s2/A[i][i]}return x}
+function warp(c,q){
+  const D=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);let Wd=Math.max(D(q[0],q[1]),D(q[3],q[2])),Hd=Math.max(D(q[0],q[3]),D(q[1],q[2]));
+  const k=Math.min(1,2200/Math.max(Wd,Hd));Wd=Math.max(1,Math.round(Wd*k));Hd=Math.max(1,Math.round(Hd*k));
+  const dst=[[0,0],[Wd,0],[Wd,Hd],[0,Hd]],A=[],bv=[];
+  for(let i=0;i<4;i++){const [x,y]=dst[i],[u,v]=q[i];A.push([x,y,1,0,0,0,-x*u,-y*u]);bv.push(u);A.push([0,0,0,x,y,1,-x*v,-y*v]);bv.push(v)}
+  const hm=solve(A,bv);const sw=c.width,sh=c.height,sd=c.getContext('2d').getImageData(0,0,sw,sh).data;
+  const o=document.createElement('canvas');o.width=Wd;o.height=Hd;const ox=o.getContext('2d'),od=ox.createImageData(Wd,Hd),dd=od.data;
+  for(let y=0;y<Hd;y++){const yy=y+.5;for(let x=0;x<Wd;x++){const xx=x+.5,z=hm[6]*xx+hm[7]*yy+1;
+    let u=(hm[0]*xx+hm[1]*yy+hm[2])/z-.5,v=(hm[3]*xx+hm[4]*yy+hm[5])/z-.5;
+    if(u<0)u=0;if(v<0)v=0;if(u>sw-1.001)u=sw-1.001;if(v>sh-1.001)v=sh-1.001;
+    const x0=u|0,y0=v|0,fx=u-x0,fy=v-y0,i0=(y0*sw+x0)*4,i1=i0+sw*4,di=(y*Wd+x)*4;
+    for(let ch=0;ch<3;ch++){const a=sd[i0+ch]+(sd[i0+4+ch]-sd[i0+ch])*fx,b=sd[i1+ch]+(sd[i1+4+ch]-sd[i1+ch])*fx;dd[di+ch]=a+(b-a)*fy}dd[di+3]=255}}
+  ox.putImageData(od,0,0);return o}
+function setupCrop(){const box=$('#crop'),c=draft.srcC;if(!box||!c)return;box.prepend(c);c.removeAttribute('style');
+  box.style.width=`min(100%, ${(48*c.width/c.height).toFixed(2)}vh)`;$('#cropSvg').setAttribute('viewBox',`0 0 ${c.width} ${c.height}`);updateCrop()}
+function updateCrop(){const c=draft.srcC,q=draft.quad;if(!$('#crop'))return;const P=q.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ');
+  $('#edge').setAttribute('points',P);$('#shade').setAttribute('d',`M0 0H${c.width}V${c.height}H0Z M${q.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L')}Z`);
+  for(const hd of document.querySelectorAll('.hd')){const p=q[hd.dataset.i];hd.style.left=(p[0]/c.width*100)+'%';hd.style.top=(p[1]/c.height*100)+'%'}}
+let dragI=-1;
+$('#add').addEventListener('pointerdown',e=>{const hd=e.target.closest('.hd');if(!hd)return;e.preventDefault();dragI=+hd.dataset.i;try{hd.setPointerCapture(e.pointerId)}catch(err){}});
+$('#add').addEventListener('pointermove',e=>{if(dragI<0||!draft?.srcC)return;const box=$('#crop');if(!box)return;const r=box.getBoundingClientRect(),c=draft.srcC;
+  draft.quad[dragI]=[Math.min(1,Math.max(0,(e.clientX-r.left)/r.width))*c.width,Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))*c.height];updateCrop()});
+for(const ev of ['pointerup','pointercancel'])$('#add').addEventListener(ev,()=>{dragI=-1});
+$('#add').addEventListener('keydown',e=>{const hd=e.target.closest('.hd');if(!hd)return;const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!d)return;e.preventDefault();
+  const c=draft.srcC,p=draft.quad[hd.dataset.i],st3=Math.max(c.width,c.height)/100;p[0]=Math.min(c.width,Math.max(0,p[0]+d[0]*st3));p[1]=Math.min(c.height,Math.max(0,p[1]+d[1]*st3));updateCrop()});
+
+async function shrink(file,max,q){
+  const url=URL.createObjectURL(file);try{const img=new Image();img.src=url;await img.decode();
+    const s=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement('canvas');
+    c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    return await new Promise((r,j)=>c.toBlob(b=>b?r(b):j(new Error('blob')),'image/jpeg',q))}finally{URL.revokeObjectURL(url)}}
+async function saveDraft(){
+  const d=draft;d.step='saving';drawAdd();
+  try{const full=d.out;const thumb=await shrink(d.out,640,.8);
+    const a=await assets.upload(full);$('#prog')&&($('#prog').textContent='Bijna klaar…');const t=await assets.upload(thumb);
+    const id=uid();await db.collection('works').doc(id).set({kid:d.kid,kind:d.kind,title:d.title.trim().slice(0,60),date:d.date,img:a.id,thumb:t.id,ar:+(d.ar||0).toFixed(4),fav:false,note:'',created:Date.now()});
+    d.srcC=null;d.step='done'}
+  catch(e){d.step='kind';drawAdd();$('#err').textContent='Ophangen lukte niet. Probeer het nog eens.';return}
+  drawAdd()}
+
+/* ---------- bekijken & bewerken ---------- */
+let viewing=null,confirmDel=false;
+function openView(id){viewing=id;confirmDel=false;drawView();open('ovView')}
+function drawView(){
+  const w=works.find(x=>x.id===viewing);if(!w){close('ovView');return}const k=kidOf(w.kid);
+  $('#view').innerHTML=`<button class="x" id="vx" aria-label="Sluiten">✕</button><h2>${esc(w.title||kindName(w.kind))}</h2>
+  <img src="${src(w.img)}" alt="${esc(w.title||kindName(w.kind))}">
+  <p class="meta" style="display:flex;align-items:center;gap:8px;margin-top:12px">${dot(k)}${esc(k?.name||'Onbekend')} · ${esc(kindName(w.kind))} · ${esc(fmt(w.date))}</p>
+  ${w.note?`<p>${esc(w.note)}</p>`:''}
+  <div class="row"><button class="${w.fav?'big':'sec'}" id="vfav">${w.fav?'♥ Favoriet':'♡ Favoriet maken'}</button><span class="grow"></span><a class="sec" style="display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:14px;font-weight:800;text-decoration:none" href="${src(w.img)}" target="_blank" rel="noopener">Volledige foto</a></div>
+  <div class="parent"><label for="et">Titel</label><input class="f" id="et" maxlength="60" value="${esc(w.title)}">
+  <div class="kinds" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;display:grid;margin-top:4px"><div><label for="ek">Wie</label><select class="f" id="ek">${kids.map(x=>`<option value="${esc(x.id)}" ${x.id===w.kid?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>
+  <div><label for="ed">Datum</label><input class="f" type="date" id="ed" value="${esc(w.date)}"></div></div>
+  <label for="es">Soort</label><select class="f" id="es">${KINDS.map(([v,n])=>`<option value="${v}" ${w.kind===v?'selected':''}>${n}</option>`).join('')}</select>
+  <label for="en">Notitie <span class="meta">(bv. wat je kind erover vertelde)</span></label><textarea class="f" id="en" rows="2" maxlength="400">${esc(w.note)}</textarea>
+  <div class="row"><button class="${confirmDel?'danger':'sec'}" id="vdel">${confirmDel?'Echt weggooien?':'Verwijderen'}</button>${confirmDel?'<button class="sec" id="vno">Nee, bewaren</button>':''}<span class="grow"></span><button class="big" id="vsave">Opslaan</button></div><p class="meta" id="verr"></p></div>`;
+}
+$('#view').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const w=works.find(x=>x.id===viewing);if(!w)return;const ref=db.collection('works').doc(w.id);
+  try{
+  if(b.id==='vx')close('ovView');
+  else if(b.id==='vfav'){await ref.update({fav:!w.fav})}
+  else if(b.id==='vno'){confirmDel=false;drawView()}
+  else if(b.id==='vdel'){if(!confirmDel){confirmDel=true;drawView();return}
+    await ref.delete();for(const a of [w.img,w.thumb])if(a)assets.delete(a).catch(()=>{});close('ovView')}
+  else if(b.id==='vsave'){await ref.update({title:$('#et').value.trim().slice(0,60),kid:$('#ek').value,date:$('#ed').value||w.date,kind:$('#es').value,note:$('#en').value.trim().slice(0,400)});close('ovView')}
+  }catch(err){const p=$('#verr');if(p)p.textContent='Dat lukte niet. Probeer het nog eens.'}});
+
+/* ---------- kinderen beheren ---------- */
+let newColor=COLORS[0];
+function openKids(){newColor=COLORS[kids.length%COLORS.length];drawKids();open('ovKids')}
+function drawKids(){
+  $('#kidsSheet').innerHTML=`<button class="x" id="kx" aria-label="Sluiten">✕</button><h2>Kinderen</h2>
+  ${kids.length?kids.map(k=>{const c=works.filter(w=>w.kid===k.id).length;return `<div class="kl">${dot(k)}<b>${esc(k.name)}</b><span class="meta">${c} ${c===1?'werkje':'werkjes'}</span>${c?'':`<button class="sec" data-rm="${esc(k.id)}">Verwijder</button>`}</div>`}).join(''):'<p class="meta">Nog niemand toegevoegd.</p>'}
+  <label for="kn">Nieuw kind</label><input class="f" id="kn" maxlength="24" placeholder="Voornaam" autocomplete="off">
+  <label>Kleur</label><div class="cols">${COLORS.map(c=>`<button style="background:${c}" data-c="${c}" class="${c===newColor?'on':''}" aria-label="Kleur ${c}"></button>`).join('')}</div>
+  <div class="row"><span class="grow"></span><button class="big" id="kadd">Toevoegen</button></div><p class="meta" id="kerr"></p>
+  <label>Ouder-code</label><div class="kl" style="border:0"><b class="meta" style="font-weight:600">${lock?'Er is een code ingesteld voor de kindmodus.':'Nog geen code. Je kiest er een als je de kindmodus aanzet.'}</b><button class="sec" id="kcode">${lock?'Wijzigen':'Instellen'}</button></div>`;
+}
+$('#kidsSheet').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='kx'){close('ovKids');return}
+  if(b.id==='kcode'){openLock('set1');return}
+  if(b.dataset.c){const n=$('#kn').value;newColor=b.dataset.c;drawKids();$('#kn').value=n;return}
+  try{
+    if(b.dataset.rm){await db.collection('kids').doc(b.dataset.rm).delete()}
+    if(b.id==='kadd'){const n=$('#kn').value.trim();if(!n){$('#kn').focus();return}
+      await db.collection('kids').doc(uid()).set({name:n.slice(0,24),color:newColor,order:Date.now()});newColor=COLORS[(kids.length+1)%COLORS.length]}
+  }catch(err){$('#kerr').textContent=db?'Opslaan lukte niet.':'Opslaan werkt hier niet.'}});
+
+/* ---------- kindmodus & ouder-code ---------- */
+let lock=null;try{lock=JSON.parse(localStorage.getItem('kk-lock')||'null')}catch(e){}
+let lk={mode:'unlock',pin:'',first:'',msg:'',after:''},fails=0,blockUntil=0;
+async function sha(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+  catch(e){let h=2166136261;for(const ch of t){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return 'f'+(h>>>0).toString(16)}}
+async function fetchLock(){if(!db)return;try{const sn=await db.collection('settings').doc('lock').get();if(sn.exists){lock=sn.data();try{localStorage.setItem('kk-lock',JSON.stringify(lock))}catch(e){}}}catch(e){}}
+function openLock(mode,after=''){const a=12+Math.floor(Math.random()*18),b=13+Math.floor(Math.random()*7);lk={mode,pin:'',first:'',msg:'',after,a,b};drawLock();open('ovLock')}
+function drawLock(){
+  const L=lk,title={unlock:'Ouder-code',set1:lock?'Kies een nieuwe ouder-code':'Kies een ouder-code',set2:'Typ de code nog een keer',hard:'Code vergeten?'}[L.mode];
+  const sub={unlock:'Typ je code van 4 cijfers.',set1:'4 cijfers die alleen jij weet. Je hebt de code nodig om de kindmodus uit te zetten, op elk toestel.',set2:'Ter controle.',hard:`Los deze som op om de kindmodus toch uit te zetten: hoeveel is ${L.a} × ${L.b}?`}[L.mode];
+  let h=`<button class="x" id="lx" aria-label="Sluiten">✕</button><h2>${title}</h2><p>${sub}</p>`;
+  if(L.mode==='hard')h+=`<input class="f" id="la" inputmode="numeric" autocomplete="off" aria-label="Antwoord"><div class="row"><button class="sec" id="lback">Terug</button><span class="grow"></span><button class="big" id="lok">Ontgrendel</button></div>`;
+  else{h+=`<div class="dots" id="dots">${[0,1,2,3].map(i=>`<i class="${i<L.pin.length?'on':''}"></i>`).join('')}</div>
+    <div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-n="${n}">${n}</button>`).join('')}${L.mode==='unlock'?'<button class="t" id="lforgot">Vergeten?</button>':'<span></span>'}<button data-n="0">0</button><button class="t" id="ldel" aria-label="Wissen">⌫</button></div>`}
+  h+=`<p class="meta lmsg" id="lerr">${esc(L.msg)}</p>`;$('#lock').innerHTML=h;if(L.mode==='hard')setTimeout(()=>$('#la')?.focus(),50)}
+function shake(){const d=$('#dots');if(d){d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake')}}
+function unlockNow(){kidMode=false;applyMode();fails=0;close('ovLock');render()}
+async function digit(n){const L=lk;if(L.mode==='unlock'&&Date.now()<blockUntil){L.msg=`Even wachten… nog ${Math.ceil((blockUntil-Date.now())/1000)} seconden.`;drawLock();return}
+  if(L.busy||L.pin.length>=4)return;L.pin+=n;L.msg='';drawLock();if(L.pin.length<4)return;
+  L.busy=true;try{await digitDone(L)}finally{L.busy=false}}
+async function digitDone(L){
+  if(L.mode==='unlock'){if(lock&&await sha(lock.salt+L.pin)===lock.hash){unlockNow();return}
+    fails++;L.pin='';if(fails>=5){blockUntil=Date.now()+30000;fails=0;L.msg='Te vaak fout. Wacht 30 seconden.'}else L.msg='Die code klopt niet.';drawLock();shake()}
+  else if(L.mode==='set1'){L.first=L.pin;L.pin='';L.mode='set2';drawLock()}
+  else if(L.mode==='set2'){if(L.pin!==L.first){L.mode='set1';L.pin='';L.first='';L.msg='De codes waren niet gelijk. Probeer opnieuw.';drawLock();shake();return}
+    const salt=uid(),nl={salt,hash:await sha(salt+L.pin),set:Date.now()};
+    try{if(db)await db.collection('settings').doc('lock').set(nl);lock=nl;try{localStorage.setItem('kk-lock',JSON.stringify(nl))}catch(e){}}
+    catch(e){L.mode='set1';L.pin='';L.msg='Opslaan lukte niet. Probeer het nog eens.';drawLock();return}
+    close('ovLock');if(L.after==='kid'){kidMode=true;applyMode();render()}else if($('#ovKids').classList.contains('open'))drawKids()}}
+$('#lock').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='lx'){close('ovLock');return}
+  if(b.dataset.n!==undefined){digit(b.dataset.n);return}
+  if(b.id==='ldel'){lk.pin=lk.pin.slice(0,-1);drawLock();return}
+  if(b.id==='lforgot'){const a=lk.after;openLock('hard',a);return}
+  if(b.id==='lback'){openLock('unlock');return}
+  if(b.id==='lok')tryHard()});
+function tryHard(){if(Number($('#la').value)===lk.a*lk.b){kidMode=false;applyMode();render();lk={mode:'set1',pin:'',first:'',msg:'Gelukt! Kies meteen een nieuwe code (of sluit dit venster).',after:''};drawLock()}else{lk.msg='Dat klopt niet.';drawLock()}}
+$('#lock').addEventListener('keydown',e=>{if(lk.mode==='hard'&&e.key==='Enter')tryHard()});
+document.addEventListener('keydown',e=>{if(!$('#ovLock').classList.contains('open')||lk.mode==='hard')return;if(/^[0-9]$/.test(e.key))digit(e.key);else if(e.key==='Backspace'){lk.pin=lk.pin.slice(0,-1);drawLock()}});
+$('#kidModeBtn').addEventListener('click',async()=>{if(!lock)await fetchLock();if(lock){kidMode=true;applyMode();render()}else openLock('set1','kid')});
+$('#unlockBtn').addEventListener('click',async()=>{await fetchLock();openLock(lock?'unlock':'hard')});
+
+$('#addBtn').addEventListener('click',openAdd);$('#fab').addEventListener('click',openAdd);
+$('#kidsBtn').addEventListener('click',openKids);
+applyMode();render();
+
+/* ---------- opslag ---------- */
+/* ---------- eigen opslag (PHP-API op je hosting) ---------- */
+function goLogin(){token='';try{localStorage.removeItem('kk-token')}catch(e){}needLogin=true;ready=false;clearTimeout(timer);render()}
+$('#main').addEventListener('submit',async e=>{if(e.target.id!=='login')return;e.preventDefault();const b=e.target.querySelector('button'),pw=$('#pw').value;if(!pw)return;b.disabled=true;
+  try{const r=await fetch(API+'?a=login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw,device:navigator.userAgent.slice(0,90)})});const j=await r.json().catch(()=>({}));
+    if(r.ok&&j.token){try{localStorage.setItem('kk-token',j.token)}catch(err){}location.reload();return}
+    $('#lerr2').textContent=r.status===429?'Te vaak geprobeerd. Wacht een paar minuten.':'Dat wachtwoord klopt niet.'}
+  catch(err){$('#lerr2').textContent='Geen verbinding met de opslag.'}b.disabled=false});
+function makeApi(){
+  const COLS=['kids','works','settings'],data={kids:[],works:[],settings:[]},subs={kids:[],works:[],settings:[]};let loaded=false;
+  async function call(a,opt={}){const r=await fetch(API+'?a='+a,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+token}});
+    if(r.status===401){goLogin();throw new Error('auth')}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'http '+r.status);return j}
+  const post=(a,b)=>call(a,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+  const strip=d=>{const o={...d};delete o.id;return o};
+  const snap=col=>({metadata:{fromCache:false},docs:data[col].map(d=>({id:d.id,exists:true,data:()=>strip(d)}))});
+  const emit=col=>subs[col].forEach(s=>s.f(snap(col)));
+  async function refresh(){const j=await call('state');for(const c of COLS)data[c]=Array.isArray(j[c])?j[c]:[];loaded=true;COLS.forEach(emit)}
+  refresh().catch(err=>{for(const c of COLS)subs[c].forEach(s=>s.err&&s.err(err))});
+  setInterval(()=>{if(document.visibilityState==='visible')refresh().catch(()=>{})},20000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh().catch(()=>{})});
+  const put=(col,id,v)=>{const i=data[col].findIndex(d=>d.id===id);if(i<0)data[col].push({...v,id});else data[col][i]={...v,id};emit(col)};
+  const db={collection:col=>({
+    onSnapshot(f,err){subs[col].push({f,err});if(loaded)setTimeout(()=>f(snap(col)),0);return()=>{subs[col]=subs[col].filter(s=>s.f!==f)}},
+    doc:id=>({
+      async get(){await refresh();const d=data[col].find(x=>x.id===id);return {exists:!!d,data:()=>d?strip(d):undefined}},
+      async set(v){put(col,id,v);try{await post('save',{col,id,data:v})}catch(e){refresh().catch(()=>{});throw e}},
+      async update(v){const old=data[col].find(x=>x.id===id)||{};put(col,id,{...strip(old),...v});try{await post('save',{col,id,data:v,merge:true})}catch(e){refresh().catch(()=>{});throw e}},
+      async delete(){data[col]=data[col].filter(d=>d.id!==id);emit(col);try{await post('delete',{col,id})}catch(e){refresh().catch(()=>{});throw e}}})})};
+  const assets={
+    async upload(blob){const fd=new FormData();fd.append('file',blob,'foto.jpg');const j=await call('upload',{method:'POST',body:fd});return {id:j.id,url:src(j.id)}},
+    async delete(id){await post('file_delete',{id})}};
+  return {db,assets}}
+const timer=setTimeout(()=>{if(!ready){failed=true;render()}},10000);
+(async()=>{
+  if(API){if(!token){clearTimeout(timer);needLogin=true;render();return}const a=makeApi();db=a.db;assets=a.assets}
+  else{try{db=await claude.use('db');assets=await claude.use('assets')}catch(e){}}
+  if(!db){clearTimeout(timer);failed=true;render();return}
+  let gotK=false,gotW=false;const done=()=>{if(gotK&&gotW){clearTimeout(timer);ready=true;failed=false;render();if($('#ovView').classList.contains('open'))drawView();if($('#ovKids').classList.contains('open')){const n=$('#kn')?.value||'';drawKids();$('#kn').value=n}}};
+  fetchLock();
+  db.collection('kids').onSnapshot(s=>{kids=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0));gotK=true;done()},()=>{clearTimeout(timer);failed=true;render()});
+  db.collection('works').onSnapshot(s=>{works=s.docs.map(d=>({id:d.id,...d.data()}));gotW=true;done()},()=>{clearTimeout(timer);failed=true;render()});
+})();
+}
+</script>
+</body>
+</html>

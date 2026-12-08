@@ -1,0 +1,2 @@
+# Foto's alleen via de API (met inlog), nooit rechtstreeks
+Require all denied

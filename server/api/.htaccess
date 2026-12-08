@@ -1,0 +1,19 @@
+# Geen mappenlijst en config.php nooit downloadbaar
+Options -Indexes
+<Files "config.php">
+  Require all denied
+</Files>
+<Files "config.example.php">
+  Require all denied
+</Files>
+# Sommige hosts geven de Authorization-header anders niet door aan PHP
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTP:Authorization} .
+  RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+</IfModule>
+# Grotere foto's toestaan (werkt alleen als je host dit via .htaccess toelaat)
+<IfModule mod_php.c>
+  php_value upload_max_filesize 16M
+  php_value post_max_size 20M
+</IfModule>
