@@ -21,7 +21,8 @@ function early_fail(string $msg): void
 }
 // Elke fout als leesbare melding teruggeven (ook voor de app, dus met CORS-headers).
 set_exception_handler(function (Throwable $e): void {
-    early_fail('serverfout: ' . $e->getMessage());
+    $waar = $e instanceof ParseError ? ' (in ' . basename($e->getFile()) . ', regel ' . $e->getLine() . ')' : '';
+    early_fail('serverfout: ' . $e->getMessage() . $waar);
 });
 if (!is_file(__DIR__ . '/config.php')) {
     $cfg = ['origins' => ['https://knutselkast.coenlips.nl']];
