@@ -42,8 +42,7 @@ Foto's worden in de app al verkleind tot max. ±2200 pixels (meestal 0,5–1,5 M
 ## 2. De app op GitHub Pages (knutselkast.coenlips.nl)
 
 1. Ga op GitHub naar **Settings → Pages**:
-   - Source: **Deploy from a branch**
-   - Branch: **main**, map **/docs** → Save
+   - Source: **GitHub Actions** (de workflow `.github/workflows/pages.yml` zet de map `docs/` online)
    - Custom domain: **knutselkast.coenlips.nl** (staat al in `docs/CNAME`)
    - Zet **Enforce HTTPS** aan zodra dat kan (kan een kwartiertje duren).
 2. Maak bij je domeinbeheer (DNS van coenlips.nl) een record aan:
