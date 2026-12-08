@@ -38,6 +38,7 @@ button{cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:0 18px
 .big:active{transform:translateY(3px);box-shadow:0 1px 0 #c99412}
 .ghost{background:rgba(255,255,255,.14);color:#fff}
 .bar{max-width:1240px;margin:auto;padding:8px max(5vw,16px) 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.who{display:flex;flex-wrap:wrap;gap:8px}.who button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 6px;border-radius:999px;border:2px solid #e3e5ee;background:#fff;color:#1b1d2a;font:inherit;font-weight:800;cursor:pointer}.who button.on{border-color:#1b1d2a;background:#1b1d2a;color:#fff}
 .chip{background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:0 14px 0 6px;display:inline-flex;align-items:center;gap:8px;font-weight:700}
 .chip.on{background:#fff;color:#1b1d2a}
 .chip.t{padding:0 16px}
@@ -410,10 +411,10 @@ function drawView(){
   <img src="${src(w.img)}" alt="${esc(w.title||kindName(w.kind))}">
   <p class="meta" style="display:flex;align-items:center;gap:8px;margin-top:12px">${dot(k)}${esc(k?.name||'Onbekend')} · ${esc(kindName(w.kind))} · ${esc(fmt(w.date))}</p>
   ${w.note?`<p>${esc(w.note)}</p>`:''}
+  ${kids.length>1?`<div class="parent"><p class="meta" style="margin:10px 0 6px">Van wie is dit werkje?</p><div class="who">${kids.map(x=>`<button class="${x.id===w.kid?'on':''}" data-kid="${esc(x.id)}" aria-pressed="${x.id===w.kid}">${dot(x)}${esc(x.name)}</button>`).join('')}</div></div>`:''}
   <div class="row"><button class="${w.fav?'big':'sec'}" id="vfav">${w.fav?'♥ Favoriet':'♡ Favoriet maken'}</button><span class="grow"></span><a class="sec" style="display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:14px;font-weight:800;text-decoration:none" href="${src(w.img)}" target="_blank" rel="noopener">Volledige foto</a></div>
   <div class="parent">${w.orig?'<div class="row" style="margin-top:10px"><button class="sec" id="vcrop">Uitsnede aanpassen</button></div>':''}<label for="et">Titel</label><input class="f" id="et" maxlength="60" value="${esc(w.title)}">
-  <div class="kinds" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;display:grid;margin-top:4px"><div><label for="ek">Wie</label><select class="f" id="ek">${kids.map(x=>`<option value="${esc(x.id)}" ${x.id===w.kid?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>
-  <div><label for="ed">Datum</label><input class="f" type="date" id="ed" value="${esc(w.date)}"></div></div>
+  <label for="ed">Datum</label><input class="f" type="date" id="ed" value="${esc(w.date)}">
   <label for="es">Soort</label><select class="f" id="es">${KINDS.map(([v,n])=>`<option value="${v}" ${w.kind===v?'selected':''}>${n}</option>`).join('')}</select>
   <label for="en">Notitie <span class="meta">(bv. wat je kind erover vertelde)</span></label><textarea class="f" id="en" rows="2" maxlength="400">${esc(w.note)}</textarea>
   <div class="row"><button class="${confirmDel?'danger':'sec'}" id="vdel">${confirmDel?'Echt weggooien?':'Verwijderen'}</button>${confirmDel?'<button class="sec" id="vno">Nee, bewaren</button>':''}<span class="grow"></span><button class="big" id="vsave">Opslaan</button></div><p class="meta" id="verr"></p></div>`;
@@ -421,12 +422,13 @@ function drawView(){
 $('#view').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const w=works.find(x=>x.id===viewing);if(!w)return;const ref=db.collection('works').doc(w.id);
   try{
   if(b.id==='vx')close('ovView');
+  else if(b.dataset.kid){if(b.dataset.kid!==w.kid){await ref.update({kid:b.dataset.kid});drawView()}}
   else if(b.id==='vfav'){await ref.update({fav:!w.fav})}
   else if(b.id==='vno'){confirmDel=false;drawView()}
   else if(b.id==='vcrop'){openRecrop(w.id)}
   else if(b.id==='vdel'){if(!confirmDel){confirmDel=true;drawView();return}
     await ref.delete();for(const a of [w.img,w.thumb,w.orig])if(a)assets.delete(a).catch(()=>{});close('ovView')}
-  else if(b.id==='vsave'){await ref.update({title:$('#et').value.trim().slice(0,60),kid:$('#ek').value,date:$('#ed').value||w.date,kind:$('#es').value,note:$('#en').value.trim().slice(0,400)});close('ovView')}
+  else if(b.id==='vsave'){await ref.update({title:$('#et').value.trim().slice(0,60),date:$('#ed').value||w.date,kind:$('#es').value,note:$('#en').value.trim().slice(0,400)});close('ovView')}
   }catch(err){const p=$('#verr');if(p)p.textContent='Dat lukte niet. Probeer het nog eens.'}});
 
 /* ---------- kinderen beheren ---------- */
