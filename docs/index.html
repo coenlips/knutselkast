@@ -333,6 +333,7 @@ $('#add').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   drawAdd()});
 for(const i of [$('#file'),$('#cam')])i.addEventListener('change',async()=>{const f=i.files[0];if(!f)return;const d=draft;d.loading=true;d.srcC=null;drawAdd();
   try{await new Promise(r=>setTimeout(r,30));d.srcC=await loadCanvas(f,2400);const res=detect(d.srcC);d.quad=res.q;d.whole=false;d.prevQ=null;
+    if(!res.ok){const c=d.srcC;d.prevQ=res.q;d.quad=[[0,0],[c.width,0],[c.width,c.height],[0,c.height]];d.whole=true}
     if(kidMode){const c=d.srcC,q=res.ok?res.q:[[0,0],[c.width,0],[c.width,c.height],[0,c.height]];await new Promise(r=>setTimeout(r,30));
       const wc=warp(c,q);d.ar=wc.height/wc.width;d.out=await toJpeg(wc,.88);if(d.outUrl)URL.revokeObjectURL(d.outUrl);d.outUrl=URL.createObjectURL(d.out);d.usedQ=q;d.step='kind'}}catch(e){d.srcC=null;d.bad=true}
   d.loading=false;drawAdd();if(d.bad){d.bad=false;$('#add').insertAdjacentHTML('beforeend','<p class="meta">Deze foto kon niet geopend worden. Probeer een andere.</p>')}});
@@ -392,7 +393,8 @@ function detect(c){
     const score=mean+.35*A/n+.3*mn;if(!best||score>best.score)best={q,score,mean,mn}}
   if(!best)return fb;
   const q=best.q.map(([X,Y])=>[Math.min(W,Math.max(0,X/sc)),Math.min(H,Math.max(0,Y/sc))]);
-  return {q,ok:best.mean>.6&&best.mn>.4}}
+  // Alleen bij een heel duidelijke rechthoek uitsnijden; anders de hele foto.
+  return {q,ok:best.mean>=.8&&best.mn>=.65,mean:best.mean,mn:best.mn}}
 function solve(A,bv){const N=bv.length;for(let i=0;i<N;i++){let p=i;for(let r=i+1;r<N;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;[A[i],A[p]]=[A[p],A[i]];[bv[i],bv[p]]=[bv[p],bv[i]];
   for(let r=i+1;r<N;r++){const f=A[r][i]/A[i][i];for(let c=i;c<N;c++)A[r][c]-=f*A[i][c];bv[r]-=f*bv[i]}}
   const x=new Array(N);for(let i=N-1;i>=0;i--){let s2=bv[i];for(let c=i+1;c<N;c++)s2-=A[i][c]*x[c];x[i]=s2/A[i][i]}return x}
@@ -442,7 +444,7 @@ async function saveDraft(){
 async function openRecrop(id){const w=works.find(x=>x.id===id);if(!w||!w.orig)return;close('ovView');
   draft={step:'recrop',work:id,loading:true};open('ovAdd');drawAdd();const d=draft;
   try{const r=await fetch(src(w.orig));if(!r.ok)throw new Error('http');const c=await loadCanvas(await r.blob(),2400);
-    d.srcC=c;d.quad=Array.isArray(w.quad)&&w.quad.length===4?w.quad.map(([x,y])=>[x*c.width,y*c.height]):detect(c).q;d.whole=isFull(d.quad,c);d.prevQ=null}catch(e){d.srcC=null}
+    d.srcC=c;d.quad=Array.isArray(w.quad)&&w.quad.length===4?w.quad.map(([x,y])=>[x*c.width,y*c.height]):(r=>r.ok?r.q:[[0,0],[c.width,0],[c.width,c.height],[0,c.height]])(detect(c));d.whole=isFull(d.quad,c);d.prevQ=null}catch(e){d.srcC=null}
   if(draft===d){d.loading=false;drawAdd()}}
 async function saveRecrop(){const d=draft,w=works.find(x=>x.id===d.work);if(d.busy||!w||!d.srcC)return;d.busy=true;drawAdd();
   try{await new Promise(r=>setTimeout(r,30));const c=warp(d.srcC,d.quad),out=await toJpeg(c,.88),th=await shrink(out,640,.8);
