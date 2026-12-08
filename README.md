@@ -41,20 +41,27 @@ Foto's worden in de app al verkleind tot max. ±2200 pixels (meestal 0,5–1,5 M
 
 ## 2. De app op GitHub Pages (knutselkast.coenlips.nl)
 
-1. Zet deze repository op GitHub (`coenlips/Knutselkast`).
-2. Ga op GitHub naar **Settings → Pages**:
+1. Ga op GitHub naar **Settings → Pages**:
    - Source: **Deploy from a branch**
    - Branch: **main**, map **/docs** → Save
    - Custom domain: **knutselkast.coenlips.nl** (staat al in `docs/CNAME`)
    - Zet **Enforce HTTPS** aan zodra dat kan (kan een kwartiertje duren).
-3. Maak bij je domeinbeheer (DNS van coenlips.nl) een record aan:
+2. Maak bij je domeinbeheer (DNS van coenlips.nl) een record aan:
 
    | Type  | Naam      | Waarde               |
    |-------|-----------|----------------------|
    | CNAME | knutselkast | coenlips.github.io.  |
 
-4. Open https://knutselkast.coenlips.nl, log in met het familie-wachtwoord en
+3. Open https://knutselkast.coenlips.nl, log in met het familie-wachtwoord en
    voeg onder **Kinderen** de namen toe.
+
+## Wijzigingen doorvoeren
+
+- **App** (`docs/`): elke push naar `main` staat binnen een paar minuten online.
+  Op de iPad/iPhone de app even helemaal sluiten en opnieuw openen.
+- **API** (`server/knutselkast-api/`): na een wijziging `index.php` opnieuw uploaden
+  naar coenlips.nl/knutselkast-api/. Laat `config.php` en de map `uploads/` op de
+  hosting staan; die zitten bewust niet in GitHub.
 
 ## 3. Op de iPad en iPhone
 
