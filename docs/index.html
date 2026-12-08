@@ -483,18 +483,22 @@ $('#view').addEventListener('click',async e=>{const b=e.target.closest('button')
 
 /* ---------- kinderen beheren ---------- */
 let newColor=COLORS[0];
-function openKids(){newColor=COLORS[kids.length%COLORS.length];drawKids();open('ovKids')}
+let kidForm=false;
+function openKids(){newColor=COLORS[kids.length%COLORS.length];kidForm=false;drawKids();open('ovKids')}
 function drawKids(){
   $('#kidsSheet').innerHTML=`<button class="x" id="kx" aria-label="Sluiten">✕</button><h2>Kinderen</h2>
   ${kids.length?kids.map(k=>{const c=works.filter(w=>w.kid===k.id).length;return `<div class="kl">${dot(k)}<b>${esc(k.name)}</b><span class="meta">${c} ${c===1?'werkje':'werkjes'}</span>${c?'':`<button class="sec" data-rm="${esc(k.id)}">Verwijder</button>`}</div>`}).join(''):'<p class="meta">Nog niemand toegevoegd.</p>'}
-  <label for="kn">Nieuw kind</label><input class="f" id="kn" maxlength="24" placeholder="Voornaam" autocomplete="off">
+  ${kidForm?`<label for="kn">Nieuw kind</label><input class="f" id="kn" maxlength="24" placeholder="Voornaam" autocomplete="off">
   <label>Kleur</label><div class="cols">${COLORS.map(c=>`<button style="background:${c}" data-c="${c}" class="${c===newColor?'on':''}" aria-label="Kleur ${c}"></button>`).join('')}</div>
-  <div class="row"><span class="grow"></span><button class="big" id="kadd">Toevoegen</button></div><p class="meta" id="kerr"></p>
+  <div class="row"><button class="sec" id="kcancel">Annuleren</button><span class="grow"></span><button class="big" id="kadd">Toevoegen</button></div>`
+  :`<div class="row"><button class="big" id="kopen">+ Toevoegen</button></div>`}<p class="meta" id="kerr"></p>
   <label>Ouder-code</label><div class="kl" style="border:0"><b class="meta" style="font-weight:600">${lock?'Er is een code ingesteld voor de kindmodus.':'Nog geen code. Je kiest er een als je de kindmodus aanzet.'}</b><button class="sec" id="kcode">${lock?'Wijzigen':'Instellen'}</button></div>${API?`<label>Dit toestel</label><div class="kl" style="border:0"><b class="meta" style="font-weight:600">${familyName?'Ingelogd als '+esc(familyName)+'.':'Ingelogd.'}</b><button class="sec" id="klogout">Uitloggen</button></div>`:''}<p class="meta" style="margin-top:14px;font-size:13px">Versie ${esc(BUILD)}</p>`;
 }
 $('#kidsSheet').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='kx'){close('ovKids');return}
   if(b.id==='kcode'){openLock('set1');return}
+  if(b.id==='kopen'){kidForm=true;drawKids();const i=$('#kn');if(i)i.focus();return}
+  if(b.id==='kcancel'){kidForm=false;drawKids();return}
   if(b.id==='klogout'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Zeker weten?';b.className='danger';return}
     try{await fetch(API+'?a=logout',{method:'POST',headers:{Authorization:'Bearer '+token}})}catch(err){}
     try{localStorage.removeItem('kk-token');localStorage.removeItem('kk-lock');localStorage.removeItem('kk-kidmode')}catch(err){}location.reload();return}
@@ -502,7 +506,7 @@ $('#kidsSheet').addEventListener('click',async e=>{const b=e.target.closest('but
   try{
     if(b.dataset.rm){await db.collection('kids').doc(b.dataset.rm).delete()}
     if(b.id==='kadd'){const n=$('#kn').value.trim();if(!n){$('#kn').focus();return}
-      await db.collection('kids').doc(uid()).set({name:n.slice(0,24),color:newColor,order:Date.now()});newColor=COLORS[(kids.length+1)%COLORS.length]}
+      kidForm=false;await db.collection('kids').doc(uid()).set({name:n.slice(0,24),color:newColor,order:Date.now()});newColor=COLORS[(kids.length+1)%COLORS.length];drawKids()}
   }catch(err){$('#kerr').textContent=db?'Opslaan lukte niet.':'Opslaan werkt hier niet.'}});
 
 /* ---------- kindmodus & ouder-code ---------- */
