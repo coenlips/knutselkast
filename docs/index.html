@@ -92,6 +92,7 @@ main{max-width:1240px;margin:auto;padding:8px max(5vw,16px) 80px}
 .crop{position:relative;margin:14px auto 4px;touch-action:none;user-select:none;-webkit-user-select:none}
 .crop canvas{display:block;width:100%;height:auto;border-radius:8px}
 .crop svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.crop.whole .hd,.crop.whole #edge{display:none}
 .hd{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:rgba(255,201,60,.3);border:3px solid #ffc93c;touch-action:none;cursor:grab}
 .hd::after{content:"";position:absolute;inset:15px;border-radius:50%;background:#ffc93c}
 .hd:focus-visible{outline:3px solid #fff}
@@ -299,15 +300,15 @@ function openAdd(){
   if(draft.step==='who'&&draft.kid&&kids.length===1)draft.step='photo';
   open('ovAdd');drawAdd();
 }
-const cropUI=()=>`<div class="crop" id="crop"><svg id="cropSvg" preserveAspectRatio="none"><path id="shade" fill="rgba(6,10,40,.55)" fill-rule="evenodd"/><polygon id="edge" fill="none" stroke="#ffc93c" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>${[0,1,2,3].map(i=>`<div class="hd" data-i="${i}" tabindex="0" role="slider" aria-label="Hoek ${i+1}"></div>`).join('')}</div>`;
+const cropUI=()=>`<div class="crop${draft.whole?' whole':''}" id="crop"><svg id="cropSvg" preserveAspectRatio="none"><path id="shade" fill="rgba(6,10,40,.55)" fill-rule="evenodd"/><polygon id="edge" fill="none" stroke="#ffc93c" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>${[0,1,2,3].map(i=>`<div class="hd" data-i="${i}" tabindex="0" role="slider" aria-label="Hoek ${i+1}"></div>`).join('')}</div>`;
 const normQ=(q,c)=>q.map(([x,y])=>[+(x/c.width).toFixed(4),+(y/c.height).toFixed(4)]);
 function drawAdd(){
   const d=draft,k=kidOf(d.kid);let h='<button class="x" id="ax" aria-label="Sluiten">✕</button>';
   if(d.step==='off')h+=`<h2>Toevoegen lukt hier niet</h2><p>${API?'Er is nu geen verbinding met de opslag. Probeer het straks opnieuw.':'Open de knutselkast op claude.ai terwijl je bent ingelogd, dan kun je foto\'s bewaren.'}</p>`;
   else if(d.step==='nokids')h+=`<h2>Wie heeft dit gemaakt?</h2><p>Er staan nog geen kinderen in de kast.</p><div class="row">${kidMode?'<p>Vraag papa of mama om je naam toe te voegen.</p>':'<button class="big" id="goKids">Kinderen toevoegen</button>'}</div>`;
   else if(d.step==='who')h+=`<h2>Wie ben jij?</h2><div class="kids">${kids.map(k=>`<button class="kidbtn" data-kid="${esc(k.id)}">${dot(k)}${esc(k.name)}</button>`).join('')}</div>`;
-  else if(d.step==='recrop')h+=`<h2>Uitsnede aanpassen</h2>`+(d.loading?`<p class="wait">Originele foto laden…</p>`:d.srcC?`<p class="meta" style="margin:0">Sleep de gele bolletjes naar de hoeken van het werkje.</p>${cropUI()}<div class="row"><button class="sec" id="whole">Hele foto</button><button class="sec" id="ax">Annuleren</button><span class="grow"></span><button class="big" id="rsave">${d.busy?'Bezig…':'Opslaan'}</button></div><p class="meta" id="perr"></p>`:`<p>De originele foto kon niet geladen worden.</p>`);
-  else if(d.step==='photo')h+=`<h2>${dot(k)} Hoi ${esc(k?.name)}! ${d.srcC?'Klopt de rand?':'Kies een foto'}</h2>`+(d.loading?`<p class="wait">${kidMode?'Even knippen…':'Even kijken waar je tekening is…'}</p>`:d.srcC?`<p class="meta" style="margin:0">Sleep de gele bolletjes naar de hoeken van je werkje.</p>${cropUI()}<div class="row"><button class="sec" id="again">Opnieuw</button><button class="sec" id="whole">Hele foto</button><span class="grow"></span><button class="big" id="next">${d.busy?'Bezig…':'Klaar!'}</button></div><p class="meta" id="perr"></p>`:`<div class="pick"><button class="cam" data-src="cam">${CAM}Camera</button><button class="cam" data-src="file">${LIB}Uit mijn foto's</button></div><div class="row"><button class="sec" id="back">Terug</button></div>`);
+  else if(d.step==='recrop')h+=`<h2>Uitsnede aanpassen</h2>`+(d.loading?`<p class="wait">Originele foto laden…</p>`:d.srcC?`<p class="meta" style="margin:0">${d.whole?'De hele foto wordt bewaard.':'Sleep de gele bolletjes naar de hoeken van het werkje.'}</p>${cropUI()}<div class="row"><button class="sec" id="whole">${d.whole?'Uitsnijden':'Hele foto'}</button><button class="sec" id="ax">Annuleren</button><span class="grow"></span><button class="big" id="rsave">${d.busy?'Bezig…':'Opslaan'}</button></div><p class="meta" id="perr"></p>`:`<p>De originele foto kon niet geladen worden.</p>`);
+  else if(d.step==='photo')h+=`<h2>${dot(k)} Hoi ${esc(k?.name)}! ${d.srcC?'Klopt de rand?':'Kies een foto'}</h2>`+(d.loading?`<p class="wait">${kidMode?'Even knippen…':'Even kijken waar je tekening is…'}</p>`:d.srcC?`<p class="meta" style="margin:0">${d.whole?'De hele foto wordt bewaard.':'Sleep de gele bolletjes naar de hoeken van je werkje.'}</p>${cropUI()}<div class="row"><button class="sec" id="again">Opnieuw</button><button class="sec" id="whole">${d.whole?'Uitsnijden':'Hele foto'}</button><span class="grow"></span><button class="big" id="next">${d.busy?'Bezig…':'Klaar!'}</button></div><p class="meta" id="perr"></p>`:`<div class="pick"><button class="cam" data-src="cam">${CAM}Camera</button><button class="cam" data-src="file">${LIB}Uit mijn foto's</button></div><div class="row"><button class="sec" id="back">Terug</button></div>`);
   else if(d.step==='kind')h+=`<h2>Wat heb je gemaakt?</h2>${d.outUrl?`<img class="mini" src="${d.outUrl}" alt="Jouw uitsnede">`:''}<div class="kinds">${KINDS.map(([v,n])=>`<button data-kind="${v}" class="${d.kind===v?'on':''}">${ICON[v]}${n}</button>`).join('')}</div>
    <label for="tt">Hoe heet het? <span class="meta">(mag je overslaan)</span></label><input class="f" id="tt" maxlength="60" value="${esc(d.title)}" placeholder="Bijvoorbeeld: Mijn draak">
    <div class="parent"><label for="dd">Datum</label>${dateField('dd',d.date)}</div>
@@ -324,14 +325,14 @@ $('#add').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   else if(b.dataset.src||b.id==='again'){const i=$('#'+(b.dataset.src||d.src||'cam'));d.src=i.id;i.value='';i.click();return}
   else if(b.id==='next'){if(d.busy)return;d.busy=true;drawAdd();setTimeout(async()=>{try{const c=warp(d.srcC,d.quad);d.usedQ=d.quad.map(p=>[...p]);d.ar=c.height/c.width;d.out=await toJpeg(c,.88);if(d.outUrl)URL.revokeObjectURL(d.outUrl);d.outUrl=URL.createObjectURL(d.out);d.step='kind'}catch(err){d.err='Uitsnijden lukte niet. Probeer “Hele foto”.'}d.busy=false;drawAdd();if(d.err){$('#perr').textContent=d.err;d.err=''}},30);return}
   else if(b.id==='rsave'){saveRecrop();return}
-  else if(b.id==='whole'){const c=d.srcC;d.quad=[[0,0],[c.width,0],[c.width,c.height],[0,c.height]];updateCrop();return}
+  else if(b.id==='whole'){const c=d.srcC;if(!d.whole){d.prevQ=d.quad;d.quad=[[0,0],[c.width,0],[c.width,c.height],[0,c.height]];d.whole=true}else{d.quad=d.prevQ&&!isFull(d.prevQ,c)?d.prevQ:detect(c).q;d.whole=false}drawAdd();updateCrop();return}
   else if(b.id==='back'){if(d.step==='kind'&&kidMode)d.srcC=null;d.step=d.step==='kind'?'photo':'who'}
   else if(b.dataset.kind){d.title=$('#tt').value;d.kind=b.dataset.kind}
   else if(b.id==='save'){d.title=$('#tt').value;const dd=$('#dd');if(dd&&dd.value)d.date=dd.value;saveDraft();return}
   else if(b.id==='more'){if(d.outUrl)URL.revokeObjectURL(d.outUrl);draft={step:'photo',kid:d.kid,kind:'',title:'',date:today(),src:d.src}}
   drawAdd()});
 for(const i of [$('#file'),$('#cam')])i.addEventListener('change',async()=>{const f=i.files[0];if(!f)return;const d=draft;d.loading=true;d.srcC=null;drawAdd();
-  try{await new Promise(r=>setTimeout(r,30));d.srcC=await loadCanvas(f,2400);const res=detect(d.srcC);d.quad=res.q;
+  try{await new Promise(r=>setTimeout(r,30));d.srcC=await loadCanvas(f,2400);const res=detect(d.srcC);d.quad=res.q;d.whole=false;d.prevQ=null;
     if(kidMode){const c=d.srcC,q=res.ok?res.q:[[0,0],[c.width,0],[c.width,c.height],[0,c.height]];await new Promise(r=>setTimeout(r,30));
       const wc=warp(c,q);d.ar=wc.height/wc.width;d.out=await toJpeg(wc,.88);if(d.outUrl)URL.revokeObjectURL(d.outUrl);d.outUrl=URL.createObjectURL(d.out);d.usedQ=q;d.step='kind'}}catch(e){d.srcC=null;d.bad=true}
   d.loading=false;drawAdd();if(d.bad){d.bad=false;$('#add').insertAdjacentHTML('beforeend','<p class="meta">Deze foto kon niet geopend worden. Probeer een andere.</p>')}});
@@ -410,6 +411,8 @@ function warp(c,q){
   ox.putImageData(od,0,0);return o}
 function setupCrop(){const box=$('#crop'),c=draft.srcC;if(!box||!c)return;box.prepend(c);c.removeAttribute('style');
   box.style.width=`min(100%, ${(48*c.width/c.height).toFixed(2)}vh)`;$('#cropSvg').setAttribute('viewBox',`0 0 ${c.width} ${c.height}`);updateCrop()}
+// Staat de uitsnede op de hele foto? (dan geen bolletjes tonen)
+function isFull(q,c){const F=[[0,0],[c.width,0],[c.width,c.height],[0,c.height]];return q.every((p,i)=>Math.abs(p[0]-F[i][0])<2&&Math.abs(p[1]-F[i][1])<2)}
 function updateCrop(){const c=draft.srcC,q=draft.quad;if(!$('#crop'))return;const P=q.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ');
   $('#edge').setAttribute('points',P);$('#shade').setAttribute('d',`M0 0H${c.width}V${c.height}H0Z M${q.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L')}Z`);
   for(const hd of document.querySelectorAll('.hd')){const p=q[hd.dataset.i];hd.style.left=(p[0]/c.width*100)+'%';hd.style.top=(p[1]/c.height*100)+'%'}}
@@ -439,7 +442,7 @@ async function saveDraft(){
 async function openRecrop(id){const w=works.find(x=>x.id===id);if(!w||!w.orig)return;close('ovView');
   draft={step:'recrop',work:id,loading:true};open('ovAdd');drawAdd();const d=draft;
   try{const r=await fetch(src(w.orig));if(!r.ok)throw new Error('http');const c=await loadCanvas(await r.blob(),2400);
-    d.srcC=c;d.quad=Array.isArray(w.quad)&&w.quad.length===4?w.quad.map(([x,y])=>[x*c.width,y*c.height]):detect(c).q}catch(e){d.srcC=null}
+    d.srcC=c;d.quad=Array.isArray(w.quad)&&w.quad.length===4?w.quad.map(([x,y])=>[x*c.width,y*c.height]):detect(c).q;d.whole=isFull(d.quad,c);d.prevQ=null}catch(e){d.srcC=null}
   if(draft===d){d.loading=false;drawAdd()}}
 async function saveRecrop(){const d=draft,w=works.find(x=>x.id===d.work);if(d.busy||!w||!d.srcC)return;d.busy=true;drawAdd();
   try{await new Promise(r=>setTimeout(r,30));const c=warp(d.srcC,d.quad),out=await toJpeg(c,.88),th=await shrink(out,640,.8);
