@@ -104,9 +104,9 @@ function render(){
 
 $('#login').addEventListener('submit',async e=>{e.preventDefault();const pw=$('#pw').value;if(!pw)return;$('#lmsg').textContent='';
   try{const r=await fetch(API+'?a=admin_login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});const j=await r.json().catch(()=>({}));
-    if(!r.ok||!j.token){$('#lmsg').textContent=r.status===429?'Te vaak geprobeerd. Wacht 10 minuten.':'Dat wachtwoord klopt niet.';return}
+    if(!r.ok||!j.token){$('#lmsg').textContent=r.status===429?'Te vaak geprobeerd. Wacht 10 minuten.':r.status>=500?'Probleem op de server: '+(j.error||'fout '+r.status):'Dat wachtwoord klopt niet.';return}
     token=j.token;try{sessionStorage.setItem('kk-admin',token)}catch(err){}$('#pw').value='';show()}
-  catch(err){$('#lmsg').textContent='Geen verbinding met de API.'}});
+  catch(err){$('#lmsg').textContent='Geen verbinding met de API. Open '+API+'?a=state in Safari om de foutmelding te zien.'}});
 $('#out').addEventListener('click',logout);
 $('#create').addEventListener('submit',async e=>{e.preventDefault();const name=$('#fname').value.trim();if(!name){$('#fname').focus();return}$('#cmsg').textContent='';
   const b=e.target.querySelector('button');b.disabled=true;

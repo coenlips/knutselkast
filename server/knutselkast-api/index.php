@@ -12,22 +12,26 @@ declare(strict_types=1);
 
 function early_fail(string $msg): void
 {
-    http_response_code(500);
-    header('Content-Type: application/json');
-    echo json_encode(['error' => $msg]);
+    if (!headers_sent()) {
+        http_response_code(500);
+        header('Content-Type: application/json; charset=utf-8');
+    }
+    echo json_encode(['error' => $msg], JSON_UNESCAPED_UNICODE);
     exit;
 }
-if (!is_file(__DIR__ . '/config.php')) early_fail('config.php ontbreekt (kopieer config.example.php)');
-$cfg = require __DIR__ . '/config.php';
-$ADMIN_PW = (string) ($cfg['admin_password'] ?? '');
-if (($cfg['db_user'] ?? '') === 'JOUW_GEBRUIKER') early_fail('vul config.php in: databasegegevens');
-if (strlen($ADMIN_PW) < 12 || $ADMIN_PW === 'kies-hier-een-lang-beheerwachtwoord') {
-    early_fail('vul config.php in: een beheerwachtwoord (admin_password) van minstens 12 tekens');
+// Elke fout als leesbare melding teruggeven (ook voor de app, dus met CORS-headers).
+set_exception_handler(function (Throwable $e): void {
+    early_fail('serverfout: ' . $e->getMessage());
+});
+if (!is_file(__DIR__ . '/config.php')) {
+    $cfg = ['origins' => ['https://knutselkast.coenlips.nl']];
+} else {
+    $cfg = require __DIR__ . '/config.php';
+    if (!is_array($cfg)) $cfg = [];
 }
-
 /* ---------- CORS: alleen de eigen app mag de API gebruiken ---------- */
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
-if ($origin !== '' && in_array($origin, $cfg['origins'], true)) {
+if ($origin !== '' && in_array($origin, (array) ($cfg['origins'] ?? ['https://knutselkast.coenlips.nl']), true)) {
     header('Access-Control-Allow-Origin: ' . $origin);
     header('Vary: Origin');
     header('Access-Control-Allow-Headers: Authorization, Content-Type');
@@ -38,6 +42,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
     http_response_code(204);
     exit;
 }
+if (!is_file(__DIR__ . '/config.php')) early_fail('config.php ontbreekt (kopieer config.example.php)');
+$ADMIN_PW = (string) ($cfg['admin_password'] ?? '');
+if (($cfg['db_user'] ?? '') === 'JOUW_GEBRUIKER') early_fail('vul config.php in: databasegegevens');
+if (strlen($ADMIN_PW) < 12 || $ADMIN_PW === 'kies-hier-een-lang-beheerwachtwoord') {
+    early_fail('vul config.php in: een beheerwachtwoord (admin_password) van minstens 12 tekens');
+}
+
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
 
@@ -137,10 +148,17 @@ if ($ver < 2) {
     // Bestaande gegevens (van vóór meerdere families) horen bij de eerste familie.
     $old = (int) $pdo->query("SELECT (SELECT COUNT(*) FROM kk_docs WHERE family = '') + (SELECT COUNT(*) FROM kk_files WHERE family = '') + (SELECT COUNT(*) FROM kk_tokens WHERE family = '')")->fetchColumn();
     if ($old > 0) {
-        $fid = rid();
         $legacy = (string) ($cfg['password'] ?? '');
-        $pdo->prepare('INSERT INTO kk_families (id, name, key_hash, created) VALUES (?, ?, ?, ?)')
-            ->execute([$fid, (string) ($cfg['first_family_name'] ?? 'Eerste familie'), key_hash($legacy !== '' ? $legacy : new_key()), now()]);
+        $kh = key_hash($legacy !== '' ? $legacy : new_key());
+        // Als een eerdere poging al een familie had gemaakt: die gebruiken.
+        $st = $pdo->prepare('SELECT id FROM kk_families WHERE key_hash = ?');
+        $st->execute([$kh]);
+        $fid = (string) ($st->fetchColumn() ?: '');
+        if ($fid === '') {
+            $fid = rid();
+            $pdo->prepare('INSERT INTO kk_families (id, name, key_hash, created) VALUES (?, ?, ?, ?)')
+                ->execute([$fid, (string) ($cfg['first_family_name'] ?? 'Eerste familie'), $kh, now()]);
+        }
         foreach (['kk_docs', 'kk_files', 'kk_tokens'] as $t) {
             $pdo->prepare("UPDATE `$t` SET family = ? WHERE family = ''")->execute([$fid]);
         }

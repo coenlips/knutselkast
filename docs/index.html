@@ -505,7 +505,7 @@ function goLogin(){token='';try{localStorage.removeItem('kk-token')}catch(e){}ne
 $('#main').addEventListener('submit',async e=>{if(e.target.id!=='login')return;e.preventDefault();const b=e.target.querySelector('button'),pw=$('#pw').value;if(!pw)return;b.disabled=true;
   try{const r=await fetch(API+'?a=login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:pw.trim(),device:navigator.userAgent.slice(0,90)})});const j=await r.json().catch(()=>({}));
     if(r.ok&&j.token){try{localStorage.setItem('kk-token',j.token);localStorage.removeItem('kk-lock')}catch(err){}location.reload();return}
-    $('#lerr2').textContent=r.status===429?'Te vaak geprobeerd. Wacht een paar minuten.':/geblokkeerd/.test(j.error||'')?'Deze familie is geblokkeerd.':'Deze sleutel klopt niet.'}
+    $('#lerr2').textContent=r.status===429?'Te vaak geprobeerd. Wacht een paar minuten.':r.status>=500?'Probleem op de server: '+(j.error||'fout '+r.status):/geblokkeerd/.test(j.error||'')?'Deze familie is geblokkeerd.':'Deze sleutel klopt niet.'}
   catch(err){$('#lerr2').textContent='Geen verbinding met de opslag.'}b.disabled=false});
 function makeApi(){
   const COLS=['kids','works','settings'],data={kids:[],works:[],settings:[]},subs={kids:[],works:[],settings:[]};let loaded=false;
