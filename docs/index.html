@@ -250,6 +250,7 @@ const ICON={
   tekening:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="18" cy="16" r="7"/><path d="M6 42c2-10 22-10 24 0M34 40l8-30"/></svg>',
   knutsel:'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><circle cx="12" cy="36" r="6"/><circle cx="26" cy="38" r="6"/><path d="M15 32L40 6M23 33L36 8"/></svg>'};
 const KINDS=[['kleurplaat','Kleurplaat','Kleurplaten'],['tekening','Tekening','Tekeningen'],['knutsel','Knutsel','Knutsels']];
+const tellAbout=k=>'Vertel over je '+(k==='tekening'?'tekening':k==='kleurplaat'?'kleurplaat':'knutsel');
 const kindName=k=>(KINDS.find(x=>x[0]===k)||[k,'Werkje'])[1];
 const LIB='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><rect x="6" y="9" width="36" height="30" rx="3"/><circle cx="17" cy="19" r="4"/><path d="M6 34l11-10 8 7 6-5 11 9"/></svg>';
 const CAM='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M6 15h9l3-5h12l3 5h9v24H6z"/><circle cx="24" cy="27" r="7"/></svg>';
@@ -386,7 +387,7 @@ function stopRec(d=draft){const r=d&&d.rec;if(r&&r.state!=='inactive')r.stop()}
 function recUI(){const d=draft;if(!canRec())return '';
   if(d.rec)return `<div class="rec"><button class="recbtn on" id="recstop">${STOP} Stop <span id="rect">${mmss(Math.floor((Date.now()-d.recT0)/1000))}</span></button></div>`;
   if(d.audio)return `<div class="rec"><button class="sec" data-story="draft" data-on="Stop" data-off="Luister">${SPK}<span class="sl">Luister</span></button><button class="sec" id="recgo">${MIC} Opnieuw</button><button class="sec" id="recdel" aria-label="Verhaal weghalen">✕</button></div>`;
-  return `<div class="rec"><button class="recbtn" id="recgo">${MIC} ${kidMode?'Vertel over je tekening':'Verhaaltje inspreken'}</button></div>${d.recErr?`<p class="meta" style="text-align:center">${esc(d.recErr)}</p>`:''}`}
+  return `<div class="rec"><button class="recbtn" id="recgo">${MIC} ${kidMode?tellAbout(d.kind):'Verhaaltje inspreken'}</button></div>${d.recErr?`<p class="meta" style="text-align:center">${esc(d.recErr)}</p>`:''}`}
 const PEN='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/></svg>';
 function drawAdd(){
   const d=draft,k=kidOf(d.kid),dk=d.kids&&d.kids.length?d.kids:[d.kid].filter(Boolean);let h='<button class="x" id="ax" aria-label="Sluiten">✕</button>';
@@ -574,7 +575,7 @@ let vrec={};
 function viewRecUI(w){if(!canRec())return '';const v=vrec.work===w.id?vrec:{};
   if(v.rec)return `<div class="rec"><button class="recbtn on" id="vrecstop">${STOP} Stop <span id="rect">${mmss(Math.floor((Date.now()-v.recT0)/1000))}</span></button></div>`;
   if(v.saving)return `<div class="rec"><button class="recbtn" disabled style="opacity:.6">${MIC} Verhaaltje bewaren…</button></div>`;
-  return (w.audio?'':`<div class="rec"><button class="recbtn" id="vrecgo">${MIC} ${kidMode?'Vertel over je tekening':'Verhaaltje inspreken'}</button></div>`)+(v.recErr?`<p class="meta" style="text-align:center">${esc(v.recErr)}</p>`:'')}
+  return (w.audio?'':`<div class="rec"><button class="recbtn" id="vrecgo">${MIC} ${kidMode?tellAbout(w.kind):'Verhaaltje inspreken'}</button></div>`)+(v.recErr?`<p class="meta" style="text-align:center">${esc(v.recErr)}</p>`:'')}
 function viewRec(w){stopStory();const v=vrec={work:w.id};
   startRec(v,drawView,async(bl,dur)=>{v.saving=true;drawView();
     try{const id=(await assets.upload(bl)).id;const old=w.audio;await db.collection('works').doc(w.id).update({audio:id,audioDur:dur});if(old)assets.delete(old).catch(()=>{});v.saving=false;if(viewing===w.id){drawView();playStory(w.id,src(id))}}
