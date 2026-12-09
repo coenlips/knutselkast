@@ -69,10 +69,10 @@ body.kid .top{display:none}
 main{max-width:1240px;margin:auto;padding:8px max(5vw,16px) 80px}
 .month{font-size:26px;margin:34px 0 14px;color:#fff}
 .wall{display:flex;gap:26px;align-items:flex-start}.col{flex:1 1 0;display:flex;flex-direction:column;gap:34px}
-.card{background:var(--paper);color:#1b1d2a;padding:10px 10px 12px;border-radius:3px;box-shadow:0 10px 22px rgba(5,10,50,.35);position:relative;transform:rotate(var(--r));transition:transform .25s;text-align:start;font-weight:600;display:block;width:100%;min-height:0}
+.card{background:none;color:#fff;padding:0;border-radius:0;box-shadow:none;filter:drop-shadow(0 8px 9px rgba(5,10,50,.38)) drop-shadow(0 1px 1px rgba(5,10,50,.3));position:relative;transform:rotate(var(--r));transition:transform .25s;text-align:start;font-weight:600;display:block;width:100%;min-height:0}
 @media(hover:hover){.card:hover{transform:rotate(0) scale(1.03)}}.card:focus-visible{transform:rotate(0) scale(1.03)}
 .card::before{content:"";position:absolute;top:-12px;left:50%;width:86px;height:24px;margin-left:-43px;background:rgba(255,236,170,.75);transform:rotate(calc(var(--r)*-2));box-shadow:0 1px 2px rgba(0,0,0,.15)}
-.card img{width:100%;height:auto;display:block;background:#eee;border-radius:2px}
+.card img{width:100%;height:auto;display:block;background:var(--paper)}
 .card .cap{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:15px}
 .card .cap .dot{width:26px;height:26px;font-size:13px}
 .card .cap b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
@@ -100,7 +100,7 @@ main{max-width:1240px;margin:auto;padding:8px max(5vw,16px) 80px}
 .hd{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:rgba(255,201,60,.3);border:3px solid #ffc93c;touch-action:none;cursor:grab}
 .hd::after{content:"";position:absolute;inset:15px;border-radius:50%;background:#ffc93c}
 .hd:focus-visible{outline:3px solid #fff}
-.mini{display:block;max-height:150px;max-width:60%;margin:0 auto 16px;border-radius:4px;box-shadow:0 6px 16px rgba(5,10,50,.25)}
+.mini{display:block;max-height:150px;max-width:60%;margin:0 auto 16px;border-radius:0;box-shadow:none}
 .mini.prev{max-height:min(68vh,calc(100dvh - 240px));max-width:100%;width:auto;height:auto;background:none;margin-top:8px}
 .x.xpen{right:66px;display:inline-flex;align-items:center;justify-content:center}
 .wait{text-align:center;padding:40px 0;font-weight:800}
@@ -115,7 +115,8 @@ label{display:block;font-weight:800;margin:14px 0 6px}
 .f{width:100%;min-height:48px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:transparent;color:var(--sink)}
 .sec{background:var(--line);color:var(--sink)}
 .danger{background:#e5385a;color:#fff}
-.view img{width:100%;max-height:62vh;object-fit:contain;border-radius:12px;background:var(--line)}
+.ppw{display:flex;justify-content:center;filter:drop-shadow(0 6px 8px rgba(5,10,50,.3)) drop-shadow(0 1px 1px rgba(5,10,50,.25))}
+.view .ppw img{display:block;max-width:100%;max-height:62vh;width:auto;height:auto;background:var(--paper)}
 .meta{color:#7a809c;font-size:15px}
 .kl{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .kl b{flex:1}
@@ -147,7 +148,7 @@ body.kid .parent{display:none!important}
  main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
  .month{font-size:22px;margin:26px 0 12px}
  .wall{gap:14px}.col{gap:26px}
- .card{padding:6px 6px 8px}
+ .card{padding:0}
  .card::before{width:60px;margin-left:-30px;height:20px;top:-10px}
  .card .cap{font-size:13px;gap:6px;margin-top:7px}.card .cap .dot{width:22px;height:22px;font-size:11px}
  .heart{top:10px;right:10px;width:28px;height:28px;font-size:15px}
@@ -159,7 +160,7 @@ body.kid .parent{display:none!important}
  .cam{min-height:160px;font-size:19px}.cam svg{width:52px;height:52px}
  .kinds button{min-height:96px;font-size:15px}.kinds svg{width:36px;height:36px}
  .row .big,.row .sec,.row .danger{flex:1}.row .grow{display:none}
- .view img{max-height:50vh}
+ .view .ppw img{max-height:50vh}
 }
 body.kid .acts .big{display:none}
 body.kid .fab{display:flex;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom));z-index:5;width:112px;height:112px;min-height:0;padding:0;border-radius:50%;align-items:center;justify-content:center;font-size:64px;box-shadow:0 6px 0 #c99412,0 14px 30px rgba(5,10,50,.5)}
@@ -225,6 +226,13 @@ let kidMode=false;try{kidMode=localStorage.getItem('kk-kidmode')==='1'}catch(e){
 
 const kidOf=id=>kids.find(k=>k.id===id);
 const dot=(k,cls='')=>`<span class="dot ${cls}" style="background:${esc(k?.color||'#999')}">${esc((k?.name||'?').slice(0,1).toUpperCase())}</span>`;
+// Papierrand (geschept papier): masker met golvende randen, per beeldverhouding en werkje net anders
+const deckleCache={};
+function deckle(ar,seedKey){ar=Math.min(4,Math.max(.25,+ar||1.3));const H=Math.round(1000*ar);let h=0;for(const c of String(seedKey||''))h=(h*31+c.charCodeAt(0))|0;const seed=Math.abs(h)%97+1;
+  const key=H+'_'+seed;if(deckleCache[key])return deckleCache[key];
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 ${H}" preserveAspectRatio="none"><filter id="f" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.0135" numOctaves="4" seed="${seed}"/><feDisplacementMap in="SourceGraphic" scale="30" xChannelSelector="R" yChannelSelector="G"/></filter><rect x="20" y="20" width="960" height="${H-40}" fill="#fff" filter="url(#f)"/></svg>`;
+  const u="url('data:image/svg+xml,"+encodeURIComponent(svg).replace(/'/g,'%27')+"')";
+  return deckleCache[key]=`-webkit-mask-image:${u};mask-image:${u};-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat`}
 const rot=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))|0;return ((Math.abs(h)%7)-3)*0.7+'deg'};
 // Versie: wordt bij het online zetten ingevuld. De app kijkt zelf of er een nieuwere versie is.
 const BUILD='dev';
@@ -281,7 +289,7 @@ function render(){
     $('#firstKids')?.addEventListener('click',openKids);return}
   const groups={};for(const w of list){const d=pd(w.date);const key=d.toLocaleDateString('nl-NL',{month:'long',year:'numeric'});(groups[key]=groups[key]||[]).push(w)}
   const mw=$('#main').clientWidth||window.innerWidth,NC=mw<640?2:Math.max(2,Math.floor((mw-32+26)/(230+26)));lastCols=NC;
-  const card=w=>{const k=kidOf(w.kid),a=arOf(w);return `<button class="card" data-w="${esc(w.id)}" style="--r:${rot(w.id)}"><img loading="lazy" alt="${esc(w.title||kindName(w.kind))}" src="${src(w.thumb||w.img)}"${a?` style="aspect-ratio:1/${a.toFixed(4)}"`:''}>${w.fav?'<span class="heart">♥</span>':''}<span class="cap">${dot(k)}<b>${esc(w.title||kindName(w.kind))}</b></span></button>`};
+  const card=w=>{const k=kidOf(w.kid),a=arOf(w);return `<button class="card" data-w="${esc(w.id)}" style="--r:${rot(w.id)}"><img loading="lazy" alt="${esc(w.title||kindName(w.kind))}" src="${src(w.thumb||w.img)}" style="${a?`aspect-ratio:1/${a.toFixed(4)};`:''}${deckle(a,w.id)}">${w.fav?'<span class="heart">♥</span>':''}<span class="cap">${dot(k)}<b>${esc(w.title||kindName(w.kind))}</b></span></button>`};
   $('#main').innerHTML=Object.entries(groups).map(([m,ws])=>{const cols=Array.from({length:NC},()=>({h:0,items:[]}));
     for(const w of ws){const c=cols.reduce((a,b)=>b.h<a.h-.01?b:a);c.items.push(w);c.h+=(arOf(w)||1.25)+.2}
     return `<h2 class="month">${esc(m)}</h2><div class="wall">${cols.map(c=>`<div class="col">${c.items.map(card).join('')}</div>`).join('')}</div>`}).join('');
@@ -313,7 +321,7 @@ function drawAdd(){
   else if(d.step==='who')h+=`<h2>Wie ben jij?</h2><div class="kids">${kids.map(k=>`<button class="kidbtn" data-kid="${esc(k.id)}">${dot(k)}${esc(k.name)}</button>`).join('')}</div>`;
   else if(d.step==='recrop')h+=`<h2>Uitsnede aanpassen</h2>`+(d.loading?`<p class="wait">Originele foto laden…</p>`:d.srcC?`<p class="meta" style="margin:0">${d.whole?'De hele foto wordt bewaard.':'Sleep de gele bolletjes naar de hoeken van het werkje.'}</p>${cropUI()}<div class="row"><button class="sec" id="whole">${d.whole?'Uitsnijden':'Hele foto'}</button><button class="sec" id="ax">Annuleren</button><span class="grow"></span><button class="big" id="rsave">${d.busy?'Bezig…':'Opslaan'}</button></div><p class="meta" id="perr"></p>`:`<p>De originele foto kon niet geladen worden.</p>`);
   else if(d.step==='photo')h+=`<h2>${dot(k)} Hoi ${esc(k?.name)}! ${d.srcC?'Klopt de rand?':'Kies een foto'}</h2>`+(d.loading?`<p class="wait">${kidMode?'Even knippen…':'Even kijken waar je tekening is…'}</p>`:d.srcC?`<p class="meta" style="margin:0">${d.whole?'De hele foto wordt bewaard.':'Sleep de gele bolletjes naar de hoeken van je werkje.'}</p>${cropUI()}<div class="row"><button class="sec" id="again">Opnieuw</button><button class="sec" id="whole">${d.whole?'Uitsnijden':'Hele foto'}</button><span class="grow"></span><button class="big" id="next">${d.busy?'Bezig…':'Klaar!'}</button></div><p class="meta" id="perr"></p>`:`<div class="pick"><button class="cam" data-src="cam">${CAM}Camera</button><button class="cam" data-src="file">${LIB}Uit mijn foto's</button></div><div class="row"><button class="sec" id="back">Terug</button></div>`);
-  else if(d.step==='kind')h+=`${d.extra?'':`<button class="x xpen" id="extra" aria-label="Soort en titel" title="Soort en titel">${PEN}</button>`}<h2 style="padding-right:${d.extra?56:110}px">${kidMode?'Mooi gemaakt!':'Klaar om op te hangen?'}</h2>${d.outUrl?`<img class="mini${d.extra?'':' prev'}" src="${d.outUrl}" alt="Jouw werkje">`:''}
+  else if(d.step==='kind')h+=`${d.extra?'':`<button class="x xpen" id="extra" aria-label="Soort en titel" title="Soort en titel">${PEN}</button>`}<h2 style="padding-right:${d.extra?56:110}px">${kidMode?'Mooi gemaakt!':'Klaar om op te hangen?'}</h2>${d.outUrl?`<div class="ppw"><img class="mini${d.extra?'':' prev'}" src="${d.outUrl}" alt="Jouw werkje" style="${deckle(d.ar,'nieuw')}"></div>`:''}
    ${d.extra?`<label>Wat is het? <span class="meta">(mag je overslaan)</span></label><div class="kinds">${KINDS.map(([v,n])=>`<button data-kind="${v}" class="${d.kind===v?'on':''}">${ICON[v]}${n}</button>`).join('')}</div>
    <label for="tt">Hoe heet het? <span class="meta">(mag je overslaan)</span></label><input class="f" id="tt" maxlength="60" value="${esc(d.title)}" placeholder="Bijvoorbeeld: Mijn draak">
    <div class="parent"><label for="dd">Datum</label>${dateField('dd',d.date)}</div>`
@@ -478,7 +486,7 @@ function openView(id){viewing=id;confirmDel=false;drawView();open('ovView')}
 function drawView(){
   const w=works.find(x=>x.id===viewing);if(!w){close('ovView');return}const k=kidOf(w.kid);
   $('#view').innerHTML=`<button class="x" id="vx" aria-label="Sluiten">✕</button><h2>${esc(w.title||kindName(w.kind))}</h2>
-  <img src="${src(w.img)}" alt="${esc(w.title||kindName(w.kind))}">
+  <div class="ppw"><img src="${src(w.img)}" alt="${esc(w.title||kindName(w.kind))}" style="${arOf(w)?`aspect-ratio:1/${arOf(w).toFixed(4)};`:''}${deckle(arOf(w),w.id)}"></div>
   <p class="meta" style="display:flex;align-items:center;gap:8px;margin-top:12px">${dot(k)}${esc(k?.name||'Onbekend')} · ${esc(kindName(w.kind))} · ${esc(fmt(w.date))}</p>
   ${w.note?`<p>${esc(w.note)}</p>`:''}
   ${kids.length>1?`<div class="parent"><p class="meta" style="margin:10px 0 6px">Van wie is dit werkje?</p><div class="who">${kids.map(x=>`<button class="${x.id===w.kid?'on':''}" data-kid="${esc(x.id)}" aria-pressed="${x.id===w.kid}">${dot(x)}${esc(x.name)}</button>`).join('')}</div></div>`:''}
