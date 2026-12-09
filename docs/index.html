@@ -87,6 +87,11 @@ main{max-width:1240px;margin:auto;padding:8px max(5vw,16px) 80px}
 .sheet{background:var(--sheet);color:var(--sink);border-radius:24px;width:min(720px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:clamp(20px,4vw,36px);position:relative}
 .sheet h2{display:flex;align-items:center;gap:12px;font-size:clamp(28px,4vw,40px);margin-bottom:18px;padding-right:48px}
 .x{position:absolute;top:14px;right:14px;background:var(--line);color:var(--sink);width:44px;padding:0;font-size:22px}
+.kdots{display:inline-flex;flex:none}.kdots .dot+.dot{margin-left:-9px;box-shadow:0 0 0 2px #fff}
+.card .cap .kdots .dot+.dot{box-shadow:0 0 0 2px var(--bg)}
+.kidbtn{position:relative}.kidbtn.on{background:var(--sun);color:#1b1d2a;box-shadow:inset 0 0 0 4px #1b1d2a}
+.kidbtn .chk{position:absolute;top:10px;right:14px;font-size:24px;font-weight:900}
+.samen{display:inline-flex;align-items:center;gap:8px;width:auto;padding:0 18px}
 .kids{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px}
 .kidbtn{background:var(--line);color:var(--sink);min-height:150px;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:22px}
 .kidbtn .dot{width:76px;height:76px;font-size:38px}
@@ -226,6 +231,10 @@ const st={kid:'',kind:'',fav:false,q:''};
 let kidMode=false;try{kidMode=localStorage.getItem('kk-kidmode')==='1'}catch(e){}
 
 const kidOf=id=>kids.find(k=>k.id===id);
+// Een werkje kan van meerdere kinderen zijn: 'kids' (lijst), 'kid' blijft het eerste kind (voor oude werkjes)
+const kidsOf=w=>(Array.isArray(w.kids)&&w.kids.length?w.kids:[w.kid]).filter(Boolean);
+const namesOf=ids=>{const n=ids.map(id=>kidOf(id)?.name).filter(Boolean);return n.length<2?(n[0]||'Onbekend'):n.slice(0,-1).join(', ')+' en '+n[n.length-1]};
+const dots=(ids,cls='')=>`<span class="kdots">${ids.map(id=>dot(kidOf(id),cls)).join('')}</span>`;
 const dot=(k,cls='')=>`<span class="dot ${cls}" style="background:${esc(k?.color||'#999')}">${esc((k?.name||'?').slice(0,1).toUpperCase())}</span>`;
 // Papierrand (geschept papier): golvende rand als clip-path (licht voor de telefoon), per werkje net anders
 const deckleCache={};
@@ -288,7 +297,7 @@ function render(){
   if(failed){$('#main').innerHTML=`<div class="empty"><h2>De kast zit op slot</h2><p>${API?'Er is nu geen verbinding met de opslag. Controleer je internet en probeer het straks opnieuw.':'Opslaan en foto\'s bewaren werkt alleen als je deze pagina op claude.ai opent terwijl je bent ingelogd.'}</p>${API?'<button class="big" id="retry">Opnieuw proberen</button>':''}</div>`;$('#retry')?.addEventListener('click',()=>location.reload());return}
   if(!ready)return;
   const q=st.q.trim().toLowerCase();
-  const list=works.filter(w=>(!st.kid||w.kid===st.kid)&&(!st.kind||w.kind===st.kind)&&(!st.fav||w.fav)&&(!q||String(w.title||'').toLowerCase().includes(q)||String(w.note||'').toLowerCase().includes(q)))
+  const list=works.filter(w=>(!st.kid||kidsOf(w).includes(st.kid))&&(!st.kind||w.kind===st.kind)&&(!st.fav||w.fav)&&(!q||String(w.title||'').toLowerCase().includes(q)||String(w.note||'').toLowerCase().includes(q)))
     .sort((a,b)=>String(b.date).localeCompare(String(a.date))||(b.created||0)-(a.created||0));
   if(!list.length){
     $('#main').innerHTML=n?`<div class="empty"><h2>Niets gevonden</h2><p>Probeer een ander filter.</p></div>`:
@@ -296,7 +305,7 @@ function render(){
     $('#firstKids')?.addEventListener('click',openKids);return}
   const groups={};for(const w of list){const d=pd(w.date);const key=d.toLocaleDateString('nl-NL',{month:'long',year:'numeric'});(groups[key]=groups[key]||[]).push(w)}
   const mw=$('#main').clientWidth||window.innerWidth,NC=mw<640?2:Math.max(2,Math.floor((mw-32+26)/(230+26)));lastCols=NC;
-  const card=w=>{const k=kidOf(w.kid),a=arOf(w);return `<button class="card" data-w="${esc(w.id)}" style="--r:${rot(w.id)}"><img loading="lazy" decoding="async" alt="${esc(w.title||kindName(w.kind))}" src="${src(w.thumb||w.img)}" style="${a?`aspect-ratio:1/${a.toFixed(4)};`:''}${deckle(a,w.id)}">${w.fav?'<span class="heart">♥</span>':''}<span class="cap">${dot(k)}<b>${esc(w.title||kindName(w.kind))}</b></span></button>`};
+  const card=w=>{const a=arOf(w);return `<button class="card" data-w="${esc(w.id)}" style="--r:${rot(w.id)}"><img loading="lazy" decoding="async" alt="${esc(w.title||kindName(w.kind))}" src="${src(w.thumb||w.img)}" style="${a?`aspect-ratio:1/${a.toFixed(4)};`:''}${deckle(a,w.id)}">${w.fav?'<span class="heart">♥</span>':''}<span class="cap">${dots(kidsOf(w))}<b>${esc(w.title||kindName(w.kind))}</b></span></button>`};
   setHTML($('#main'),Object.entries(groups).map(([m,ws])=>{const cols=Array.from({length:NC},()=>({h:0,items:[]}));
     for(const w of ws){const c=cols.reduce((a,b)=>b.h<a.h-.01?b:a);c.items.push(w);c.h+=(arOf(w)||1.25)+.2}
     return `<h2 class="month">${esc(m)}</h2><div class="wall">${cols.map(c=>`<div class="col">${c.items.map(card).join('')}</div>`).join('')}</div>`}).join(''));
@@ -314,20 +323,24 @@ $('#main').addEventListener('click',e=>{const c=e.target.closest('[data-w]');if(
 /* ---------- toevoegen (stappen, groot voor kinderen) ---------- */
 let draft=null;
 function openAdd(){
-  if(!db||!assets){draft={step:'off'}}else draft={step:kids.length?'who':'nokids',kid:st.kid||'',kind:'',title:'',date:today(),file:null,url:''};
+  if(!db||!assets){draft={step:'off'}}else draft={step:kids.length?'who':'nokids',kid:'',kids:[],kind:'',title:'',date:today(),file:null,url:''};
   if(draft.step==='who'&&draft.kid&&kids.length===1)draft.step='photo';
   open('ovAdd');drawAdd();
 }
 const cropUI=()=>`<div class="crop${draft.whole?' whole':''}" id="crop"><svg id="cropSvg" preserveAspectRatio="none"><path id="shade" fill="rgba(6,10,40,.55)" fill-rule="evenodd"/><polygon id="edge" fill="none" stroke="#ffc93c" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>${[0,1,2,3].map(i=>`<div class="hd" data-i="${i}" tabindex="0" role="slider" aria-label="Hoek ${i+1}"></div>`).join('')}</div>`;
 const normQ=(q,c)=>q.map(([x,y])=>[+(x/c.width).toFixed(4),+(y/c.height).toFixed(4)]);
+const TWO='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><circle cx="7.5" cy="8" r="3.6"/><path d="M2.6 20.5c0-3.4 2.2-5.6 4.9-5.6s4.9 2.2 4.9 5.6z"/><circle cx="16.8" cy="9.6" r="3"/><path d="M12.8 20.5c0-2.9 1.8-4.7 4-4.7s4 1.8 4 4.7z"/><circle cx="13.4" cy="7.6" r="1.5"/><circle cx="20.2" cy="7.6" r="1.5"/></svg>';
 const PEN='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/></svg>';
 function drawAdd(){
-  const d=draft,k=kidOf(d.kid);let h='<button class="x" id="ax" aria-label="Sluiten">✕</button>';
+  const d=draft,k=kidOf(d.kid),dk=d.kids&&d.kids.length?d.kids:[d.kid].filter(Boolean);let h='<button class="x" id="ax" aria-label="Sluiten">✕</button>';
   if(d.step==='off')h+=`<h2>Toevoegen lukt hier niet</h2><p>${API?'Er is nu geen verbinding met de opslag. Probeer het straks opnieuw.':'Open de knutselkast op claude.ai terwijl je bent ingelogd, dan kun je foto\'s bewaren.'}</p>`;
   else if(d.step==='nokids')h+=`<h2>Wie heeft dit gemaakt?</h2><p>Er staan nog geen kinderen in de kast.</p><div class="row">${kidMode?'<p>Vraag papa of mama om je naam toe te voegen.</p>':'<button class="big" id="goKids">Kinderen toevoegen</button>'}</div>`;
-  else if(d.step==='who')h+=`<h2>Wie ben jij?</h2><div class="kids">${kids.map(k=>`<button class="kidbtn" data-kid="${esc(k.id)}">${dot(k)}${esc(k.name)}</button>`).join('')}</div>`;
+  else if(d.step==='who')h+=d.multi
+   ?`<h2>Wie hebben het samen gemaakt?</h2><div class="kids">${kids.map(k=>{const on=d.kids.includes(k.id);return `<button class="kidbtn${on?' on':''}" data-kid="${esc(k.id)}" aria-pressed="${on}">${dot(k)}${esc(k.name)}<span class="chk">${on?'✓':''}</span></button>`}).join('')}</div>
+     <div class="row"><button class="sec" id="solo">Alleen gemaakt</button><span class="grow"></span><button class="big" id="wnext" ${d.kids.length?'':'disabled style="opacity:.5"'}>Verder</button></div>`
+   :`<h2>Wie ben jij?</h2><div class="kids">${kids.map(k=>`<button class="kidbtn" data-kid="${esc(k.id)}">${dot(k)}${esc(k.name)}</button>`).join('')}</div>${kids.length>1?`<p style="margin:16px 0 0;text-align:center"><button class="sec samen" id="samen">${TWO} Samen gemaakt</button></p>`:''}`;
   else if(d.step==='recrop')h+=`<h2>Uitsnede aanpassen</h2>`+(d.loading?`<p class="wait">Originele foto laden…</p>`:d.srcC?`<p class="meta" style="margin:0">${d.whole?'De hele foto wordt bewaard.':'Sleep de gele bolletjes naar de hoeken van het werkje.'}</p>${cropUI()}<div class="row"><button class="sec" id="whole">${d.whole?'Uitsnijden':'Hele foto'}</button><button class="sec" id="ax">Annuleren</button><span class="grow"></span><button class="big" id="rsave">${d.busy?'Bezig…':'Opslaan'}</button></div><p class="meta" id="perr"></p>`:`<p>De originele foto kon niet geladen worden.</p>`);
-  else if(d.step==='photo')h+=`<h2>${dot(k)} Hoi ${esc(k?.name)}! ${d.srcC?'Klopt de rand?':'Kies een foto'}</h2>`+(d.loading?`<p class="wait">${kidMode?'Even knippen…':'Even kijken waar je tekening is…'}</p>`:d.srcC?`<p class="meta" style="margin:0">${d.whole?'De hele foto wordt bewaard.':'Sleep de gele bolletjes naar de hoeken van je werkje.'}</p>${cropUI()}<div class="row"><button class="sec" id="again">Opnieuw</button><button class="sec" id="whole">${d.whole?'Uitsnijden':'Hele foto'}</button><span class="grow"></span><button class="big" id="next">${d.busy?'Bezig…':'Klaar!'}</button></div><p class="meta" id="perr"></p>`:`<div class="pick"><button class="cam" data-src="cam">${CAM}Camera</button><button class="cam" data-src="file">${LIB}Uit mijn foto's</button></div><div class="row"><button class="sec" id="back">Terug</button></div>`);
+  else if(d.step==='photo')h+=`<h2>${dots(dk)} Hoi ${esc(namesOf(dk))}! ${d.srcC?'Klopt de rand?':'Kies een foto'}</h2>`+(d.loading?`<p class="wait">${kidMode?'Even knippen…':'Even kijken waar je tekening is…'}</p>`:d.srcC?`<p class="meta" style="margin:0">${d.whole?'De hele foto wordt bewaard.':'Sleep de gele bolletjes naar de hoeken van je werkje.'}</p>${cropUI()}<div class="row"><button class="sec" id="again">Opnieuw</button><button class="sec" id="whole">${d.whole?'Uitsnijden':'Hele foto'}</button><span class="grow"></span><button class="big" id="next">${d.busy?'Bezig…':'Klaar!'}</button></div><p class="meta" id="perr"></p>`:`<div class="pick"><button class="cam" data-src="cam">${CAM}Camera</button><button class="cam" data-src="file">${LIB}Uit mijn foto's</button></div><div class="row"><button class="sec" id="back">Terug</button></div>`);
   else if(d.step==='kind')h+=`${d.extra?'':`<button class="x xpen" id="extra" aria-label="Soort en titel" title="Soort en titel">${PEN}</button>`}<h2 style="padding-right:${d.extra?56:110}px">${kidMode?'Mooi gemaakt!':'Klaar om op te hangen?'}</h2>${d.outUrl?`<div class="ppw"><img class="mini${d.extra?'':' prev'}" src="${d.outUrl}" alt="Jouw werkje" style="${deckle(d.ar,'nieuw')}"></div>`:''}
    ${d.extra?`<label>Wat is het? <span class="meta">(mag je overslaan)</span></label><div class="kinds">${KINDS.map(([v,n])=>`<button data-kind="${v}" class="${d.kind===v?'on':''}">${ICON[v]}${n}</button>`).join('')}</div>
    <label for="tt">Hoe heet het? <span class="meta">(mag je overslaan)</span></label><input class="f" id="tt" maxlength="60" value="${esc(d.title)}" placeholder="Bijvoorbeeld: Mijn draak">
@@ -335,14 +348,18 @@ function drawAdd(){
    :''}
    <div class="row"><button class="big" id="save" style="flex:1">Ophangen!</button></div><p class="meta" id="err"></p>`;
   else if(d.step==='saving')h+=`<div class="yay"><h2>Even ophangen…</h2><p class="meta" id="prog">Foto wordt bewaard</p></div>`;
-  else if(d.step==='done')h+=`<div class="yay">${dot(k)}<h2>Wat mooi, ${esc(k?.name)}!</h2><p>Je werkje hangt nu in de kast.</p><div class="row" style="justify-content:center"><button class="sec" id="more">Nog een werkje</button><button class="big" id="ax2">Bekijk de muur</button></div></div>`;
+  else if(d.step==='done')h+=`<div class="yay">${dots(dk)}<h2>Wat mooi, ${esc(namesOf(dk))}!</h2><p>${dk.length>1?'Jullie werkje':'Je werkje'} hangt nu in de kast.</p><div class="row" style="justify-content:center"><button class="sec" id="more">Nog een werkje</button><button class="big" id="ax2">Bekijk de muur</button></div></div>`;
   $('#add').innerHTML=h;
   if((d.step==='photo'||d.step==='recrop')&&d.srcC&&!d.loading)setupCrop();
 }
 $('#add').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=draft;
   if(b.id==='ax'||b.id==='ax2'){if(d.outUrl)URL.revokeObjectURL(d.outUrl);d.srcC=null;close('ovAdd');return}
   if(b.id==='goKids'){close('ovAdd');openKids();return}
-  if(b.dataset.kid){d.kid=b.dataset.kid;d.step='photo'}
+  if(b.dataset.kid&&d.step==='who'&&d.multi){const id=b.dataset.kid;d.kids=d.kids.includes(id)?d.kids.filter(x=>x!==id):[...d.kids,id];drawAdd();return}
+  if(b.dataset.kid){d.kid=b.dataset.kid;d.kids=[d.kid];d.step='photo'}
+  else if(b.id==='samen'){d.multi=true;d.kids=[];drawAdd();return}
+  else if(b.id==='solo'){d.multi=false;d.kids=[];drawAdd();return}
+  else if(b.id==='wnext'){if(!d.kids.length)return;d.kid=d.kids[0];d.step='photo'}
   else if(b.dataset.src||b.id==='again'){const i=$('#'+(b.dataset.src||d.src||'cam'));d.src=i.id;i.value='';i.click();return}
   else if(b.id==='next'){if(d.busy)return;d.busy=true;drawAdd();setTimeout(async()=>{try{const c=warp(d.srcC,d.quad);d.usedQ=d.quad.map(p=>[...p]);d.ar=c.height/c.width;d.out=await toJpeg(c,.88);if(d.outUrl)URL.revokeObjectURL(d.outUrl);d.outUrl=URL.createObjectURL(d.out);d.step='kind'}catch(err){d.err='Uitsnijden lukte niet. Probeer “Hele foto”.'}d.busy=false;drawAdd();if(d.err){$('#perr').textContent=d.err;d.err=''}},30);return}
   else if(b.id==='rsave'){saveRecrop();return}
@@ -351,7 +368,7 @@ $('#add').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   else if(b.id==='extra'){d.extra=true}
   else if(b.dataset.kind){d.title=$('#tt').value;d.kind=d.kind===b.dataset.kind?'':b.dataset.kind}
   else if(b.id==='save'){const tt=$('#tt');if(tt)d.title=tt.value;const dd=$('#dd');if(dd&&dd.value)d.date=dd.value;saveDraft();return}
-  else if(b.id==='more'){if(d.outUrl)URL.revokeObjectURL(d.outUrl);draft={step:'photo',kid:d.kid,kind:'',title:'',date:today(),src:d.src}}
+  else if(b.id==='more'){if(d.outUrl)URL.revokeObjectURL(d.outUrl);draft={step:'photo',kid:d.kid,kids:d.kids,kind:'',title:'',date:today(),src:d.src}}
   drawAdd()});
 for(const i of [$('#file'),$('#cam')])i.addEventListener('change',async()=>{const f=i.files[0];if(!f)return;const d=draft;d.loading=true;d.srcC=null;drawAdd();
   try{await new Promise(r=>setTimeout(r,30));d.srcC=await loadCanvas(f,2400);const res=detect(d.srcC);d.quad=res.q;d.whole=false;d.prevQ=null;
@@ -463,7 +480,7 @@ async function saveDraft(){
   try{const full=d.out;const thumb=await shrink(d.out,640,.8);
     const a=await assets.upload(full);$('#prog')&&($('#prog').textContent='Bijna klaar…');const t=await assets.upload(thumb);
     let orig=null;if(d.srcC){try{$('#prog')&&($('#prog').textContent='Originele foto bewaren…');orig=(await assets.upload(await toJpeg(d.srcC,.85))).id}catch(e){}}
-    const id=uid();await db.collection('works').doc(id).set({kid:d.kid,kind:d.kind,title:d.title.trim().slice(0,60),date:d.date,img:a.id,thumb:t.id,ar:+(d.ar||0).toFixed(4),...(orig?{orig,qhand:!kidMode,quad:normQ(d.usedQ||[[0,0],[d.srcC.width,0],[d.srcC.width,d.srcC.height],[0,d.srcC.height]],d.srcC)}:{}),fav:false,note:'',created:Date.now()});
+    const id=uid();await db.collection('works').doc(id).set({kid:(d.kids&&d.kids[0])||d.kid,kids:d.kids&&d.kids.length?d.kids:[d.kid],kind:d.kind,title:d.title.trim().slice(0,60),date:d.date,img:a.id,thumb:t.id,ar:+(d.ar||0).toFixed(4),...(orig?{orig,qhand:!kidMode,quad:normQ(d.usedQ||[[0,0],[d.srcC.width,0],[d.srcC.width,d.srcC.height],[0,d.srcC.height]],d.srcC)}:{}),fav:false,note:'',created:Date.now()});
     d.srcC=null;d.step='done'}
   catch(e){d.step='kind';drawAdd();$('#err').textContent='Ophangen lukte niet. Probeer het nog eens.';return}
   drawAdd()}
@@ -491,12 +508,12 @@ async function saveRecrop(){const d=draft,w=works.find(x=>x.id===d.work);if(d.bu
 let viewing=null,confirmDel=false;
 function openView(id){viewing=id;confirmDel=false;drawView();open('ovView')}
 function drawView(){
-  const w=works.find(x=>x.id===viewing);if(!w){close('ovView');return}const k=kidOf(w.kid);
+  const w=works.find(x=>x.id===viewing);if(!w){close('ovView');return}const wk=kidsOf(w);
   $('#view').innerHTML=`<button class="x" id="vx" aria-label="Sluiten">✕</button><h2>${esc(w.title||kindName(w.kind))}</h2>
   <div class="ppw"><img src="${src(w.img)}" alt="${esc(w.title||kindName(w.kind))}" style="${arOf(w)?`aspect-ratio:1/${arOf(w).toFixed(4)};`:''}${deckle(arOf(w),w.id)}"></div>
-  <p class="meta" style="display:flex;align-items:center;gap:8px;margin-top:12px">${dot(k)}${esc(k?.name||'Onbekend')} · ${esc(kindName(w.kind))} · ${esc(fmt(w.date))}</p>
+  <p class="meta" style="display:flex;align-items:center; gap:8px;margin-top:12px">${dots(wk)}${esc(namesOf(wk))} · ${esc(kindName(w.kind))} · ${esc(fmt(w.date))}</p>
   ${w.note?`<p>${esc(w.note)}</p>`:''}
-  ${kids.length>1?`<div class="parent"><p class="meta" style="margin:10px 0 6px">Van wie is dit werkje?</p><div class="who">${kids.map(x=>`<button class="${x.id===w.kid?'on':''}" data-kid="${esc(x.id)}" aria-pressed="${x.id===w.kid}">${dot(x)}${esc(x.name)}</button>`).join('')}</div></div>`:''}
+  ${kids.length>1?`<div class="parent"><p class="meta" style="margin:10px 0 6px">Van wie is dit werkje?</p><div class="who">${kids.map(x=>`<button class="${wk.includes(x.id)?'on':''}" data-kid="${esc(x.id)}" aria-pressed="${wk.includes(x.id)}">${dot(x)}${esc(x.name)}</button>`).join('')}</div></div>`:''}
   <div class="row"><button class="${w.fav?'big':'sec'}" id="vfav">${w.fav?'♥ Favoriet':'♡ Favoriet maken'}</button><span class="grow"></span><a class="sec" style="display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:14px;font-weight:800;text-decoration:none" href="${src(w.img)}" target="_blank" rel="noopener">Volledige foto</a></div>
   <div class="parent">${w.orig?'<div class="row" style="margin-top:10px"><button class="sec" id="vcrop">Uitsnede aanpassen</button></div>':''}<label for="et">Titel</label><input class="f" id="et" maxlength="60" value="${esc(w.title)}">
   <label for="ed">Datum</label>${dateField('ed',w.date)}
@@ -507,7 +524,7 @@ function drawView(){
 $('#view').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const w=works.find(x=>x.id===viewing);if(!w)return;const ref=db.collection('works').doc(w.id);
   try{
   if(b.id==='vx')close('ovView');
-  else if(b.dataset.kid){if(b.dataset.kid!==w.kid){await ref.update({kid:b.dataset.kid});drawView()}}
+  else if(b.dataset.kid){const id=b.dataset.kid,cur=kidsOf(w);const nk=cur.includes(id)?cur.filter(x=>x!==id):[...cur,id];if(!nk.length)return;await ref.update({kid:nk[0],kids:nk});drawView()}
   else if(b.id==='vfav'){await ref.update({fav:!w.fav})}
   else if(b.id==='vno'){confirmDel=false;drawView()}
   else if(b.id==='vcrop'){openRecrop(w.id)}
@@ -522,7 +539,7 @@ let kidForm=false;
 function openKids(){newColor=COLORS[kids.length%COLORS.length];kidForm=false;drawKids();open('ovKids')}
 function drawKids(){
   $('#kidsSheet').innerHTML=`<button class="x" id="kx" aria-label="Sluiten">✕</button><h2>Kinderen</h2>
-  ${kids.length?kids.map(k=>{const c=works.filter(w=>w.kid===k.id).length;return `<div class="kl">${dot(k)}<b>${esc(k.name)}</b><span class="meta">${c} ${c===1?'werkje':'werkjes'}</span>${c?'':`<button class="sec" data-rm="${esc(k.id)}">Verwijder</button>`}</div>`}).join(''):'<p class="meta">Nog niemand toegevoegd.</p>'}
+  ${kids.length?kids.map(k=>{const c=works.filter(w=>kidsOf(w).includes(k.id)).length;return `<div class="kl">${dot(k)}<b>${esc(k.name)}</b><span class="meta">${c} ${c===1?'werkje':'werkjes'}</span>${c?'':`<button class="sec" data-rm="${esc(k.id)}">Verwijder</button>`}</div>`}).join(''):'<p class="meta">Nog niemand toegevoegd.</p>'}
   ${kidForm?`<label for="kn">Nieuw kind</label><input class="f" id="kn" maxlength="24" placeholder="Voornaam" autocomplete="off">
   <label>Kleur</label><div class="cols">${COLORS.map(c=>`<button style="background:${c}" data-c="${c}" class="${c===newColor?'on':''}" aria-label="Kleur ${c}"></button>`).join('')}</div>
   <div class="row"><button class="sec" id="kcancel">Annuleren</button><span class="grow"></span><button class="big" id="kadd">Toevoegen</button></div>`
