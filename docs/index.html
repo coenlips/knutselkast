@@ -314,8 +314,8 @@ function drawAdd(){
    ${d.extra?`<label>Wat is het? <span class="meta">(mag je overslaan)</span></label><div class="kinds">${KINDS.map(([v,n])=>`<button data-kind="${v}" class="${d.kind===v?'on':''}">${ICON[v]}${n}</button>`).join('')}</div>
    <label for="tt">Hoe heet het? <span class="meta">(mag je overslaan)</span></label><input class="f" id="tt" maxlength="60" value="${esc(d.title)}" placeholder="Bijvoorbeeld: Mijn draak">
    <div class="parent"><label for="dd">Datum</label>${dateField('dd',d.date)}</div>`
-   :`<p style="margin:10px 0 0;text-align:center"><button class="sec small" id="extra" style="width:auto">✎ Soort en titel</button></p>`}
-   <div class="row"><button class="sec" id="back">Terug</button><span class="grow"></span><button class="big" id="save">Ophangen!</button></div><p class="meta" id="err"></p>`;
+   :''}
+   <div class="row">${d.extra?'':'<button class="sec" id="extra">✎ Soort en titel</button>'}<span class="grow"></span><button class="big" id="save">Ophangen!</button></div><p class="meta" id="err"></p>`;
   else if(d.step==='saving')h+=`<div class="yay"><h2>Even ophangen…</h2><p class="meta" id="prog">Foto wordt bewaard</p></div>`;
   else if(d.step==='done')h+=`<div class="yay">${dot(k)}<h2>Wat mooi, ${esc(k?.name)}!</h2><p>Je werkje hangt nu in de kast.</p><div class="row" style="justify-content:center"><button class="sec" id="more">Nog een werkje</button><button class="big" id="ax2">Bekijk de muur</button></div></div>`;
   $('#add').innerHTML=h;
