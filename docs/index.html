@@ -64,7 +64,7 @@ body.kid .top{display:none}
 .chip{background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:0 14px 0 6px;display:inline-flex;align-items:center;gap:8px;font-weight:700}
 .chip.on{background:#fff;color:#1b1d2a}
 .chip.t{padding:0 16px}
-.chip.favchip{padding:0;width:44px;justify-content:center;font-size:22px;flex:none}.chip.favchip.on{color:#e5385a}
+.chip.favchip{padding:0;width:44px;height:44px;min-height:0;justify-content:center;flex:none;border-radius:50%}.chip.favchip svg{width:22px;height:22px;display:block}.chip.favchip.on{color:#e5385a}
 .dot{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;font:800 16px "Baloo 2",sans-serif;flex:none}
 .bar input{flex:1 1 180px;max-width:280px;border:0;border-radius:999px;min-height:44px;padding:0 16px;background:rgba(255,255,255,.95);color:#1b1d2a}
 .sep{width:1px;height:28px;background:rgba(255,255,255,.25);margin:0 4px}
@@ -147,6 +147,7 @@ label{display:block;font-weight:800;margin:14px 0 6px}
 .ppw{display:flex;justify-content:center;filter:drop-shadow(0 6px 8px rgba(5,10,50,.3)) drop-shadow(0 1px 1px rgba(5,10,50,.25))}
 .vimg{position:relative;max-width:100%}
 .vfav{position:absolute;top:10px;right:10px;width:54px;height:54px;min-height:0;padding:0;border-radius:50%;background:rgba(255,255,255,.93);color:#e5385a;font-size:32px;line-height:1;display:grid;place-items:center;box-shadow:0 3px 10px rgba(0,0,0,.3)}
+.vfav svg{width:30px;height:30px;display:block}
 .vfav.on{background:#e5385a;color:#fff}
 .view .ppw img{display:block;max-width:100%;max-height:70vh;width:auto;height:auto;background:var(--paper)}
 .meta{color:#7a809c;font-size:15px}
@@ -175,7 +176,7 @@ body.kid .parent{display:none!important}
  .bar::-webkit-scrollbar{display:none}
  .bar>*{flex:none}
  .bar input{order:-1;flex:0 0 170px;min-height:40px}
- .chip{min-height:40px;font-size:15px}.chip .dot{width:28px;height:28px;font-size:14px}
+ .chip{min-height:40px;font-size:15px}.chip.favchip{width:40px;height:40px}.chip .dot{width:28px;height:28px;font-size:14px}
  .sep{display:none}
  main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
  .month{font-size:22px;margin:26px 0 12px}
@@ -322,7 +323,7 @@ function setHTML(el,h){if(el._kkH===h&&el._kkN&&el._kkN===el.firstElementChild)r
 function render(){
   const n=works.length;
   $('#sub').textContent=(familyName&&ready?familyName+' · ':'')+(failed?'Opslaan werkt hier niet':!ready?'Even laden…':n?`${n} ${n===1?'werkje':'werkjes'} van ${kids.length} ${kids.length===1?'kind':'kinderen'}`:'Nog leeg – hang het eerste werkje op!');
-  setHTML($('#bar'),`<button class="chip t favchip ${st.fav?'on':''}" data-f aria-label="Alleen favorieten" aria-pressed="${!!st.fav}">${st.fav?'♥':'♡'}</button>`+(kids.length?`<button class="chip t ${st.kid?'':'on'}" data-k="">Iedereen</button>`+kids.map(k=>`<button class="chip ${st.kid===k.id?'on':''}" data-k="${esc(k.id)}">${dot(k)}${esc(k.name)}</button>`).join(''):'')+
+  setHTML($('#bar'),`<button class="chip t favchip ${st.fav?'on':''}" data-f aria-label="Alleen favorieten" aria-pressed="${!!st.fav}">${heartSvg(st.fav)}</button>`+(kids.length?`<button class="chip t ${st.kid?'':'on'}" data-k="">Iedereen</button>`+kids.map(k=>`<button class="chip ${st.kid===k.id?'on':''}" data-k="${esc(k.id)}">${dot(k)}${esc(k.name)}</button>`).join(''):'')+
    `<span class="sep"></span>`+KINDS.map(([v,,p])=>`<button class="chip t ${st.kind===v?'on':''}" data-t="${v}">${p}</button>`).join(''));
   document.body.classList.toggle('needlogin',needLogin);
   if(needLogin){$('#sub').textContent='Even inloggen';$('#bar').innerHTML='';$('#main').innerHTML=`<form class="empty login" id="login"><h2>Welkom in de knutselkast</h2><p>Log in met jullie familiesleutel. Dit hoeft maar één keer per toestel.</p><input class="f" type="text" id="pw" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Familiesleutel" placeholder="XXXX-XXXX-XXXX-XXXX"><button class="big" type="submit">Inloggen</button><p id="lerr2"></p></form>`;return}
@@ -388,6 +389,7 @@ function recUI(){const d=draft;if(!canRec())return '';
   if(d.rec)return `<div class="rec"><button class="recbtn on" id="recstop">${STOP} Stop <span id="rect">${mmss(Math.floor((Date.now()-d.recT0)/1000))}</span></button></div>`;
   if(d.audio)return `<div class="rec"><button class="sec" data-story="draft" data-on="Stop" data-off="Luister">${SPK}<span class="sl">Luister</span></button><button class="sec" id="recgo">${MIC} Opnieuw</button><button class="sec" id="recdel" aria-label="Verhaal weghalen">✕</button></div>`;
   return `<div class="rec"><button class="recbtn" id="recgo">${MIC} ${kidMode?tellAbout(d.kind):'Verhaaltje inspreken'}</button></div>${d.recErr?`<p class="meta" style="text-align:center">${esc(d.recErr)}</p>`:''}`}
+const heartSvg=on=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 7 4.5c2.1 0 3.6 1.2 5 3 1.4-1.8 2.9-3 5-3 3.6 0 5.6 3.5 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z" fill="${on?'currentColor':'none'}" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>`;
 const PEN='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/></svg>';
 function drawAdd(){
   const d=draft,k=kidOf(d.kid),dk=d.kids&&d.kids.length?d.kids:[d.kid].filter(Boolean);let h='<button class="x" id="ax" aria-label="Sluiten">✕</button>';
@@ -584,7 +586,7 @@ function openView(id){viewing=id;confirmDel=false;if(vrec.rec){vrec.cancel=true;
 function drawView(){
   const w=works.find(x=>x.id===viewing);if(!w){close('ovView');return}const wk=kidsOf(w);
   $('#view').innerHTML=`<button class="x" id="vx" aria-label="Sluiten">✕</button><h2>${esc(w.title||kindName(w.kind))}</h2>
-  <div class="ppw"><div class="vimg"><img src="${src(w.img)}" alt="${esc(w.title||kindName(w.kind))}" style="${arOf(w)?`aspect-ratio:1/${arOf(w).toFixed(4)};`:''}${deckle(arOf(w),w.id)}"><button class="vfav${w.fav?' on':''}" id="vfav" aria-pressed="${!!w.fav}" aria-label="${w.fav?'Geen favoriet meer':'Favoriet maken'}">${w.fav?'♥':'♡'}</button></div></div>
+  <div class="ppw"><div class="vimg"><img src="${src(w.img)}" alt="${esc(w.title||kindName(w.kind))}" style="${arOf(w)?`aspect-ratio:1/${arOf(w).toFixed(4)};`:''}${deckle(arOf(w),w.id)}"><button class="vfav${w.fav?' on':''}" id="vfav" aria-pressed="${!!w.fav}" aria-label="${w.fav?'Geen favoriet meer':'Favoriet maken'}">${heartSvg(w.fav)}</button></div></div>
   ${w.audio?`<button class="big story" data-story="${esc(w.id)}" data-on="Stop" data-off="Luister naar het verhaal">${SPK}<span class="sl">Luister naar het verhaal</span></button>`:''}${viewRecUI(w)}
   <p class="meta" style="display:flex;align-items:center; gap:8px;margin-top:12px">${dots(wk)}${esc(namesOf(wk))} · ${esc(kindName(w.kind))} · ${esc(fmt(w.date))}</p>
   ${w.note?`<p>${esc(w.note)}</p>`:''}
