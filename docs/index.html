@@ -64,6 +64,7 @@ body.kid .top{display:none}
 .chip{background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:0 14px 0 6px;display:inline-flex;align-items:center;gap:8px;font-weight:700}
 .chip.on{background:#fff;color:#1b1d2a}
 .chip.t{padding:0 16px}
+.chip.favchip{padding:0;width:44px;justify-content:center;font-size:22px;flex:none}.chip.favchip.on{color:#e5385a}
 .dot{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;font:800 16px "Baloo 2",sans-serif;flex:none}
 .bar input{flex:1 1 180px;max-width:280px;border:0;border-radius:999px;min-height:44px;padding:0 16px;background:rgba(255,255,255,.95);color:#1b1d2a}
 .sep{width:1px;height:28px;background:rgba(255,255,255,.25);margin:0 4px}
@@ -321,9 +322,8 @@ function setHTML(el,h){if(el._kkH===h&&el._kkN&&el._kkN===el.firstElementChild)r
 function render(){
   const n=works.length;
   $('#sub').textContent=(familyName&&ready?familyName+' · ':'')+(failed?'Opslaan werkt hier niet':!ready?'Even laden…':n?`${n} ${n===1?'werkje':'werkjes'} van ${kids.length} ${kids.length===1?'kind':'kinderen'}`:'Nog leeg – hang het eerste werkje op!');
-  setHTML($('#bar'),(kids.length?`<button class="chip t ${st.kid?'':'on'}" data-k="">Iedereen</button>`+kids.map(k=>`<button class="chip ${st.kid===k.id?'on':''}" data-k="${esc(k.id)}">${dot(k)}${esc(k.name)}</button>`).join(''):'')+
-   `<span class="sep"></span>`+KINDS.map(([v,,p])=>`<button class="chip t ${st.kind===v?'on':''}" data-t="${v}">${p}</button>`).join('')+
-   `<button class="chip t ${st.fav?'on':''}" data-f>♥ Favorieten</button>`);
+  setHTML($('#bar'),`<button class="chip t favchip ${st.fav?'on':''}" data-f aria-label="Alleen favorieten" aria-pressed="${!!st.fav}">${st.fav?'♥':'♡'}</button>`+(kids.length?`<button class="chip t ${st.kid?'':'on'}" data-k="">Iedereen</button>`+kids.map(k=>`<button class="chip ${st.kid===k.id?'on':''}" data-k="${esc(k.id)}">${dot(k)}${esc(k.name)}</button>`).join(''):'')+
+   `<span class="sep"></span>`+KINDS.map(([v,,p])=>`<button class="chip t ${st.kind===v?'on':''}" data-t="${v}">${p}</button>`).join(''));
   document.body.classList.toggle('needlogin',needLogin);
   if(needLogin){$('#sub').textContent='Even inloggen';$('#bar').innerHTML='';$('#main').innerHTML=`<form class="empty login" id="login"><h2>Welkom in de knutselkast</h2><p>Log in met jullie familiesleutel. Dit hoeft maar één keer per toestel.</p><input class="f" type="text" id="pw" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Familiesleutel" placeholder="XXXX-XXXX-XXXX-XXXX"><button class="big" type="submit">Inloggen</button><p id="lerr2"></p></form>`;return}
   if(failed){$('#main').innerHTML=`<div class="empty"><h2>De kast zit op slot</h2><p>${API?'Er is nu geen verbinding met de opslag. Controleer je internet en probeer het straks opnieuw.':'Opslaan en foto\'s bewaren werkt alleen als je deze pagina op claude.ai opent terwijl je bent ingelogd.'}</p>${API?'<button class="big" id="retry">Opnieuw proberen</button>':''}</div>`;$('#retry')?.addEventListener('click',()=>location.reload());return}
