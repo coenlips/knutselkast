@@ -171,6 +171,18 @@ if ($ver < 3) { // pushmeldingen
     push_tables($pdo);
     $pdo->exec("REPLACE INTO kk_meta (k, v) VALUES ('schema', '3')");
 }
+if ($ver < 4) { // koppelcodes (QR) voor een nieuw toestel
+    $pdo->exec("CREATE TABLE IF NOT EXISTS kk_pair (
+        hash CHAR(64) NOT NULL PRIMARY KEY, family VARCHAR(32) NOT NULL, created BIGINT NOT NULL, uses INT NOT NULL DEFAULT 0,
+        INDEX (family)) DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("REPLACE INTO kk_meta (k, v) VALUES ('schema', '4')");
+}
+const PAIR_MINUTES = 10; // zo lang is een koppelcode geldig
+const PAIR_USES = 3;     // zo vaak mag hij gebruikt worden (Safari én beginscherm-app)
+function pair_hash(string $code): string
+{
+    return hash('sha256', 'kk-pair:' . norm_key($code));
+}
 
 const COLS = ['kids', 'works', 'settings'];
 const ADMIN = '*beheer*';
@@ -218,6 +230,14 @@ if ($action === 'login' || $action === 'admin_login') {
     $st = $pdo->prepare('SELECT id, disabled FROM kk_families WHERE key_hash = ?');
     $st->execute([key_hash($key)]);
     $fam = $st->fetch();
+    // Geen familiesleutel? Misschien een koppelcode van 6 tekens (uit de QR-code).
+    if (!$fam && strlen(norm_key($key)) === 6) {
+        $pdo->prepare('DELETE FROM kk_pair WHERE created < ?')->execute([now() - PAIR_MINUTES * 60000]);
+        $st = $pdo->prepare('SELECT p.family AS id, f.disabled FROM kk_pair p JOIN kk_families f ON f.id = p.family WHERE p.hash = ? AND p.uses < ?');
+        $st->execute([pair_hash($key), PAIR_USES]);
+        $fam = $st->fetch();
+        if ($fam) $pdo->prepare('UPDATE kk_pair SET uses = uses + 1 WHERE hash = ?')->execute([pair_hash($key)]);
+    }
     if ($key === '' || !$fam) {
         add_fail($pdo);
         fail('onbekende sleutel', 403);
@@ -311,6 +331,7 @@ if (strpos($action, 'admin_') === 0) {
         $key = new_key();
         $pdo->prepare('UPDATE kk_families SET key_hash = ? WHERE id = ?')->execute([key_hash($key), $id]);
         $pdo->prepare('DELETE FROM kk_tokens WHERE family = ?')->execute([$id]);
+        $pdo->prepare('DELETE FROM kk_pair WHERE family = ?')->execute([$id]);
         out(['key' => $key]);
     }
     if ($action === 'admin_block') {
@@ -321,7 +342,7 @@ if (strpos($action, 'admin_') === 0) {
     if ($action === 'admin_delete') {
         if (trim((string) ($b['confirm'] ?? '')) !== $fam['name']) fail('typ de naam van de familie ter bevestiging');
         delete_family_files($pdo, $id, $UPLOADS);
-        foreach (['kk_docs', 'kk_tokens', 'kk_push_subs', 'kk_push_queue'] as $t) $pdo->prepare("DELETE FROM `$t` WHERE family = ?")->execute([$id]);
+        foreach (['kk_docs', 'kk_tokens', 'kk_push_subs', 'kk_push_queue', 'kk_pair'] as $t) $pdo->prepare("DELETE FROM `$t` WHERE family = ?")->execute([$id]);
         $pdo->prepare('DELETE FROM kk_families WHERE id = ?')->execute([$id]);
         out(['ok' => true]);
     }
@@ -381,6 +402,16 @@ switch ($action) {
         if (!in_array($b['col'] ?? '', COLS, true) || !valid_id($b['id'] ?? '')) fail('ongeldige gegevens');
         $pdo->prepare('DELETE FROM kk_docs WHERE family = ? AND col = ? AND id = ?')->execute([$FAM, $b['col'], $b['id']]);
         out(['ok' => true]);
+    }
+
+    case 'pair_create': {
+        if ($method !== 'POST') fail('POST verwacht', 405);
+        $pdo->prepare('DELETE FROM kk_pair WHERE family = ? OR created < ?')->execute([$FAM, now() - PAIR_MINUTES * 60000]);
+        $abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        $code = '';
+        for ($i = 0; $i < 6; $i++) $code .= $abc[random_int(0, strlen($abc) - 1)];
+        $pdo->prepare('INSERT INTO kk_pair (hash, family, created) VALUES (?, ?, ?)')->execute([pair_hash($code), $FAM, now()]);
+        out(['code' => substr($code, 0, 3) . '-' . substr($code, 3), 'minutes' => PAIR_MINUTES]);
     }
 
     case 'push_key': {
