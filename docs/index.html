@@ -25,11 +25,10 @@
 :root{color-scheme:light dark;--bg:light-dark(#2446d6,#0e1a4d);--wall2:light-dark(#2c50e4,#13225e);--paper:light-dark(#fffdf8,#f3efe6);--ink:#fff;--pink:#1b1d2a;--sun:#ffc93c;--muted:light-dark(#c9d3ff,#9fb0ee);--sheet:light-dark(#fff,#161c33);--sink:light-dark(#1b1d2a,#eef0fa);--line:light-dark(#e3e6f2,#2a3256)}
 /* Effen balk achter de statusbalk: zo vervaagt iOS daar niets (geen 'blur' bovenin) */
 .sbar{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:30;pointer-events:none}
-body.locked .sbar{background:color-mix(in srgb,var(--bg) 40%,rgb(6,10,40))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{touch-action:manipulation;-webkit-text-size-adjust:100%;overflow-x:clip}
-body.locked{position:fixed;left:0;right:0;overflow:hidden}
+
 html{background:var(--bg)}.ov{overscroll-behavior:contain}.sheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;overflow-x:hidden;touch-action:pan-y}
 /* iPhone Safari maakt datum- en keuzevelden anders breder dan het scherm */
 .datef{position:relative;display:flex;align-items:center;overflow:hidden;max-width:100%;background:transparent}
@@ -353,7 +352,7 @@ let needLogin=false,familyName='';
 const src=id=>API?API+'?a=img&id='+encodeURIComponent(id)+'&t='+encodeURIComponent(token):'/_blob/'+encodeURIComponent(id);
 
 // Pagina op slot zolang er een venster open is (anders schuift de pagina eronder mee op iPhone/iPad).
-let lockY=0;
+
 // De iPad kleurt de rand onderaan (buiten de pagina) met de themakleur: die meekleuren met de verduistering.
 const themeMeta=document.querySelector('meta[name="theme-color"]');
 function syncTheme(dim){dim=false;const cs=getComputedStyle(document.documentElement);const c=document.createElement('i');c.style.color=dim?'color-mix(in srgb,var(--bg) 40%,rgb(6,10,40))':'var(--bg)';document.body.appendChild(c);const v=getComputedStyle(c).color;c.remove();
@@ -361,9 +360,9 @@ function syncTheme(dim){dim=false;const cs=getComputedStyle(document.documentEle
   const ch=m?m.slice(1,4).map(x=>Math.round(+x*255)):n?n.slice(1,4).map(Number):null;if(ch)hex='#'+ch.map(x=>x.toString(16).padStart(2,'0')).join('');
   if(themeMeta&&hex)themeMeta.setAttribute('content',hex);document.documentElement.classList.toggle('ovopen',dim)}
 function syncLock(){const any=!!document.querySelector('.ov.open'),b=document.body;syncTheme(any);
-  if(any&&!b.classList.contains('locked')){lockY=window.scrollY;b.style.top=-lockY+'px';b.classList.add('locked');
+  if(any&&!b.classList.contains('locked')){b.classList.add('locked');
     document.addEventListener('touchstart',guardStart,{passive:true});document.addEventListener('touchmove',guardMove,{passive:false})}
-  else if(!any&&b.classList.contains('locked')){b.classList.remove('locked');b.style.top='';window.scrollTo(0,lockY);
+  else if(!any&&b.classList.contains('locked')){b.classList.remove('locked');
     document.removeEventListener('touchstart',guardStart,{passive:true});document.removeEventListener('touchmove',guardMove,{passive:false})}}
 function wrapX(sh){const xs=[...sh.children].filter(e=>e.classList.contains('x'));if(!xs.length)return;const bar=document.createElement('div');bar.className='xbar';xs.forEach(x=>bar.appendChild(x));sh.prepend(bar)}
 for(const sh of document.querySelectorAll('.sheet')){wrapX(sh);new MutationObserver(()=>wrapX(sh)).observe(sh,{childList:true})}
