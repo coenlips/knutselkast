@@ -392,14 +392,17 @@ switch ($action) {
         if ($col === 'works' && $ins->rowCount() === 1) {
             $pdo->prepare('INSERT INTO kk_push_queue (family, work, device, created) VALUES (?, ?, ?, ?)')
                 ->execute([$FAM, $id, substr((string) ($data['by'] ?? ''), 0, 40), now()]);
-            // Meteen versturen, nadat het antwoord al naar de app is (de app hoeft daar niet op te wachten).
-            // Kan de server dat niet, dan doet de cronjob het bij de volgende ronde.
+            // Meteen versturen (net als bij Ricetta). Kan de server eerst antwoorden en daarna doorwerken,
+            // dan hoeft de app niet te wachten; anders gaat de melding direct mee, vóór het antwoord.
+            // Mislukt het, dan probeert de cronjob het bij de volgende ronde opnieuw.
             if (function_exists('fastcgi_finish_request') || function_exists('litespeed_finish_request')) {
                 register_shutdown_function(function () use ($pdo, $cfg): void {
                     ignore_user_abort(true);
                     if (function_exists('fastcgi_finish_request')) fastcgi_finish_request(); else litespeed_finish_request();
                     try { push_process($pdo, $cfg); } catch (Throwable $e) { /* de cronjob probeert het opnieuw */ }
                 });
+            } else {
+                try { push_process($pdo, $cfg); } catch (Throwable $e) { /* de cronjob probeert het opnieuw */ }
             }
         }
         out(['ok' => true]);

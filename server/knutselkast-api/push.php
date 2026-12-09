@@ -104,7 +104,8 @@ function push_send(array $vapid, array $sub, array $msg, string $subject): int
         CURLOPT_POST => true,
         CURLOPT_POSTFIELDS => $body,
         CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT => 15,
+        CURLOPT_CONNECTTIMEOUT => 4,
+        CURLOPT_TIMEOUT => 6,
         CURLOPT_HTTPHEADER => [
             'Content-Type: application/octet-stream',
             'Content-Encoding: aes128gcm',
