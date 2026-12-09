@@ -293,7 +293,7 @@ function syncLock(){const any=!!document.querySelector('.ov.open'),b=document.bo
   else if(!any&&b.classList.contains('locked')){b.classList.remove('locked');b.style.top='';window.scrollTo(0,lockY);
     document.removeEventListener('touchstart',guardStart,{passive:true});document.removeEventListener('touchmove',guardMove,{passive:false})}}
 function open(id){$('#'+id).classList.add('open');syncLock()}
-function close(id){$('#'+id).classList.remove('open');syncLock();if(id==='ovView'||id==='ovAdd')stopStory()}
+function close(id){$('#'+id).classList.remove('open');syncLock();if(id==='ovView'||id==='ovAdd')stopStory();if(id==='ovView'&&vrec.rec){vrec.cancel=true;stopRec(vrec)}}
 // Geen zoom door dubbel tikken of knijpen (iOS negeert dit soms in de viewport-instelling).
 document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 ['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
@@ -370,16 +370,16 @@ function syncStory(){for(const b of document.querySelectorAll('[data-story]')){c
 const canRec=()=>!!(window.MediaRecorder&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
 let recStream=null,recTimer=0;
 const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
-async function startRec(){const d=draft;d.recErr='';
-  try{recStream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){d.recErr='De microfoon mag niet gebruikt worden. Zet hem aan bij Instellingen.';drawAdd();return}
+async function startRec(d=draft,redraw=drawAdd,done=null){d.recErr='';
+  try{recStream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){d.recErr='De microfoon mag niet gebruikt worden. Zet hem aan bij Instellingen.';redraw();return}
   const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));
   let r;try{r=new MediaRecorder(recStream,mt?{mimeType:mt,audioBitsPerSecond:64000}:undefined)}catch(e){r=new MediaRecorder(recStream)}
   const parts=[];r.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
-  r.onstop=()=>{if(recStream)recStream.getTracks().forEach(t=>t.stop());recStream=null;clearInterval(recTimer);d.rec=null;if(d.cancel||draft!==d)return;
-    const bl=new Blob(parts,{type:r.mimeType||mt||'audio/mp4'});if(bl.size>800){d.audio=bl;if(d.audioUrl)URL.revokeObjectURL(d.audioUrl);d.audioUrl=URL.createObjectURL(bl);d.audioDur=Math.max(1,Math.round((Date.now()-d.recT0)/1000))}drawAdd()};
-  d.rec=r;d.recT0=Date.now();r.start(1000);drawAdd();
-  recTimer=setInterval(()=>{const s=Math.floor((Date.now()-d.recT0)/1000);const el=$('#rect');if(el)el.textContent=mmss(s);if(s>=120)stopRec()},250)}
-function stopRec(){const r=draft&&draft.rec;if(r&&r.state!=='inactive')r.stop()}
+  r.onstop=()=>{if(recStream)recStream.getTracks().forEach(t=>t.stop());recStream=null;clearInterval(recTimer);d.rec=null;if(d.cancel||(!done&&draft!==d))return;
+    const bl=new Blob(parts,{type:r.mimeType||mt||'audio/mp4'});const dur=Math.max(1,Math.round((Date.now()-d.recT0)/1000));if(done){if(bl.size>800)done(bl,dur);else redraw();return}if(bl.size>800){d.audio=bl;if(d.audioUrl)URL.revokeObjectURL(d.audioUrl);d.audioUrl=URL.createObjectURL(bl);d.audioDur=Math.max(1,Math.round((Date.now()-d.recT0)/1000))}drawAdd()};
+  d.rec=r;d.recT0=Date.now();r.start(1000);redraw();
+  recTimer=setInterval(()=>{const s=Math.floor((Date.now()-d.recT0)/1000);const el=$('#rect');if(el)el.textContent=mmss(s);if(s>=120)stopRec(d)},250)}
+function stopRec(d=draft){const r=d&&d.rec;if(r&&r.state!=='inactive')r.stop()}
 function recUI(){const d=draft;if(!canRec())return '';
   if(d.rec)return `<div class="rec"><button class="recbtn on" id="recstop">${STOP} Stop <span id="rect">${mmss(Math.floor((Date.now()-d.recT0)/1000))}</span></button></div>`;
   if(d.audio)return `<div class="rec"><button class="sec" data-story="draft" data-on="Stop" data-off="Luister">${SPK}<span class="sl">Luister</span></button><button class="sec" id="recgo">${MIC} Opnieuw</button><button class="sec" id="recdel" aria-label="Verhaal weghalen">✕</button></div>`;
@@ -567,17 +567,26 @@ async function saveRecrop(){const d=draft,w=works.find(x=>x.id===d.work);if(d.bu
 
 /* ---------- bekijken & bewerken ---------- */
 let viewing=null,confirmDel=false;
-function openView(id){viewing=id;confirmDel=false;drawView();open('ovView')}
+let vrec={};
+function viewRecUI(w){if(!canRec())return '';const v=vrec.work===w.id?vrec:{};
+  if(v.rec)return `<div class="rec"><button class="recbtn on" id="vrecstop">${STOP} Stop <span id="rect">${mmss(Math.floor((Date.now()-v.recT0)/1000))}</span></button></div>`;
+  if(v.saving)return `<div class="rec"><button class="recbtn" disabled style="opacity:.6">${MIC} Verhaaltje bewaren…</button></div>`;
+  return (w.audio?'':`<div class="rec"><button class="recbtn" id="vrecgo">${MIC} ${kidMode?'Vertel over je tekening':'Verhaaltje inspreken'}</button></div>`)+(v.recErr?`<p class="meta" style="text-align:center">${esc(v.recErr)}</p>`:'')}
+function viewRec(w){stopStory();const v=vrec={work:w.id};
+  startRec(v,drawView,async(bl,dur)=>{v.saving=true;drawView();
+    try{const id=(await assets.upload(bl)).id;const old=w.audio;await db.collection('works').doc(w.id).update({audio:id,audioDur:dur});if(old)assets.delete(old).catch(()=>{});v.saving=false;if(viewing===w.id){drawView();playStory(w.id,src(id))}}
+    catch(e){v.saving=false;v.recErr='Bewaren lukte niet. Probeer het nog eens.';drawView()}})}
+function openView(id){viewing=id;confirmDel=false;if(vrec.rec){vrec.cancel=true;stopRec(vrec)}vrec={};drawView();open('ovView')}
 function drawView(){
   const w=works.find(x=>x.id===viewing);if(!w){close('ovView');return}const wk=kidsOf(w);
   $('#view').innerHTML=`<button class="x" id="vx" aria-label="Sluiten">✕</button><h2>${esc(w.title||kindName(w.kind))}</h2>
   <div class="ppw"><img src="${src(w.img)}" alt="${esc(w.title||kindName(w.kind))}" style="${arOf(w)?`aspect-ratio:1/${arOf(w).toFixed(4)};`:''}${deckle(arOf(w),w.id)}"></div>
-  ${w.audio?`<button class="big story" data-story="${esc(w.id)}" data-on="Stop" data-off="Luister naar het verhaal">${SPK}<span class="sl">Luister naar het verhaal</span></button>`:''}
+  ${w.audio?`<button class="big story" data-story="${esc(w.id)}" data-on="Stop" data-off="Luister naar het verhaal">${SPK}<span class="sl">Luister naar het verhaal</span></button>`:''}${viewRecUI(w)}
   <p class="meta" style="display:flex;align-items:center; gap:8px;margin-top:12px">${dots(wk)}${esc(namesOf(wk))} · ${esc(kindName(w.kind))} · ${esc(fmt(w.date))}</p>
   ${w.note?`<p>${esc(w.note)}</p>`:''}
   ${kids.length>1?`<div class="parent"><p class="meta" style="margin:10px 0 6px">Van wie is dit werkje?</p><div class="who">${kids.map(x=>`<button class="${wk.includes(x.id)?'on':''}" data-kid="${esc(x.id)}" aria-pressed="${wk.includes(x.id)}">${dot(x)}${esc(x.name)}</button>`).join('')}</div></div>`:''}
   <div class="row"><button class="${w.fav?'big':'sec'}" id="vfav">${w.fav?'♥ Favoriet':'♡ Favoriet maken'}</button><span class="grow"></span><a class="sec" href="${src(w.img)}" target="_blank" rel="noopener">Volledige foto</a></div>
-  <div class="parent">${w.orig?'<div class="row" style="margin-top:10px"><button class="sec" id="vcrop">Uitsnede aanpassen</button></div>':''}${w.audio?'<div class="row" style="margin-top:10px"><button class="sec" id="vaudel">Verhaaltje weghalen</button></div>':''}<label for="et">Titel</label><input class="f" id="et" maxlength="60" value="${esc(w.title)}">
+  <div class="parent">${w.orig?'<div class="row" style="margin-top:10px"><button class="sec" id="vcrop">Uitsnede aanpassen</button></div>':''}${w.audio&&canRec()?'<div class="row" style="margin-top:10px"><button class="sec" id="vrecgo">Opnieuw inspreken</button><button class="sec" id="vaudel">Verhaaltje weghalen</button></div>':w.audio?'<div class="row" style="margin-top:10px"><button class="sec" id="vaudel">Verhaaltje weghalen</button></div>':''}<label for="et">Titel</label><input class="f" id="et" maxlength="60" value="${esc(w.title)}">
   <label for="ed">Datum</label>${dateField('ed',w.date)}
   <label for="es">Soort</label><select class="f" id="es"><option value="" ${w.kind?'':'selected'}>Geen soort</option>${KINDS.map(([v,n])=>`<option value="${v}" ${w.kind===v?'selected':''}>${n}</option>`).join('')}</select>
   <label for="en">Notitie <span class="meta">(bv. wat je kind erover vertelde)</span></label><textarea class="f" id="en" rows="2" maxlength="400">${esc(w.note)}</textarea>
@@ -587,6 +596,8 @@ function drawView(){
 $('#view').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const w=works.find(x=>x.id===viewing);if(!w)return;const ref=db.collection('works').doc(w.id);
   try{
   if(b.dataset.story){playStory(w.id,src(w.audio));return}
+  if(b.id==='vrecgo'){viewRec(w);return}
+  if(b.id==='vrecstop'){stopRec(vrec);return}
   if(b.id==='vx')close('ovView');
   else if(b.id==='vaudel'){stopStory();const old=w.audio;await ref.update({audio:'',audioDur:0});if(old)assets.delete(old).catch(()=>{});drawView()}
   else if(b.dataset.kid){const id=b.dataset.kid,cur=kidsOf(w);const nk=cur.includes(id)?cur.filter(x=>x!==id):[...cur,id];if(!nk.length)return;await ref.update({kid:nk[0],kids:nk});drawView()}
