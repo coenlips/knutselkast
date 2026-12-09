@@ -129,6 +129,17 @@ label{display:block;font-weight:800;margin:14px 0 6px}
 .f{width:100%;min-height:48px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:transparent;color:var(--sink)}
 .sec{background:var(--line);color:var(--sink)}
 .danger{background:#e5385a;color:#fff}
+.rec{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.rec svg,.story svg{width:22px;height:22px;flex:none}
+.recbtn{background:#e5385a;color:#fff;min-height:56px;font-size:18px;display:inline-flex;align-items:center;gap:10px;padding:0 24px;border-radius:999px;box-shadow:0 4px 0 #b3203f}
+.recbtn.on{animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.05)}}
+.rec .sec{display:inline-flex;align-items:center;gap:8px;min-height:52px}
+.rec .sec.on,.story.on{background:var(--sun);color:#1b1d2a}
+.story{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:14px}
+.snd{position:absolute;top:16px;left:16px;z-index:3;background:#fff;color:#1b1d2a;border-radius:50%;width:32px;height:32px;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.snd svg{width:18px;height:18px}
+.x.xmic{right:122px;display:inline-flex;align-items:center;justify-content:center}.x.xmic svg{width:22px;height:22px}
 .row>button,.row>a{white-space:nowrap;min-height:52px;font-size:17px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;border-radius:14px;font-weight:800;text-decoration:none}
 .row .sec{box-shadow:0 4px 0 #c3c6d6}.row .danger{box-shadow:0 4px 0 #b3203f}
 .ask{margin:18px 0 0;font-weight:800;text-align:center}
@@ -171,6 +182,7 @@ body.kid .parent{display:none!important}
  .card.mag::before{width:24px;height:24px;margin-left:-12px;top:-9px}
  .card .cap{font-size:13px;gap:6px;margin-top:7px}.card .cap .dot{width:22px;height:22px;font-size:11px}
  .heart{top:10px;right:10px;width:28px;height:28px;font-size:15px}
+ .snd{top:10px;left:10px;width:28px;height:28px}.snd svg{width:15px;height:15px}
  .ov{padding:0;align-items:flex-end}
  .sheet{width:100%;border-radius:22px 22px 0 0;max-height:calc(100% - env(safe-area-inset-top) - 12px);padding:22px 16px calc(22px + env(safe-area-inset-bottom))}
  .sheet h2{font-size:26px}
@@ -281,7 +293,7 @@ function syncLock(){const any=!!document.querySelector('.ov.open'),b=document.bo
   else if(!any&&b.classList.contains('locked')){b.classList.remove('locked');b.style.top='';window.scrollTo(0,lockY);
     document.removeEventListener('touchstart',guardStart,{passive:true});document.removeEventListener('touchmove',guardMove,{passive:false})}}
 function open(id){$('#'+id).classList.add('open');syncLock()}
-function close(id){$('#'+id).classList.remove('open');syncLock()}
+function close(id){$('#'+id).classList.remove('open');syncLock();if(id==='ovView'||id==='ovAdd')stopStory()}
 // Geen zoom door dubbel tikken of knijpen (iOS negeert dit soms in de viewport-instelling).
 document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 ['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
@@ -321,7 +333,7 @@ function render(){
     $('#firstKids')?.addEventListener('click',openKids);return}
   const groups={};for(const w of list){const d=pd(w.date);const key=d.toLocaleDateString('nl-NL',{month:'long',year:'numeric'});(groups[key]=groups[key]||[]).push(w)}
   const mw=$('#main').clientWidth||window.innerWidth,NC=mw<640?2:Math.max(2,Math.floor((mw-32+26)/(230+26)));lastCols=NC;
-  const card=w=>{const a=arOf(w);const hg=hangOf(w.id);return `<button class="card${hg.cls}" data-w="${esc(w.id)}" style="--r:${rot(w.id)};--hc:${hg.color}"><img loading="lazy" decoding="async" alt="${esc(w.title||kindName(w.kind))}" src="${src(w.thumb||w.img)}" style="${a?`aspect-ratio:1/${a.toFixed(4)};`:''}${deckle(a,w.id)}">${w.fav?'<span class="heart">♥</span>':''}<span class="cap">${dots(kidsOf(w))}<b>${esc(w.title||kindName(w.kind))}</b></span></button>`};
+  const card=w=>{const a=arOf(w);const hg=hangOf(w.id);return `<button class="card${hg.cls}" data-w="${esc(w.id)}" style="--r:${rot(w.id)};--hc:${hg.color}"><img loading="lazy" decoding="async" alt="${esc(w.title||kindName(w.kind))}" src="${src(w.thumb||w.img)}" style="${a?`aspect-ratio:1/${a.toFixed(4)};`:''}${deckle(a,w.id)}">${w.fav?'<span class="heart">♥</span>':''}${w.audio?`<span class="snd" aria-label="Met verhaaltje">${SPK}</span>`:''}<span class="cap">${dots(kidsOf(w))}<b>${esc(w.title||kindName(w.kind))}</b></span></button>`};
   setHTML($('#main'),Object.entries(groups).map(([m,ws])=>{const cols=Array.from({length:NC},()=>({h:0,items:[]}));
     for(const w of ws){const c=cols.reduce((a,b)=>b.h<a.h-.01?b:a);c.items.push(w);c.h+=(arOf(w)||1.25)+.2}
     return `<h2 class="month">${esc(m)}</h2><div class="wall">${cols.map(c=>`<div class="col">${c.items.map(card).join('')}</div>`).join('')}</div>`}).join(''));
@@ -333,7 +345,7 @@ let lastCols=0,relay=null;const arCache={};const arOf=w=>{const a=+w.ar||arCache
 $('#main').addEventListener('load',e=>{const im=e.target;if(im.tagName!=='IMG')return;const id=im.closest('[data-w]')?.dataset.w;if(!id||!im.naturalWidth)return;
   const w=works.find(x=>x.id===id);if(!w||arOf(w))return;arCache[id]=im.naturalHeight/im.naturalWidth;clearTimeout(relay);relay=setTimeout(render,200)},true);
 window.addEventListener('resize',()=>{const mw=$('#main').clientWidth,NC=mw<640?2:Math.max(2,Math.floor((mw-32+26)/(230+26)));if(ready&&NC!==lastCols){clearTimeout(relay);relay=setTimeout(render,150)}});
-$('#main').addEventListener('click',e=>{const c=e.target.closest('[data-w]');if(c)openView(c.dataset.w)});
+$('#main').addEventListener('click',e=>{const c=e.target.closest('[data-w]');if(!c)return;const w=works.find(x=>x.id===c.dataset.w);openView(c.dataset.w);if(w&&w.audio)playStory(w.id,src(w.audio))});
 
 /* ---------- toevoegen (stappen, groot voor kinderen) ---------- */
 let draft=null;
@@ -345,6 +357,33 @@ function openAdd(){
 const cropUI=()=>`<div class="crop${draft.whole?' whole':''}" id="crop"><svg id="cropSvg" preserveAspectRatio="none"><path id="shade" fill="rgba(6,10,40,.55)" fill-rule="evenodd"/><polygon id="edge" fill="none" stroke="#ffc93c" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>${[0,1,2,3].map(i=>`<div class="hd" data-i="${i}" tabindex="0" role="slider" aria-label="Hoek ${i+1}"></div>`).join('')}</div>`;
 const normQ=(q,c)=>q.map(([x,y])=>[+(x/c.width).toFixed(4),+(y/c.height).toFixed(4)]);
 const TWO='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><circle cx="7.5" cy="8" r="3.6"/><path d="M2.6 20.5c0-3.4 2.2-5.6 4.9-5.6s4.9 2.2 4.9 5.6z"/><circle cx="16.8" cy="9.6" r="3"/><path d="M12.8 20.5c0-2.9 1.8-4.7 4-4.7s4 1.8 4 4.7z"/><circle cx="13.4" cy="7.6" r="1.5"/><circle cx="20.2" cy="7.6" r="1.5"/></svg>';
+const MIC='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>';
+const SPK='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z"/></svg>';
+const STOP='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+/* ---------- ingesproken verhaaltjes ---------- */
+const story=new Audio();let storyId=null;
+story.addEventListener('ended',()=>{storyId=null;syncStory()});
+story.addEventListener('pause',()=>{if(story.paused){storyId=null;syncStory()}});
+function playStory(id,url){if(storyId===id&&!story.paused){story.pause();return}storyId=id;story.src=url;story.play().catch(()=>{storyId=null;syncStory()});syncStory()}
+function stopStory(){if(!story.paused)story.pause();storyId=null;syncStory()}
+function syncStory(){for(const b of document.querySelectorAll('[data-story]')){const on=b.dataset.story===storyId;b.classList.toggle('on',on);const l=b.querySelector('.sl');if(l)l.textContent=on?b.dataset.on:b.dataset.off}}
+const canRec=()=>!!(window.MediaRecorder&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
+let recStream=null,recTimer=0;
+const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+async function startRec(){const d=draft;d.recErr='';
+  try{recStream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){d.recErr='De microfoon mag niet gebruikt worden. Zet hem aan bij Instellingen.';drawAdd();return}
+  const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));
+  let r;try{r=new MediaRecorder(recStream,mt?{mimeType:mt,audioBitsPerSecond:64000}:undefined)}catch(e){r=new MediaRecorder(recStream)}
+  const parts=[];r.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
+  r.onstop=()=>{if(recStream)recStream.getTracks().forEach(t=>t.stop());recStream=null;clearInterval(recTimer);d.rec=null;if(d.cancel||draft!==d)return;
+    const bl=new Blob(parts,{type:r.mimeType||mt||'audio/mp4'});if(bl.size>800){d.audio=bl;if(d.audioUrl)URL.revokeObjectURL(d.audioUrl);d.audioUrl=URL.createObjectURL(bl);d.audioDur=Math.max(1,Math.round((Date.now()-d.recT0)/1000))}drawAdd()};
+  d.rec=r;d.recT0=Date.now();r.start(1000);drawAdd();
+  recTimer=setInterval(()=>{const s=Math.floor((Date.now()-d.recT0)/1000);const el=$('#rect');if(el)el.textContent=mmss(s);if(s>=120)stopRec()},250)}
+function stopRec(){const r=draft&&draft.rec;if(r&&r.state!=='inactive')r.stop()}
+function recUI(){const d=draft;if(!canRec())return '';
+  if(d.rec)return `<div class="rec"><button class="recbtn on" id="recstop">${STOP} Stop <span id="rect">${mmss(Math.floor((Date.now()-d.recT0)/1000))}</span></button></div>`;
+  if(d.audio)return `<div class="rec"><button class="sec" data-story="draft" data-on="Stop" data-off="Luister">${SPK}<span class="sl">Luister</span></button><button class="sec" id="recgo">${MIC} Opnieuw</button><button class="sec" id="recdel" aria-label="Verhaal weghalen">✕</button></div>`;
+  return `<div class="rec"><button class="recbtn" id="recgo">${MIC} ${kidMode?'Vertel over je tekening':'Verhaaltje inspreken'}</button></div>${d.recErr?`<p class="meta" style="text-align:center">${esc(d.recErr)}</p>`:''}`}
 const PEN='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/></svg>';
 function drawAdd(){
   const d=draft,k=kidOf(d.kid),dk=d.kids&&d.kids.length?d.kids:[d.kid].filter(Boolean);let h='<button class="x" id="ax" aria-label="Sluiten">✕</button>';
@@ -355,20 +394,26 @@ function drawAdd(){
      <div class="row"><button class="sec" id="solo">Alleen gemaakt</button><span class="grow"></span><button class="big" id="wnext" ${d.kids.length?'':'disabled style="opacity:.5"'}>Verder</button></div>`
    :`<h2>Wie ben jij?</h2><div class="kids">${kids.map(k=>`<button class="kidbtn" data-kid="${esc(k.id)}">${dot(k)}${esc(k.name)}</button>`).join('')}</div>${kids.length>1?`<p style="margin:16px 0 0;text-align:center"><button class="sec samen" id="samen">${TWO} Samen gemaakt</button></p>`:''}`;
   else if(d.step==='recrop')h+=`<h2>Uitsnede aanpassen</h2>`+(d.loading?`<p class="wait">Originele foto laden…</p>`:d.srcC?`<p class="meta" style="margin:0">${d.whole?'De hele foto wordt bewaard.':'Sleep de gele bolletjes naar de hoeken van het werkje.'}</p>${cropUI()}<div class="row"><button class="sec" id="whole">${d.whole?'Uitsnijden':'Hele foto'}</button><button class="sec" id="ax">Annuleren</button><span class="grow"></span><button class="big" id="rsave">${d.busy?'Bezig…':'Opslaan'}</button></div><p class="meta" id="perr"></p>`:`<p>De originele foto kon niet geladen worden.</p>`);
-  else if(d.step==='photo')h+=`${d.srcC&&!d.loading?`<button class="x xpen" id="extra" aria-label="Soort en titel" title="Soort en titel">${PEN}</button>`:''}<h2 style="padding-right:${d.srcC&&!d.loading?110:56}px">${dots(dk)} ${kidMode?`Hoi ${esc(namesOf(dk))}! ${d.srcC?'Klopt de rand?':'Kies een foto'}`:`Werkje van ${esc(namesOf(dk))}`}</h2>`+(d.loading?`<p class="wait">${kidMode?'Even knippen…':'Even kijken waar je tekening is…'}</p>`:d.srcC?`<p class="meta" style="margin:0">${d.whole?'De hele foto wordt bewaard.':'Sleep de gele bolletjes naar de hoeken van je werkje.'}</p>${cropUI()}<div class="row"><button class="sec" id="again">Opnieuw</button><button class="sec" id="whole">${d.whole?'Uitsnijden':'Hele foto'}</button><span class="grow"></span><button class="big" id="next">${d.busy?'Bezig…':'Ophangen!'}</button></div><p class="meta" id="perr"></p>`:`<div class="pick"><button class="cam" data-src="cam">${CAM}Camera</button><button class="cam" data-src="file">${LIB}Uit mijn foto's</button></div><div class="row"><button class="sec" id="back">Terug</button></div>`);
+  else if(d.step==='photo')h+=`${d.srcC&&!d.loading?`${canRec()?`<button class="x xmic" id="tomic" aria-label="Verhaaltje inspreken" title="Verhaaltje inspreken">${MIC}</button>`:''}<button class="x xpen" id="extra" aria-label="Soort en titel" title="Soort en titel">${PEN}</button>`:''}<h2 style="padding-right:${d.srcC&&!d.loading?(canRec()?166:110):56}px">${dots(dk)} ${kidMode?`Hoi ${esc(namesOf(dk))}! ${d.srcC?'Klopt de rand?':'Kies een foto'}`:`Werkje van ${esc(namesOf(dk))}`}</h2>`+(d.loading?`<p class="wait">${kidMode?'Even knippen…':'Even kijken waar je tekening is…'}</p>`:d.srcC?`<p class="meta" style="margin:0">${d.whole?'De hele foto wordt bewaard.':'Sleep de gele bolletjes naar de hoeken van je werkje.'}</p>${cropUI()}<div class="row"><button class="sec" id="again">Opnieuw</button><button class="sec" id="whole">${d.whole?'Uitsnijden':'Hele foto'}</button><span class="grow"></span><button class="big" id="next">${d.busy?'Bezig…':'Ophangen!'}</button></div><p class="meta" id="perr"></p>`:`<div class="pick"><button class="cam" data-src="cam">${CAM}Camera</button><button class="cam" data-src="file">${LIB}Uit mijn foto's</button></div><div class="row"><button class="sec" id="back">Terug</button></div>`);
   else if(d.step==='kind')h+=`${d.extra?'':`<button class="x xpen" id="extra" aria-label="Soort en titel" title="Soort en titel">${PEN}</button>`}<h2 style="padding-right:${d.extra?56:110}px">${kidMode?'Mooi gemaakt!':'Klaar om op te hangen?'}</h2>${d.outUrl?`<div class="ppw"><img class="mini${d.extra?'':' prev'}" src="${d.outUrl}" alt="Jouw werkje" style="${deckle(d.ar,'nieuw')}"></div>`:''}
    ${d.extra?`<label>Wat is het? <span class="meta">(mag je overslaan)</span></label><div class="kinds">${KINDS.map(([v,n])=>`<button data-kind="${v}" class="${d.kind===v?'on':''}">${ICON[v]}${n}</button>`).join('')}</div>
    <label for="tt">Hoe heet het? <span class="meta">(mag je overslaan)</span></label><input class="f" id="tt" maxlength="60" value="${esc(d.title)}" placeholder="Bijvoorbeeld: Mijn draak">
    <div class="parent"><label for="dd">Datum</label>${dateField('dd',d.date)}</div>`
    :''}
-   <div class="row"><button class="big" id="save" style="flex:1">Ophangen!</button></div><p class="meta" id="err"></p>`;
+   ${recUI()}
+   <div class="row"><button class="big" id="save" style="flex:1" ${d.rec?'disabled style="flex:1;opacity:.5"':''}>Ophangen!</button></div><p class="meta" id="err"></p>`;
   else if(d.step==='saving')h+=`<div class="yay"><h2>Even ophangen…</h2><p class="meta" id="prog">Foto wordt bewaard</p></div>`;
   else if(d.step==='done')h+=`<div class="yay">${dots(dk)}${kidMode?`<h2>Wat mooi, ${esc(namesOf(dk))}!</h2><p>${dk.length>1?'Jullie werkje':'Je werkje'} hangt nu in de kast.</p>`:`<h2>Opgehangen!</h2><p>Het werkje van ${esc(namesOf(dk))} hangt nu in de kast.</p>`}<div class="row" style="justify-content:center"><button class="sec" id="more">Nog een werkje</button><button class="big" id="ax2">Bekijk de muur</button></div></div>`;
   $('#add').innerHTML=h;
-  if((d.step==='photo'||d.step==='recrop')&&d.srcC&&!d.loading)setupCrop();
+  if((d.step==='photo'||d.step==='recrop')&&d.srcC&&!d.loading)setupCrop();syncStory();
 }
 $('#add').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=draft;
-  if(b.id==='ax'||b.id==='ax2'){if(d.outUrl)URL.revokeObjectURL(d.outUrl);d.srcC=null;close('ovAdd');return}
+  {const tt=$('#tt');if(tt)d.title=tt.value}
+  if(b.id==='recgo'){stopStory();d.audio=null;startRec();return}
+  if(b.id==='recstop'){stopRec();return}
+  if(b.id==='recdel'){stopStory();d.audio=null;drawAdd();return}
+  if(b.dataset.story){if(d.audioUrl)playStory('draft',d.audioUrl);return}
+  if(b.id==='ax'||b.id==='ax2'){d.cancel=true;stopRec();if(d.outUrl)URL.revokeObjectURL(d.outUrl);d.srcC=null;close('ovAdd');return}
   if(b.id==='goKids'){close('ovAdd');openKids();return}
   if(b.dataset.kid&&d.step==='who'&&d.multi){const id=b.dataset.kid;d.kids=d.kids.includes(id)?d.kids.filter(x=>x!==id):[...d.kids,id];drawAdd();return}
   if(b.dataset.kid){d.kid=b.dataset.kid;d.kids=[d.kid];d.step='photo'}
@@ -376,14 +421,14 @@ $('#add').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   else if(b.id==='solo'){d.multi=false;d.kids=[];drawAdd();return}
   else if(b.id==='wnext'){if(!d.kids.length)return;d.kid=d.kids[0];d.step='photo'}
   else if(b.dataset.src||b.id==='again'){const i=$('#'+(b.dataset.src||d.src||'cam'));d.src=i.id;i.value='';i.click();return}
-  else if(b.id==='next'||(b.id==='extra'&&d.step==='photo')){if(d.busy)return;const go=b.id==='next';if(!go)d.extra=true;d.busy=true;drawAdd();setTimeout(async()=>{try{const c=warp(d.srcC,d.quad);d.usedQ=d.quad.map(p=>[...p]);d.ar=c.height/c.width;d.out=await toJpeg(c,.88);if(d.outUrl)URL.revokeObjectURL(d.outUrl);d.outUrl=URL.createObjectURL(d.out);d.step='kind'}catch(err){d.err='Uitsnijden lukte niet. Probeer “Hele foto”.'}d.busy=false;if(go&&!d.err){saveDraft();return}drawAdd();if(d.err){$('#perr').textContent=d.err;d.err=''}},30);return}
+  else if(b.id==='next'||((b.id==='extra'||b.id==='tomic')&&d.step==='photo')){if(d.busy)return;const go=b.id==='next';if(b.id==='extra')d.extra=true;d.busy=true;drawAdd();setTimeout(async()=>{try{const c=warp(d.srcC,d.quad);d.usedQ=d.quad.map(p=>[...p]);d.ar=c.height/c.width;d.out=await toJpeg(c,.88);if(d.outUrl)URL.revokeObjectURL(d.outUrl);d.outUrl=URL.createObjectURL(d.out);d.step='kind'}catch(err){d.err='Uitsnijden lukte niet. Probeer “Hele foto”.'}d.busy=false;if(go&&!d.err){saveDraft();return}drawAdd();if(d.err){$('#perr').textContent=d.err;d.err=''}},30);return}
   else if(b.id==='rsave'){saveRecrop();return}
   else if(b.id==='whole'){const c=d.srcC;if(!d.whole){d.prevQ=d.quad;d.quad=[[0,0],[c.width,0],[c.width,c.height],[0,c.height]];d.whole=true}else{d.quad=d.prevQ&&!isFull(d.prevQ,c)?d.prevQ:detect(c).q;d.whole=false}drawAdd();updateCrop();return}
   else if(b.id==='back'){if(d.step==='kind'&&kidMode)d.srcC=null;d.step=d.step==='kind'?'photo':'who'}
   else if(b.id==='extra'){d.extra=true}
   else if(b.dataset.kind){d.title=$('#tt').value;d.kind=d.kind===b.dataset.kind?'':b.dataset.kind}
-  else if(b.id==='save'){const tt=$('#tt');if(tt)d.title=tt.value;const dd=$('#dd');if(dd&&dd.value)d.date=dd.value;saveDraft();return}
-  else if(b.id==='more'){if(d.outUrl)URL.revokeObjectURL(d.outUrl);draft={step:'photo',kid:d.kid,kids:d.kids,kind:'',title:'',date:today(),src:d.src}}
+  else if(b.id==='save'){if(d.rec)return;const tt=$('#tt');if(tt)d.title=tt.value;const dd=$('#dd');if(dd&&dd.value)d.date=dd.value;saveDraft();return}
+  else if(b.id==='more'){if(d.outUrl)URL.revokeObjectURL(d.outUrl);if(d.audioUrl)URL.revokeObjectURL(d.audioUrl);draft={step:'photo',kid:d.kid,kids:d.kids,kind:'',title:'',date:today(),src:d.src}}
   drawAdd()});
 for(const i of [$('#file'),$('#cam')])i.addEventListener('change',async()=>{const f=i.files[0];if(!f)return;const d=draft;d.loading=true;d.srcC=null;drawAdd();
   try{await new Promise(r=>setTimeout(r,30));d.srcC=await loadCanvas(f,2400);const res=detect(d.srcC);d.quad=res.q;d.whole=false;d.prevQ=null;
@@ -494,8 +539,9 @@ async function saveDraft(){
   const d=draft;d.step='saving';drawAdd();
   try{const full=d.out;const thumb=await shrink(d.out,640,.8);
     const a=await assets.upload(full);$('#prog')&&($('#prog').textContent='Bijna klaar…');const t=await assets.upload(thumb);
+    let audio=null;if(d.audio){try{$('#prog')&&($('#prog').textContent='Verhaal bewaren…');audio=(await assets.upload(d.audio)).id}catch(e){}}
     let orig=null;if(d.srcC){try{$('#prog')&&($('#prog').textContent='Originele foto bewaren…');orig=(await assets.upload(await toJpeg(d.srcC,.85))).id}catch(e){}}
-    const id=uid();await db.collection('works').doc(id).set({kid:(d.kids&&d.kids[0])||d.kid,kids:d.kids&&d.kids.length?d.kids:[d.kid],kind:d.kind,title:d.title.trim().slice(0,60),date:d.date,img:a.id,thumb:t.id,ar:+(d.ar||0).toFixed(4),...(orig?{orig,qhand:!kidMode,quad:normQ(d.usedQ||[[0,0],[d.srcC.width,0],[d.srcC.width,d.srcC.height],[0,d.srcC.height]],d.srcC)}:{}),fav:false,note:'',created:Date.now()});
+    const id=uid();await db.collection('works').doc(id).set({kid:(d.kids&&d.kids[0])||d.kid,kids:d.kids&&d.kids.length?d.kids:[d.kid],kind:d.kind,title:d.title.trim().slice(0,60),date:d.date,img:a.id,thumb:t.id,ar:+(d.ar||0).toFixed(4),...(orig?{orig,qhand:!kidMode,quad:normQ(d.usedQ||[[0,0],[d.srcC.width,0],[d.srcC.width,d.srcC.height],[0,d.srcC.height]],d.srcC)}:{}),...(audio?{audio,audioDur:d.audioDur||0}:{}),fav:false,note:'',created:Date.now()});
     d.srcC=null;d.step='done'}
   catch(e){d.step='kind';drawAdd();$('#err').textContent='Ophangen lukte niet. Probeer het nog eens.';return}
   drawAdd()}
@@ -526,25 +572,29 @@ function drawView(){
   const w=works.find(x=>x.id===viewing);if(!w){close('ovView');return}const wk=kidsOf(w);
   $('#view').innerHTML=`<button class="x" id="vx" aria-label="Sluiten">✕</button><h2>${esc(w.title||kindName(w.kind))}</h2>
   <div class="ppw"><img src="${src(w.img)}" alt="${esc(w.title||kindName(w.kind))}" style="${arOf(w)?`aspect-ratio:1/${arOf(w).toFixed(4)};`:''}${deckle(arOf(w),w.id)}"></div>
+  ${w.audio?`<button class="big story" data-story="${esc(w.id)}" data-on="Stop" data-off="Luister naar het verhaal">${SPK}<span class="sl">Luister naar het verhaal</span></button>`:''}
   <p class="meta" style="display:flex;align-items:center; gap:8px;margin-top:12px">${dots(wk)}${esc(namesOf(wk))} · ${esc(kindName(w.kind))} · ${esc(fmt(w.date))}</p>
   ${w.note?`<p>${esc(w.note)}</p>`:''}
   ${kids.length>1?`<div class="parent"><p class="meta" style="margin:10px 0 6px">Van wie is dit werkje?</p><div class="who">${kids.map(x=>`<button class="${wk.includes(x.id)?'on':''}" data-kid="${esc(x.id)}" aria-pressed="${wk.includes(x.id)}">${dot(x)}${esc(x.name)}</button>`).join('')}</div></div>`:''}
   <div class="row"><button class="${w.fav?'big':'sec'}" id="vfav">${w.fav?'♥ Favoriet':'♡ Favoriet maken'}</button><span class="grow"></span><a class="sec" href="${src(w.img)}" target="_blank" rel="noopener">Volledige foto</a></div>
-  <div class="parent">${w.orig?'<div class="row" style="margin-top:10px"><button class="sec" id="vcrop">Uitsnede aanpassen</button></div>':''}<label for="et">Titel</label><input class="f" id="et" maxlength="60" value="${esc(w.title)}">
+  <div class="parent">${w.orig?'<div class="row" style="margin-top:10px"><button class="sec" id="vcrop">Uitsnede aanpassen</button></div>':''}${w.audio?'<div class="row" style="margin-top:10px"><button class="sec" id="vaudel">Verhaaltje weghalen</button></div>':''}<label for="et">Titel</label><input class="f" id="et" maxlength="60" value="${esc(w.title)}">
   <label for="ed">Datum</label>${dateField('ed',w.date)}
   <label for="es">Soort</label><select class="f" id="es"><option value="" ${w.kind?'':'selected'}>Geen soort</option>${KINDS.map(([v,n])=>`<option value="${v}" ${w.kind===v?'selected':''}>${n}</option>`).join('')}</select>
   <label for="en">Notitie <span class="meta">(bv. wat je kind erover vertelde)</span></label><textarea class="f" id="en" rows="2" maxlength="400">${esc(w.note)}</textarea>
   ${confirmDel?'<p class="ask">Wil je dit werkje echt weggooien?</p><div class="row"><button class="sec" id="vno">Nee, bewaren</button><button class="danger" id="vdel">Ja, weggooien</button></div>':'<div class="row"><button class="sec" id="vdel">Verwijderen</button><span class="grow"></span><button class="big" id="vsave">Opslaan</button></div>'}<p class="meta" id="verr"></p></div>`;
+  syncStory()
 }
 $('#view').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const w=works.find(x=>x.id===viewing);if(!w)return;const ref=db.collection('works').doc(w.id);
   try{
+  if(b.dataset.story){playStory(w.id,src(w.audio));return}
   if(b.id==='vx')close('ovView');
+  else if(b.id==='vaudel'){stopStory();const old=w.audio;await ref.update({audio:'',audioDur:0});if(old)assets.delete(old).catch(()=>{});drawView()}
   else if(b.dataset.kid){const id=b.dataset.kid,cur=kidsOf(w);const nk=cur.includes(id)?cur.filter(x=>x!==id):[...cur,id];if(!nk.length)return;await ref.update({kid:nk[0],kids:nk});drawView()}
   else if(b.id==='vfav'){await ref.update({fav:!w.fav})}
   else if(b.id==='vno'){confirmDel=false;drawView()}
   else if(b.id==='vcrop'){openRecrop(w.id)}
   else if(b.id==='vdel'){if(!confirmDel){confirmDel=true;drawView();return}
-    await ref.delete();for(const a of [w.img,w.thumb,w.orig])if(a)assets.delete(a).catch(()=>{});close('ovView')}
+    await ref.delete();for(const a of [w.img,w.thumb,w.orig,w.audio])if(a)assets.delete(a).catch(()=>{});close('ovView')}
   else if(b.id==='vsave'){await ref.update({title:$('#et').value.trim().slice(0,60),date:$('#ed').value||w.date,kind:$('#es').value,note:$('#en').value.trim().slice(0,400)});close('ovView')}
   }catch(err){const p=$('#verr');if(p)p.textContent='Dat lukte niet. Probeer het nog eens.'}});
 

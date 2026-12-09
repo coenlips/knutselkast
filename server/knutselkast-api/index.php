@@ -245,6 +245,17 @@ function valid_id($id): bool
 {
     return is_string($id) && preg_match('/^[A-Za-z0-9_-]{1,64}$/', $id) === 1;
 }
+const MIMES = ['jpg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp', 'm4a' => 'audio/mp4', 'webm' => 'audio/webm', 'ogg' => 'audio/ogg'];
+/* ingesproken verhaaltjes: herken het geluidsformaat aan de eerste bytes */
+function audio_ext(string $path): string
+{
+    $h = (string) @file_get_contents($path, false, null, 0, 12);
+    if (strlen($h) < 12) return '';
+    if (substr($h, 4, 4) === 'ftyp') return 'm4a';
+    if (substr($h, 0, 4) === "\x1A\x45\xDF\xA3") return 'webm';
+    if (substr($h, 0, 4) === 'OggS') return 'ogg';
+    return '';
+}
 function delete_family_files(PDO $pdo, string $fam, string $dir): void
 {
     $st = $pdo->prepare('SELECT id, ext FROM kk_files WHERE family = ?');
@@ -369,10 +380,10 @@ switch ($action) {
         if ($f['size'] > 15 * 1024 * 1024) fail('foto te groot', 413);
         $info = @getimagesize($f['tmp_name']);
         $types = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'];
-        if (!$info || !isset($types[$info[2]])) fail('dit is geen foto');
+        $ext = ($info && isset($types[$info[2]])) ? $types[$info[2]] : audio_ext($f['tmp_name']);
+        if (!$ext) fail('dit is geen foto of geluid');
         if (!is_dir($UPLOADS) && !mkdir($UPLOADS, 0750, true)) fail('uploads-map niet schrijfbaar', 500);
         $id = bin2hex(random_bytes(16));
-        $ext = $types[$info[2]];
         if (!move_uploaded_file($f['tmp_name'], "$UPLOADS/$id.$ext")) fail('opslaan mislukt', 500);
         $pdo->prepare('INSERT INTO kk_files (id, family, ext, bytes, created) VALUES (?, ?, ?, ?, ?)')->execute([$id, $FAM, $ext, (int) $f['size'], now()]);
         out(['id' => $id]);
@@ -386,10 +397,27 @@ switch ($action) {
         $ext = $st->fetchColumn();
         $path = "$UPLOADS/$id.$ext";
         if (!$ext || !is_file($path)) fail('onbekend', 404);
-        $mime = ['jpg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp'][$ext];
+        $mime = MIMES[$ext] ?? 'application/octet-stream';
+        $size = filesize($path);
         header('Content-Type: ' . $mime);
-        header('Content-Length: ' . filesize($path));
         header('Cache-Control: private, max-age=31536000, immutable');
+        header('Accept-Ranges: bytes');
+        // iPhone-Safari speelt geluid alleen af als het in stukjes (Range) opgehaald kan worden
+        if (preg_match('/^bytes=(\d*)-(\d*)$/', (string) ($_SERVER['HTTP_RANGE'] ?? ''), $m) && ($m[1] !== '' || $m[2] !== '')) {
+            if ($m[1] === '') { $start = max(0, $size - (int) $m[2]); $end = $size - 1; }
+            else { $start = (int) $m[1]; $end = $m[2] === '' ? $size - 1 : min((int) $m[2], $size - 1); }
+            if ($start > $end || $start >= $size) { http_response_code(416); header("Content-Range: bytes */$size"); exit; }
+            http_response_code(206);
+            header("Content-Range: bytes $start-$end/$size");
+            header('Content-Length: ' . ($end - $start + 1));
+            $fh = fopen($path, 'rb');
+            fseek($fh, $start);
+            $left = $end - $start + 1;
+            while ($left > 0 && !feof($fh)) { $chunk = fread($fh, min(65536, $left)); echo $chunk; $left -= strlen($chunk); }
+            fclose($fh);
+            exit;
+        }
+        header('Content-Length: ' . $size);
         readfile($path);
         exit;
     }
