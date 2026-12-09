@@ -30,7 +30,7 @@ body.locked .sbar{background:color-mix(in srgb,var(--bg) 40%,rgb(6,10,40))}
 *{box-sizing:border-box;min-width:0}
 html{touch-action:manipulation;-webkit-text-size-adjust:100%;overflow-x:clip}
 body.locked{position:fixed;left:0;right:0;overflow:hidden}
-html{background:var(--bg)}html:has(body.locked){background:color-mix(in srgb,var(--bg) 40%,rgb(6,10,40))}
+html{background:var(--bg)}html.ovopen{background:color-mix(in srgb,var(--bg) 40%,rgb(6,10,40))}
 .ov{overscroll-behavior:contain}.sheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;overflow-x:hidden;touch-action:pan-y}
 /* iPhone Safari maakt datum- en keuzevelden anders breder dan het scherm */
 .datef{position:relative;display:flex;align-items:center;overflow:hidden;max-width:100%;background:transparent}
@@ -159,7 +159,7 @@ label{display:block;font-weight:800;margin:14px 0 6px}
 .vfav{position:absolute;top:10px;right:10px;width:54px;height:54px;min-height:0;padding:0;border-radius:50%;background:rgba(255,255,255,.93);color:#e5385a;font-size:32px;line-height:1;display:grid;place-items:center;box-shadow:0 3px 10px rgba(0,0,0,.3)}
 .vfav svg{width:30px;height:30px;display:block}
 .vfav.on{background:#e5385a;color:#fff}
-.view .ppw img{display:block;max-width:100%;max-height:max(180px,min(70vh,calc(100vh - 360px)));max-height:max(180px,min(70vh,calc(100dvh - 360px)));width:auto;height:auto;background:var(--paper)}
+.view .ppw img{display:block;max-width:100%;max-height:max(180px,min(70vh,calc(100vh - 300px)));max-height:max(180px,min(70vh,calc(100dvh - 300px)));width:auto;height:auto;background:var(--paper)}
 .meta{color:#7a809c;font-size:15px}
 .kl{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .kl b{flex:1}
@@ -206,7 +206,7 @@ body.kid .parent{display:none!important}
  .cam{min-height:160px;font-size:19px}.cam svg{width:52px;height:52px}
  .kinds button{min-height:96px;font-size:15px}.kinds svg{width:36px;height:36px}
  .row .big,.row .sec,.row .danger{flex:1}.row .grow{display:none}
- .view .ppw img{max-height:max(180px,min(62vh,calc(100vh - 330px)));max-height:max(180px,min(62vh,calc(100dvh - 330px)))}
+ .view .ppw img{max-height:max(180px,min(62vh,calc(100vh - 290px)));max-height:max(180px,min(62vh,calc(100dvh - 290px)))}
 }
 body.kid .acts .big{display:none}
 body.kid .fab{display:flex;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom));z-index:5;width:112px;height:112px;min-height:0;padding:0;border-radius:50%;align-items:center;justify-content:center;font-size:64px;box-shadow:0 6px 0 #c99412,0 14px 30px rgba(5,10,50,.5)}
@@ -353,7 +353,13 @@ const src=id=>API?API+'?a=img&id='+encodeURIComponent(id)+'&t='+encodeURICompone
 
 // Pagina op slot zolang er een venster open is (anders schuift de pagina eronder mee op iPhone/iPad).
 let lockY=0;
-function syncLock(){const any=!!document.querySelector('.ov.open'),b=document.body;
+// De iPad kleurt de rand onderaan (buiten de pagina) met de themakleur: die meekleuren met de verduistering.
+const themeMeta=document.querySelector('meta[name="theme-color"]');
+function syncTheme(dim){const cs=getComputedStyle(document.documentElement);const c=document.createElement('i');c.style.color=dim?'color-mix(in srgb,var(--bg) 40%,rgb(6,10,40))':'var(--bg)';document.body.appendChild(c);const v=getComputedStyle(c).color;c.remove();
+  let hex='';const m=v.match(/color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)/),n=v.match(/rgba?\((\d+), (\d+), (\d+)/);
+  const ch=m?m.slice(1,4).map(x=>Math.round(+x*255)):n?n.slice(1,4).map(Number):null;if(ch)hex='#'+ch.map(x=>x.toString(16).padStart(2,'0')).join('');
+  if(themeMeta&&hex)themeMeta.setAttribute('content',hex);document.documentElement.classList.toggle('ovopen',dim)}
+function syncLock(){const any=!!document.querySelector('.ov.open'),b=document.body;syncTheme(any);
   if(any&&!b.classList.contains('locked')){lockY=window.scrollY;b.style.top=-lockY+'px';b.classList.add('locked');
     document.addEventListener('touchstart',guardStart,{passive:true});document.addEventListener('touchmove',guardMove,{passive:false})}
   else if(!any&&b.classList.contains('locked')){b.classList.remove('locked');b.style.top='';window.scrollTo(0,lockY);
