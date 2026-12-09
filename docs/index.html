@@ -291,7 +291,7 @@ function render(){
   $('#sub').textContent=(familyName&&ready?familyName+' · ':'')+(failed?'Opslaan werkt hier niet':!ready?'Even laden…':n?`${n} ${n===1?'werkje':'werkjes'} van ${kids.length} ${kids.length===1?'kind':'kinderen'}`:'Nog leeg – hang het eerste werkje op!');
   setHTML($('#bar'),(kids.length?`<button class="chip t ${st.kid?'':'on'}" data-k="">Iedereen</button>`+kids.map(k=>`<button class="chip ${st.kid===k.id?'on':''}" data-k="${esc(k.id)}">${dot(k)}${esc(k.name)}</button>`).join(''):'')+
    `<span class="sep"></span>`+KINDS.map(([v,,p])=>`<button class="chip t ${st.kind===v?'on':''}" data-t="${v}">${p}</button>`).join('')+
-   `<button class="chip t ${st.fav?'on':''}" data-f>♥ Favorieten</button><input id="q" type="search" placeholder="Zoeken op titel" value="${esc(st.q)}" class="parent">`);
+   `<button class="chip t ${st.fav?'on':''}" data-f>♥ Favorieten</button>`);
   document.body.classList.toggle('needlogin',needLogin);
   if(needLogin){$('#sub').textContent='Even inloggen';$('#bar').innerHTML='';$('#main').innerHTML=`<form class="empty login" id="login"><h2>Welkom in de knutselkast</h2><p>Log in met jullie familiesleutel. Dit hoeft maar één keer per toestel.</p><input class="f" type="text" id="pw" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Familiesleutel" placeholder="XXXX-XXXX-XXXX-XXXX"><button class="big" type="submit">Inloggen</button><p id="lerr2"></p></form>`;return}
   if(failed){$('#main').innerHTML=`<div class="empty"><h2>De kast zit op slot</h2><p>${API?'Er is nu geen verbinding met de opslag. Controleer je internet en probeer het straks opnieuw.':'Opslaan en foto\'s bewaren werkt alleen als je deze pagina op claude.ai opent terwijl je bent ingelogd.'}</p>${API?'<button class="big" id="retry">Opnieuw proberen</button>':''}</div>`;$('#retry')?.addEventListener('click',()=>location.reload());return}
@@ -313,7 +313,6 @@ function render(){
 
 $('#bar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if('k' in b.dataset)st.kid=b.dataset.k;else if('t' in b.dataset)st.kind=st.kind===b.dataset.t?'':b.dataset.t;else if('f' in b.dataset)st.fav=!st.fav;render()});
-$('#bar').addEventListener('input',e=>{if(e.target.id==='q'){st.q=e.target.value;const p=e.target.selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(p,p)}});
 let lastCols=0,relay=null;const arCache={};const arOf=w=>{const a=+w.ar||arCache[w.id];return a>0.05&&a<20?a:0};
 $('#main').addEventListener('load',e=>{const im=e.target;if(im.tagName!=='IMG')return;const id=im.closest('[data-w]')?.dataset.w;if(!id||!im.naturalWidth)return;
   const w=works.find(x=>x.id===id);if(!w||arOf(w))return;arCache[id]=im.naturalHeight/im.naturalWidth;clearTimeout(relay);relay=setTimeout(render,200)},true);
