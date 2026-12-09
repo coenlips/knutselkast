@@ -73,6 +73,14 @@ main{max-width:1240px;margin:auto;padding:8px max(5vw,16px) 80px}
 .card{background:none;color:#fff;padding:0;border-radius:0;box-shadow:none;filter:drop-shadow(0 8px 9px rgba(5,10,50,.38)) drop-shadow(0 1px 1px rgba(5,10,50,.3));position:relative;transform:rotate(var(--r));transition:transform .25s;text-align:start;font-weight:600;display:block;width:100%;min-height:0}
 @media(hover:hover){.card:hover{transform:rotate(0) scale(1.03)}}.card:focus-visible{transform:rotate(0) scale(1.03)}
 .card::before{content:"";position:absolute;z-index:2;top:-12px;left:50%;width:86px;height:24px;margin-left:-43px;background:rgba(255,236,170,.75);transform:rotate(calc(var(--r)*-2));box-shadow:0 1px 2px rgba(0,0,0,.15)}
+/* punaise: rond kopje met glans en een schaduwtje van de pin */
+.card.pin::before{width:18px;height:18px;margin-left:-9px;top:-6px;border-radius:50%;transform:none;
+  background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.85) 0 18%,transparent 30%),radial-gradient(circle at 50% 50%,var(--hc) 0 62%,color-mix(in srgb,var(--hc) 70%,#000) 100%);
+  box-shadow:2px 4px 3px rgba(0,0,0,.35),inset -1px -2px 2px rgba(0,0,0,.25)}
+/* magneetje: dikker rond knopje met zachte glans */
+.card.mag::before{width:28px;height:28px;margin-left:-14px;top:-10px;border-radius:50%;transform:none;
+  background:radial-gradient(circle at 38% 32%,rgba(255,255,255,.55) 0 22%,transparent 40%),var(--hc);
+  box-shadow:0 3px 0 color-mix(in srgb,var(--hc) 65%,#000),0 6px 8px rgba(0,0,0,.35)}
 .card img{width:100%;height:auto;display:block;background:var(--paper)}
 .card .cap{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:15px}
 .card .cap .dot{width:26px;height:26px;font-size:13px}
@@ -156,6 +164,8 @@ body.kid .parent{display:none!important}
  .wall{gap:14px}.col{gap:26px}
  .card{padding:0}
  .card::before{width:60px;margin-left:-30px;height:20px;top:-10px}
+ .card.pin::before{width:15px;height:15px;margin-left:-7.5px;top:-5px}
+ .card.mag::before{width:24px;height:24px;margin-left:-12px;top:-9px}
  .card .cap{font-size:13px;gap:6px;margin-top:7px}.card .cap .dot{width:22px;height:22px;font-size:11px}
  .heart{top:10px;right:10px;width:28px;height:28px;font-size:15px}
  .ov{padding:0;align-items:flex-end}
@@ -247,6 +257,9 @@ function deckle(ar,seedKey){let h=0;for(const c of String(seedKey||''))h=(h*31+c
   for(let i=0;i<N;i++){const t=i/N;P.push(`${(100-t*100).toFixed(2)}% calc(100% - ${B(t)}px)`)}
   for(let i=0;i<N;i++){const t=i/N;P.push(`${L(t)}px ${(100-t*100).toFixed(2)}%`)}
   return deckleCache[key]=`clip-path:polygon(${P.join(',')})`}
+// Ophangen met plakband (meestal), punaise of magneetje – vast per werkje
+const HANG_COLORS=['#e63946','#2a9d8f','#f4a261','#4361ee','#9b5de5','#ffbe0b'];
+const hangOf=id=>{let h=7;for(const c of String(id))h=(h*131+c.charCodeAt(0))|0;h=Math.abs(h);const t=h%10;return {cls:t<6?'':t<8?' pin':' mag',color:HANG_COLORS[(h>>4)%HANG_COLORS.length]}};
 const rot=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))|0;return ((Math.abs(h)%7)-3)*0.7+'deg'};
 // Versie: wordt bij het online zetten ingevuld. De app kijkt zelf of er een nieuwere versie is.
 const BUILD='dev';
@@ -305,7 +318,7 @@ function render(){
     $('#firstKids')?.addEventListener('click',openKids);return}
   const groups={};for(const w of list){const d=pd(w.date);const key=d.toLocaleDateString('nl-NL',{month:'long',year:'numeric'});(groups[key]=groups[key]||[]).push(w)}
   const mw=$('#main').clientWidth||window.innerWidth,NC=mw<640?2:Math.max(2,Math.floor((mw-32+26)/(230+26)));lastCols=NC;
-  const card=w=>{const a=arOf(w);return `<button class="card" data-w="${esc(w.id)}" style="--r:${rot(w.id)}"><img loading="lazy" decoding="async" alt="${esc(w.title||kindName(w.kind))}" src="${src(w.thumb||w.img)}" style="${a?`aspect-ratio:1/${a.toFixed(4)};`:''}${deckle(a,w.id)}">${w.fav?'<span class="heart">♥</span>':''}<span class="cap">${dots(kidsOf(w))}<b>${esc(w.title||kindName(w.kind))}</b></span></button>`};
+  const card=w=>{const a=arOf(w);const hg=hangOf(w.id);return `<button class="card${hg.cls}" data-w="${esc(w.id)}" style="--r:${rot(w.id)};--hc:${hg.color}"><img loading="lazy" decoding="async" alt="${esc(w.title||kindName(w.kind))}" src="${src(w.thumb||w.img)}" style="${a?`aspect-ratio:1/${a.toFixed(4)};`:''}${deckle(a,w.id)}">${w.fav?'<span class="heart">♥</span>':''}<span class="cap">${dots(kidsOf(w))}<b>${esc(w.title||kindName(w.kind))}</b></span></button>`};
   setHTML($('#main'),Object.entries(groups).map(([m,ws])=>{const cols=Array.from({length:NC},()=>({h:0,items:[]}));
     for(const w of ws){const c=cols.reduce((a,b)=>b.h<a.h-.01?b:a);c.items.push(w);c.h+=(arOf(w)||1.25)+.2}
     return `<h2 class="month">${esc(m)}</h2><div class="wall">${cols.map(c=>`<div class="col">${c.items.map(card).join('')}</div>`).join('')}</div>`}).join(''));
