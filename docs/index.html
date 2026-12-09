@@ -206,15 +206,13 @@ body.kid .parent{display:none!important}
  .row .big,.row .sec,.row .danger{flex:1}.row .grow{display:none}
  .view .ppw img{max-height:max(180px,min(62vh,calc(100vh - 290px)));max-height:max(180px,min(62vh,calc(100dvh - 290px)))}
 }
-body.kid .acts .big{display:none}
-body.kid .fab{display:flex;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom));z-index:5;width:112px;height:112px;min-height:0;padding:0;border-radius:50%;align-items:center;justify-content:center;font-size:64px;box-shadow:0 6px 0 #c99412,0 14px 30px rgba(5,10,50,.5)}
-body.kid .fab:active{transform:translateX(-50%) translateY(4px);box-shadow:0 2px 0 #c99412,0 8px 20px rgba(5,10,50,.5)}
-body.kid .fab .lbl{display:none}
-/* iPadOS maakt een beginscherm-app soms even veel te kort als de statusbalk hoog is; die strook onderaan kan de pagina niet kleuren.
-   Daarom loopt de verduistering onderaan geleidelijk weg, zodat er geen harde rand te zien is. */
-@media(min-width:601px){body.kid .fab{left:auto;right:calc(32px + env(safe-area-inset-right));bottom:calc(32px + env(safe-area-inset-bottom));transform:none}body.kid .fab:active{transform:translateY(4px)}}
-body.kid main{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
-@media(prefers-reduced-motion:no-preference){body.kid .fab .plus{animation:pulse 2.4s ease-in-out infinite}}
+header.top{display:none}
+body .fab{display:flex;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom));z-index:5;width:112px;height:112px;min-height:0;padding:0;border-radius:50%;align-items:center;justify-content:center;font-size:64px;box-shadow:0 6px 0 #c99412,0 14px 30px rgba(5,10,50,.5)}
+body .fab:active{transform:translateX(-50%) translateY(4px);box-shadow:0 2px 0 #c99412,0 8px 20px rgba(5,10,50,.5)}
+body .fab .lbl{display:none}
+@media(min-width:601px){body .fab{left:auto;right:calc(32px + env(safe-area-inset-right));bottom:calc(32px + env(safe-area-inset-bottom));transform:none}body .fab:active{transform:translateY(4px)}}
+main{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
+@media(prefers-reduced-motion:no-preference){body .fab .plus{animation:pulse 2.4s ease-in-out infinite}}
 @keyframes pulse{0%,100%{transform:none}50%{transform:scale(1.12)}}
 .dots{display:flex;gap:18px;justify-content:center;margin:6px 0 22px}
 .dots i{width:18px;height:18px;border-radius:50%;border:3px solid var(--sink)}.dots i.on{background:var(--sink)}
@@ -404,7 +402,7 @@ function render(){
     .sort((a,b)=>String(b.date).localeCompare(String(a.date))||(b.created||0)-(a.created||0));
   if(!list.length){
     $('#main').innerHTML=n?`<div class="empty"><h2>Niets gevonden</h2><p>Probeer een ander filter.</p></div>`:
-     `<div class="empty"><h2>${kids.length?'De muur is nog leeg':'Welkom!'}</h2><p>${kids.length?'Tik op “Werkje toevoegen” en maak een foto van een kleurplaat of knutsel.':'Voeg eerst de namen van je kinderen toe. Daarna kunnen ze zelf hun werkjes ophangen.'}</p>${kids.length?'':'<button class="big parent" id="firstKids">Kinderen toevoegen</button>'}</div>`;
+     `<div class="empty"><h2>${kids.length?'De muur is nog leeg':'Welkom!'}</h2><p>${kids.length?'Tik op de gele plus en maak een foto van een kleurplaat of knutsel.':'Voeg eerst de namen van je kinderen toe. Daarna kunnen ze zelf hun werkjes ophangen.'}</p>${kids.length?'':'<button class="big parent" id="firstKids">Kinderen toevoegen</button>'}</div>`;
     $('#firstKids')?.addEventListener('click',openKids);return}
   const groups={};for(const w of list){const d=pd(w.date);const key=d.toLocaleDateString('nl-NL',{month:'long',year:'numeric'});(groups[key]=groups[key]||[]).push(w)}
   const mw=$('#main').clientWidth||window.innerWidth,NC=mw<640?2:Math.max(2,Math.floor((mw-32+26)/(230+26)));lastCols=NC;
