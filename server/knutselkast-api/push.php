@@ -1,0 +1,129 @@
+<?php
+/**
+ * Pushmeldingen (Web Push met VAPID) zonder extra pakketten: alleen openssl en curl.
+ * Wordt gebruikt door index.php (aanmelden van toestellen) en cron.php (versturen).
+ */
+declare(strict_types=1);
+
+if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) { http_response_code(404); exit; }
+
+function b64u(string $s): string
+{
+    return rtrim(strtr(base64_encode($s), '+/', '-_'), '=');
+}
+function b64u_dec(string $s): string
+{
+    return (string) base64_decode(strtr($s, '-_', '+/') . str_repeat('=', (4 - strlen($s) % 4) % 4));
+}
+
+/* Tabellen voor meldingen (gaat vanzelf). */
+function push_tables(PDO $pdo): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS kk_push_subs (
+        hash CHAR(64) NOT NULL PRIMARY KEY, family VARCHAR(32) NOT NULL, endpoint TEXT NOT NULL,
+        p256dh VARCHAR(128) NOT NULL, auth VARCHAR(64) NOT NULL, device VARCHAR(40) NOT NULL DEFAULT '',
+        created BIGINT NOT NULL, INDEX (family)) DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS kk_push_queue (
+        n INT NOT NULL AUTO_INCREMENT PRIMARY KEY, family VARCHAR(32) NOT NULL, work VARCHAR(64) NOT NULL,
+        device VARCHAR(40) NOT NULL DEFAULT '', created BIGINT NOT NULL) DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS kk_push_meta (k VARCHAR(32) NOT NULL PRIMARY KEY, v TEXT NOT NULL) DEFAULT CHARSET=utf8mb4");
+}
+
+/* De VAPID-sleutels van deze server: worden de eerste keer gemaakt en daarna bewaard. */
+function vapid_keys(PDO $pdo): array
+{
+    $pem = (string) ($pdo->query("SELECT v FROM kk_push_meta WHERE k = 'vapid'")->fetchColumn() ?: '');
+    if ($pem === '') {
+        $k = openssl_pkey_new(['curve_name' => 'prime256v1', 'private_key_type' => OPENSSL_KEYTYPE_EC]);
+        if (!$k || !openssl_pkey_export($k, $pem)) throw new RuntimeException('kon geen sleutel voor meldingen maken (openssl)');
+        $pdo->prepare("INSERT IGNORE INTO kk_push_meta (k, v) VALUES ('vapid', ?)")->execute([$pem]);
+        $pem = (string) $pdo->query("SELECT v FROM kk_push_meta WHERE k = 'vapid'")->fetchColumn();
+    }
+    $priv = openssl_pkey_get_private($pem);
+    if (!$priv) throw new RuntimeException('sleutel voor meldingen is beschadigd');
+    return ['priv' => $priv, 'pub' => ec_pub_raw($priv)];
+}
+function ec_pub_raw($key): string
+{
+    $d = openssl_pkey_get_details($key);
+    return "\x04" . str_pad($d['ec']['x'], 32, "\0", STR_PAD_LEFT) . str_pad($d['ec']['y'], 32, "\0", STR_PAD_LEFT);
+}
+function ec_pub_from_raw(string $raw)
+{
+    $der = hex2bin('3059301306072a8648ce3d020106082a8648ce3d030107034200') . $raw;
+    return openssl_pkey_get_public("-----BEGIN PUBLIC KEY-----\n" . chunk_split(base64_encode($der), 64, "\n") . "-----END PUBLIC KEY-----\n");
+}
+
+/* ES256-handtekening: openssl geeft DER, JWT wil r||s van elk 32 bytes. */
+function der_to_raw(string $der): string
+{
+    $p = 2;
+    if (ord($der[1]) & 0x80) $p += ord($der[1]) & 0x7f;
+    $out = '';
+    for ($i = 0; $i < 2; $i++) {
+        $len = ord($der[$p + 1]);
+        $v = ltrim(substr($der, $p + 2, $len), "\0");
+        $out .= str_pad($v, 32, "\0", STR_PAD_LEFT);
+        $p += 2 + $len;
+    }
+    return $out;
+}
+function vapid_header(array $vapid, string $endpoint, string $subject): string
+{
+    $u = parse_url($endpoint);
+    $aud = $u['scheme'] . '://' . $u['host'] . (isset($u['port']) ? ':' . $u['port'] : '');
+    $h = b64u(json_encode(['typ' => 'JWT', 'alg' => 'ES256']));
+    $c = b64u(json_encode(['aud' => $aud, 'exp' => time() + 12 * 3600, 'sub' => $subject], JSON_UNESCAPED_SLASHES));
+    openssl_sign("$h.$c", $sig, $vapid['priv'], OPENSSL_ALGO_SHA256);
+    return 'vapid t=' . "$h.$c." . b64u(der_to_raw($sig)) . ', k=' . b64u($vapid['pub']);
+}
+
+/* Versleutelen volgens RFC 8291 (aes128gcm). */
+function push_encrypt(string $payload, string $uaPub, string $authSecret): string
+{
+    $local = openssl_pkey_new(['curve_name' => 'prime256v1', 'private_key_type' => OPENSSL_KEYTYPE_EC]);
+    $asPub = ec_pub_raw($local);
+    $peer = ec_pub_from_raw($uaPub);
+    if (!$peer) throw new RuntimeException('ongeldige sleutel van toestel');
+    $ecdh = openssl_pkey_derive($peer, $local, 32);
+    if ($ecdh === false) throw new RuntimeException('sleuteluitwisseling mislukt');
+    $ikm = hash_hkdf('sha256', $ecdh, 32, "WebPush: info\0" . $uaPub . $asPub, $authSecret);
+    $salt = random_bytes(16);
+    $cek = hash_hkdf('sha256', $ikm, 16, "Content-Encoding: aes128gcm\0", $salt);
+    $nonce = hash_hkdf('sha256', $ikm, 12, "Content-Encoding: nonce\0", $salt);
+    $ct = openssl_encrypt($payload . "\x02", 'aes-128-gcm', $cek, OPENSSL_RAW_DATA, $nonce, $tag);
+    return $salt . pack('N', 4096) . chr(65) . $asPub . $ct . $tag;
+}
+
+/* Eén melding versturen. Geeft de HTTP-status terug (201 = gelukt, 404/410 = toestel bestaat niet meer). */
+function push_send(array $vapid, array $sub, array $msg, string $subject): int
+{
+    $body = push_encrypt(json_encode($msg, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), b64u_dec($sub['p256dh']), b64u_dec($sub['auth']));
+    $ch = curl_init($sub['endpoint']);
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => $body,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 15,
+        CURLOPT_HTTPHEADER => [
+            'Content-Type: application/octet-stream',
+            'Content-Encoding: aes128gcm',
+            'TTL: 86400',
+            'Urgency: normal',
+            'Authorization: ' . vapid_header($vapid, $sub['endpoint'], $subject),
+        ],
+    ]);
+    curl_exec($ch);
+    $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    return $code;
+}
+
+/* Wat er in de melding staat. */
+function push_names(array $names): string
+{
+    $names = array_values(array_unique(array_filter($names)));
+    if (!$names) return '';
+    if (count($names) === 1) return $names[0];
+    return implode(', ', array_slice($names, 0, -1)) . ' en ' . end($names);
+}

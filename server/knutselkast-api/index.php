@@ -50,6 +50,7 @@ if (strlen($ADMIN_PW) < 12 || $ADMIN_PW === 'kies-hier-een-lang-beheerwachtwoord
     early_fail('vul config.php in: een beheerwachtwoord (admin_password) van minstens 12 tekens');
 }
 
+require __DIR__ . '/push.php';
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
 
@@ -165,6 +166,10 @@ if ($ver < 2) {
         }
     }
     $pdo->exec("REPLACE INTO kk_meta (k, v) VALUES ('schema', '2')");
+}
+if ($ver < 3) { // pushmeldingen
+    push_tables($pdo);
+    $pdo->exec("REPLACE INTO kk_meta (k, v) VALUES ('schema', '3')");
 }
 
 const COLS = ['kids', 'works', 'settings'];
@@ -316,7 +321,7 @@ if (strpos($action, 'admin_') === 0) {
     if ($action === 'admin_delete') {
         if (trim((string) ($b['confirm'] ?? '')) !== $fam['name']) fail('typ de naam van de familie ter bevestiging');
         delete_family_files($pdo, $id, $UPLOADS);
-        foreach (['kk_docs', 'kk_tokens'] as $t) $pdo->prepare("DELETE FROM `$t` WHERE family = ?")->execute([$id]);
+        foreach (['kk_docs', 'kk_tokens', 'kk_push_subs', 'kk_push_queue'] as $t) $pdo->prepare("DELETE FROM `$t` WHERE family = ?")->execute([$id]);
         $pdo->prepare('DELETE FROM kk_families WHERE id = ?')->execute([$id]);
         out(['ok' => true]);
     }
@@ -360,8 +365,13 @@ switch ($action) {
         }
         $json = json_encode($data, JSON_UNESCAPED_UNICODE);
         if ($json === false || strlen($json) > 20000) fail('te groot', 413);
-        $pdo->prepare('INSERT INTO kk_docs (family, col, id, data, updated) VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE data = VALUES(data), updated = VALUES(updated)')
-            ->execute([$FAM, $col, $id, $json, now()]);
+        $ins = $pdo->prepare('INSERT INTO kk_docs (family, col, id, data, updated) VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE data = VALUES(data), updated = VALUES(updated)');
+        $ins->execute([$FAM, $col, $id, $json, now()]);
+        // Nieuw werkje (niet een wijziging): de cronjob stuurt er een melding over.
+        if ($col === 'works' && $ins->rowCount() === 1) {
+            $pdo->prepare('INSERT INTO kk_push_queue (family, work, device, created) VALUES (?, ?, ?, ?)')
+                ->execute([$FAM, $id, substr((string) ($data['by'] ?? ''), 0, 40), now()]);
+        }
         out(['ok' => true]);
     }
 
@@ -370,6 +380,29 @@ switch ($action) {
         $b = body();
         if (!in_array($b['col'] ?? '', COLS, true) || !valid_id($b['id'] ?? '')) fail('ongeldige gegevens');
         $pdo->prepare('DELETE FROM kk_docs WHERE family = ? AND col = ? AND id = ?')->execute([$FAM, $b['col'], $b['id']]);
+        out(['ok' => true]);
+    }
+
+    case 'push_key': {
+        out(['key' => b64u(vapid_keys($pdo)['pub'])]);
+    }
+
+    case 'push_sub': {
+        if ($method !== 'POST') fail('POST verwacht', 405);
+        $b = body();
+        $ep = (string) ($b['endpoint'] ?? '');
+        $p = (string) ($b['p256dh'] ?? '');
+        $a = (string) ($b['auth'] ?? '');
+        if (!preg_match('~^https://[^\s]{10,1000}$~', $ep) || !preg_match('/^[A-Za-z0-9_-]{80,100}$/', $p) || !preg_match('/^[A-Za-z0-9_-]{16,30}$/', $a)) fail('ongeldige gegevens');
+        $pdo->prepare('REPLACE INTO kk_push_subs (hash, family, endpoint, p256dh, auth, device, created) VALUES (?, ?, ?, ?, ?, ?, ?)')
+            ->execute([hash('sha256', $ep), $FAM, $ep, $p, $a, substr((string) ($b['device'] ?? ''), 0, 40), now()]);
+        out(['ok' => true]);
+    }
+
+    case 'push_unsub': {
+        if ($method !== 'POST') fail('POST verwacht', 405);
+        $b = body();
+        $pdo->prepare('DELETE FROM kk_push_subs WHERE hash = ? AND family = ?')->execute([hash('sha256', (string) ($b['endpoint'] ?? '')), $FAM]);
         out(['ok' => true]);
     }
 

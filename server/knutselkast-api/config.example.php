@@ -17,6 +17,10 @@ return [
     'first_family_name' => 'Mijn familie',
     'password' => '',
 
+    // Pushmeldingen: alleen nodig als je cronjob een webadres aanroept in plaats van
+    // 'php cron.php'. Kies dan een lange willekeurige code (minstens 12 tekens).
+    'cron_key' => '',
+
     // Alleen deze websites mogen de API gebruiken
     'origins' => ['https://knutselkast.coenlips.nl'],
 ];
