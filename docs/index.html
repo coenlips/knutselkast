@@ -71,7 +71,7 @@ main{max-width:1240px;margin:auto;padding:8px max(5vw,16px) 80px}
 .wall{display:flex;gap:26px;align-items:flex-start}.col{flex:1 1 0;display:flex;flex-direction:column;gap:34px}
 .card{background:none;color:#fff;padding:0;border-radius:0;box-shadow:none;filter:drop-shadow(0 8px 9px rgba(5,10,50,.38)) drop-shadow(0 1px 1px rgba(5,10,50,.3));position:relative;transform:rotate(var(--r));transition:transform .25s;text-align:start;font-weight:600;display:block;width:100%;min-height:0}
 @media(hover:hover){.card:hover{transform:rotate(0) scale(1.03)}}.card:focus-visible{transform:rotate(0) scale(1.03)}
-.card::before{content:"";position:absolute;top:-12px;left:50%;width:86px;height:24px;margin-left:-43px;background:rgba(255,236,170,.75);transform:rotate(calc(var(--r)*-2));box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.card::before{content:"";position:absolute;z-index:2;top:-12px;left:50%;width:86px;height:24px;margin-left:-43px;background:rgba(255,236,170,.75);transform:rotate(calc(var(--r)*-2));box-shadow:0 1px 2px rgba(0,0,0,.15)}
 .card img{width:100%;height:auto;display:block;background:var(--paper)}
 .card .cap{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:15px}
 .card .cap .dot{width:26px;height:26px;font-size:13px}
