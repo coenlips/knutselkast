@@ -30,8 +30,7 @@ body.locked .sbar{background:color-mix(in srgb,var(--bg) 40%,rgb(6,10,40))}
 *{box-sizing:border-box;min-width:0}
 html{touch-action:manipulation;-webkit-text-size-adjust:100%;overflow-x:clip}
 body.locked{position:fixed;left:0;right:0;overflow:hidden}
-html{background:var(--bg)}html.ovopen{background:color-mix(in srgb,var(--bg) 40%,rgb(6,10,40))}
-.ov{overscroll-behavior:contain}.sheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;overflow-x:hidden;touch-action:pan-y}
+html{background:var(--bg)}.ov{overscroll-behavior:contain}.sheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;overflow-x:hidden;touch-action:pan-y}
 /* iPhone Safari maakt datum- en keuzevelden anders breder dan het scherm */
 .datef{position:relative;display:flex;align-items:center;overflow:hidden;max-width:100%;background:transparent}
 .datef span{pointer-events:none;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -92,9 +91,9 @@ main{max-width:1240px;margin:auto;padding:8px max(5vw,16px) 80px}
 .empty h2{color:#fff;font-size:32px;margin-bottom:8px}
 .note{background:rgba(255,255,255,.14);border-radius:14px;padding:12px 16px;margin-top:20px}
 /* sheets */
-.ov{position:fixed;inset:0;background:rgba(6,10,40,.6);box-shadow:0 0 0 100vmax rgba(6,10,40,.6);display:none;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));z-index:10}
+.ov{position:fixed;inset:0;background:transparent;display:none;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));z-index:10}
 .ov.open{display:flex}
-.sheet{--sp:clamp(20px,4vw,36px);--spx:var(--sp);background:var(--sheet);color:var(--sink);border-radius:24px;width:min(720px,100%);max-height:100%;overflow:auto;padding:var(--sp) var(--spx);position:relative}
+.sheet{--sp:clamp(20px,4vw,36px);--spx:var(--sp);background:var(--sheet);color:var(--sink);border-radius:24px;width:min(720px,100%);max-height:100%;overflow:auto;padding:var(--sp) var(--spx);position:relative;box-shadow:0 18px 60px rgba(6,10,40,.35),0 2px 10px rgba(6,10,40,.18)}
 /* knoppen bovenin (✕, potlood, microfoon) blijven zichtbaar bij scrollen */
 .xbar{position:sticky;top:calc(-1 * var(--sp));z-index:6;height:var(--sp);margin:calc(-1 * var(--sp)) calc(-1 * var(--spx)) 0;pointer-events:none}.xbar .x{top:12px;pointer-events:auto;box-shadow:0 2px 8px rgba(5,10,50,.18)}
 .sheet h2{display:flex;align-items:center;gap:12px;font-size:clamp(28px,4vw,40px);margin-bottom:18px;padding-right:48px}
@@ -212,6 +211,8 @@ body.kid .acts .big{display:none}
 body.kid .fab{display:flex;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom));z-index:5;width:112px;height:112px;min-height:0;padding:0;border-radius:50%;align-items:center;justify-content:center;font-size:64px;box-shadow:0 6px 0 #c99412,0 14px 30px rgba(5,10,50,.5)}
 body.kid .fab:active{transform:translateX(-50%) translateY(4px);box-shadow:0 2px 0 #c99412,0 8px 20px rgba(5,10,50,.5)}
 body.kid .fab .lbl{display:none}
+/* iPadOS maakt een beginscherm-app soms even veel te kort als de statusbalk hoog is; die strook onderaan kan de pagina niet kleuren.
+   Daarom loopt de verduistering onderaan geleidelijk weg, zodat er geen harde rand te zien is. */
 @media(min-width:601px){body.kid .fab{left:auto;right:calc(32px + env(safe-area-inset-right));bottom:calc(32px + env(safe-area-inset-bottom));transform:none}body.kid .fab:active{transform:translateY(4px)}}
 body.kid main{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
 @media(prefers-reduced-motion:no-preference){body.kid .fab .plus{animation:pulse 2.4s ease-in-out infinite}}
@@ -359,7 +360,7 @@ const src=id=>API?API+'?a=img&id='+encodeURIComponent(id)+'&t='+encodeURICompone
 let lockY=0;
 // De iPad kleurt de rand onderaan (buiten de pagina) met de themakleur: die meekleuren met de verduistering.
 const themeMeta=document.querySelector('meta[name="theme-color"]');
-function syncTheme(dim){const cs=getComputedStyle(document.documentElement);const c=document.createElement('i');c.style.color=dim?'color-mix(in srgb,var(--bg) 40%,rgb(6,10,40))':'var(--bg)';document.body.appendChild(c);const v=getComputedStyle(c).color;c.remove();
+function syncTheme(dim){dim=false;const cs=getComputedStyle(document.documentElement);const c=document.createElement('i');c.style.color=dim?'color-mix(in srgb,var(--bg) 40%,rgb(6,10,40))':'var(--bg)';document.body.appendChild(c);const v=getComputedStyle(c).color;c.remove();
   let hex='';const m=v.match(/color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)/),n=v.match(/rgba?\((\d+), (\d+), (\d+)/);
   const ch=m?m.slice(1,4).map(x=>Math.round(+x*255)):n?n.slice(1,4).map(Number):null;if(ch)hex='#'+ch.map(x=>x.toString(16).padStart(2,'0')).join('');
   if(themeMeta&&hex)themeMeta.setAttribute('content',hex);document.documentElement.classList.toggle('ovopen',dim)}
