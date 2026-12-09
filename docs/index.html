@@ -30,6 +30,7 @@ body.locked .sbar{background:color-mix(in srgb,var(--bg) 40%,rgb(6,10,40))}
 *{box-sizing:border-box;min-width:0}
 html{touch-action:manipulation;-webkit-text-size-adjust:100%;overflow-x:clip}
 body.locked{position:fixed;left:0;right:0;overflow:hidden}
+html{background:var(--bg)}html:has(body.locked){background:color-mix(in srgb,var(--bg) 40%,rgb(6,10,40))}
 .ov{overscroll-behavior:contain}.sheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;overflow-x:hidden;touch-action:pan-y}
 /* iPhone Safari maakt datum- en keuzevelden anders breder dan het scherm */
 .datef{position:relative;display:flex;align-items:center;overflow:hidden;max-width:100%;background:transparent}
@@ -95,7 +96,7 @@ main{max-width:1240px;margin:auto;padding:8px max(5vw,16px) 80px}
 .ov.open{display:flex}
 .sheet{--sp:clamp(20px,4vw,36px);--spx:var(--sp);background:var(--sheet);color:var(--sink);border-radius:24px;width:min(720px,100%);max-height:100%;overflow:auto;padding:var(--sp) var(--spx);position:relative}
 /* knoppen bovenin (✕, potlood, microfoon) blijven zichtbaar bij scrollen */
-.xbar{position:sticky;top:0;z-index:6;height:var(--sp);margin:calc(-1 * var(--sp)) calc(-1 * var(--spx)) 0;pointer-events:none}.xbar .x{pointer-events:auto;box-shadow:0 2px 8px rgba(5,10,50,.18)}
+.xbar{position:sticky;top:calc(-1 * var(--sp));z-index:6;height:var(--sp);margin:calc(-1 * var(--sp)) calc(-1 * var(--spx)) 0;pointer-events:none}.xbar .x{top:12px;pointer-events:auto;box-shadow:0 2px 8px rgba(5,10,50,.18)}
 .sheet h2{display:flex;align-items:center;gap:12px;font-size:clamp(28px,4vw,40px);margin-bottom:18px;padding-right:48px}
 .x{position:absolute;top:14px;right:14px;background:var(--line);color:var(--sink);width:44px;padding:0;font-size:22px}
 .kdots{display:inline-flex;flex:none}.kdots .dot+.dot{margin-left:-9px;box-shadow:0 0 0 2px #fff}
@@ -158,7 +159,7 @@ label{display:block;font-weight:800;margin:14px 0 6px}
 .vfav{position:absolute;top:10px;right:10px;width:54px;height:54px;min-height:0;padding:0;border-radius:50%;background:rgba(255,255,255,.93);color:#e5385a;font-size:32px;line-height:1;display:grid;place-items:center;box-shadow:0 3px 10px rgba(0,0,0,.3)}
 .vfav svg{width:30px;height:30px;display:block}
 .vfav.on{background:#e5385a;color:#fff}
-.view .ppw img{display:block;max-width:100%;max-height:70vh;width:auto;height:auto;background:var(--paper)}
+.view .ppw img{display:block;max-width:100%;max-height:max(180px,min(70vh,calc(100vh - 360px)));max-height:max(180px,min(70vh,calc(100dvh - 360px)));width:auto;height:auto;background:var(--paper)}
 .meta{color:#7a809c;font-size:15px}
 .kl{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .kl b{flex:1}
@@ -205,7 +206,7 @@ body.kid .parent{display:none!important}
  .cam{min-height:160px;font-size:19px}.cam svg{width:52px;height:52px}
  .kinds button{min-height:96px;font-size:15px}.kinds svg{width:36px;height:36px}
  .row .big,.row .sec,.row .danger{flex:1}.row .grow{display:none}
- .view .ppw img{max-height:62vh}
+ .view .ppw img{max-height:max(180px,min(62vh,calc(100vh - 330px)));max-height:max(180px,min(62vh,calc(100dvh - 330px)))}
 }
 body.kid .acts .big{display:none}
 body.kid .fab{display:flex;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom));z-index:5;width:112px;height:112px;min-height:0;padding:0;border-radius:50%;align-items:center;justify-content:center;font-size:64px;box-shadow:0 6px 0 #c99412,0 14px 30px rgba(5,10,50,.5)}
