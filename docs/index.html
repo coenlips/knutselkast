@@ -220,7 +220,7 @@ body.kid main{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
 .dots i{width:18px;height:18px;border-radius:50%;border:3px solid var(--sink)}.dots i.on{background:var(--sink)}
 .dots.shake{animation:shake .35s}@keyframes shake{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
 .pad{display:grid;grid-template-columns:repeat(3,76px);gap:14px;justify-content:center}
-.pad button{height:76px;border-radius:50%;font-size:30px;background:var(--line);color:var(--sink);padding:0}
+.pad button{height:76px;border-radius:50%;font-size:30px;background:var(--line);color:var(--sink);padding:0;touch-action:none;-webkit-user-select:none;user-select:none;transition:transform .08s,filter .08s}.pad button.down{transform:scale(.92);filter:brightness(1.25)}
 .pad .t{background:none;font-size:15px}.pad #ldel{font-size:26px}
 .lmsg{text-align:center;min-height:1.5em}
 body.needlogin .acts,body.needlogin .fab{display:none!important}
@@ -729,10 +729,12 @@ function drawLock(){
   else{h+=`<div class="dots" id="dots">${[0,1,2,3].map(i=>`<i class="${i<L.pin.length?'on':''}"></i>`).join('')}</div>
     <div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-n="${n}">${n}</button>`).join('')}${L.mode==='unlock'?'<button class="t" id="lforgot">Vergeten?</button>':'<span></span>'}<button data-n="0">0</button><button class="t" id="ldel" aria-label="Wissen">⌫</button></div>`}
   h+=`<p class="meta lmsg" id="lerr">${esc(L.msg)}</p>`;$('#lock').innerHTML=h;if(L.mode==='hard')setTimeout(()=>$('#la')?.focus(),50)}
+// Alleen de bolletjes en de melding bijwerken: het toetsenblok blijft staan, zodat snelle tikken niet wegvallen.
+function updLock(){const d=$('#dots');if(!d){drawLock();return}[...d.children].forEach((e,i)=>e.classList.toggle('on',i<lk.pin.length));$('#lerr').textContent=lk.msg}
 function shake(){const d=$('#dots');if(d){d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake')}}
 function unlockNow(){kidMode=false;applyMode();fails=0;close('ovLock');render()}
 async function digit(n){const L=lk;if(L.mode==='unlock'&&Date.now()<blockUntil){L.msg=`Even wachten… nog ${Math.ceil((blockUntil-Date.now())/1000)} seconden.`;drawLock();return}
-  if(L.busy||L.pin.length>=4)return;L.pin+=n;L.msg='';drawLock();if(L.pin.length<4)return;
+  if(L.busy||L.pin.length>=4)return;L.pin+=n;L.msg='';updLock();if(L.pin.length<4)return;
   L.busy=true;try{await digitDone(L)}finally{L.busy=false}}
 async function digitDone(L){
   if(L.mode==='unlock'){if(lock&&await sha(lock.salt+L.pin)===lock.hash){unlockNow();return}
@@ -743,16 +745,18 @@ async function digitDone(L){
     try{if(db)await db.collection('settings').doc('lock').set(nl);lock=nl;try{localStorage.setItem('kk-lock',JSON.stringify(nl))}catch(e){}}
     catch(e){L.mode='set1';L.pin='';L.msg='Opslaan lukte niet. Probeer het nog eens.';drawLock();return}
     close('ovLock');if(L.after==='kid'){kidMode=true;applyMode();render()}else if($('#ovKids').classList.contains('open'))drawKids()}}
+// Cijfers en wissen reageren meteen bij aanraken (niet pas bij 'click'), zodat een kleine beweging van de vinger de tik niet laat verdwijnen.
+$('#lock').addEventListener('pointerdown',e=>{const b=e.target.closest('.pad button');if(!b||(e.pointerType==='mouse'&&e.button!==0))return;
+  if(b.dataset.n===undefined&&b.id!=='ldel')return;e.preventDefault();b.classList.add('down');setTimeout(()=>b.classList.remove('down'),120);
+  if(b.dataset.n!==undefined)digit(b.dataset.n);else{lk.pin=lk.pin.slice(0,-1);lk.msg='';updLock()}});
 $('#lock').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='lx'){close('ovLock');return}
-  if(b.dataset.n!==undefined){digit(b.dataset.n);return}
-  if(b.id==='ldel'){lk.pin=lk.pin.slice(0,-1);drawLock();return}
   if(b.id==='lforgot'){const a=lk.after;openLock('hard',a);return}
   if(b.id==='lback'){openLock('unlock');return}
   if(b.id==='lok')tryHard()});
 function tryHard(){if(Number($('#la').value)===lk.a*lk.b){kidMode=false;applyMode();render();lk={mode:'set1',pin:'',first:'',msg:'Gelukt! Kies meteen een nieuwe code (of sluit dit venster).',after:''};drawLock()}else{lk.msg='Dat klopt niet.';drawLock()}}
 $('#lock').addEventListener('keydown',e=>{if(lk.mode==='hard'&&e.key==='Enter')tryHard()});
-document.addEventListener('keydown',e=>{if(!$('#ovLock').classList.contains('open')||lk.mode==='hard')return;if(/^[0-9]$/.test(e.key))digit(e.key);else if(e.key==='Backspace'){lk.pin=lk.pin.slice(0,-1);drawLock()}});
+document.addEventListener('keydown',e=>{if(!$('#ovLock').classList.contains('open')||lk.mode==='hard')return;if(/^[0-9]$/.test(e.key))digit(e.key);else if(e.key==='Backspace'){lk.pin=lk.pin.slice(0,-1);updLock()}});
 $('#kidModeBtn').addEventListener('click',async()=>{if(!lock)await fetchLock();if(lock){kidMode=true;applyMode();render()}else openLock('set1','kid')});
 $('#unlockBtn').addEventListener('click',async()=>{await fetchLock();openLock(lock?'unlock':'hard')});
 
