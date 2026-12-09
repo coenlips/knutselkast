@@ -70,10 +70,15 @@ foreach ($byFam as $fam => $items) {
             }
             $who = push_names($names);
             $n = count($mine);
-            $body = $n === 1
-                ? ($who !== '' ? "$who " . (count(array_unique(array_filter($names))) > 1 ? 'hebben' : 'heeft') . ' een nieuw werkje opgehangen!' : 'Er hangt een nieuw werkje in de kast!')
-                : "Er hangen $n nieuwe werkjes in de kast" . ($who !== '' ? " van $who" : '') . '!';
-            $msg = ['title' => 'Onze knutselkast', 'body' => $body, 'tag' => 'kk-nieuw', 'work' => $n === 1 ? $mine[0]['id'] : ''];
+            // De iPhone zet er zelf "from Knutselkast" onder, dus de titel zegt wát er nieuw is.
+            if ($n === 1) {
+                $title = $who !== '' ? "Nieuw werkje van $who" : 'Nieuw werkje';
+                $body = 'Tik om het in de kast te bekijken.';
+            } else {
+                $title = "$n nieuwe werkjes";
+                $body = ($who !== '' ? "Van $who. " : '') . 'Tik om ze in de kast te bekijken.';
+            }
+            $msg = ['title' => $title, 'body' => $body, 'tag' => 'kk-nieuw', 'work' => $n === 1 ? $mine[0]['id'] : ''];
             try {
                 $code = push_send($vapid, $sub, $msg, $subject);
             } catch (Throwable $e) {
