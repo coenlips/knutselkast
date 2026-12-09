@@ -144,7 +144,10 @@ label{display:block;font-weight:800;margin:14px 0 6px}
 .row .sec{box-shadow:0 4px 0 #c3c6d6}.row .danger{box-shadow:0 4px 0 #b3203f}
 .ask{margin:18px 0 0;font-weight:800;text-align:center}
 .ppw{display:flex;justify-content:center;filter:drop-shadow(0 6px 8px rgba(5,10,50,.3)) drop-shadow(0 1px 1px rgba(5,10,50,.25))}
-.view .ppw img{display:block;max-width:100%;max-height:62vh;width:auto;height:auto;background:var(--paper)}
+.vimg{position:relative;max-width:100%}
+.vfav{position:absolute;top:10px;right:10px;width:54px;height:54px;min-height:0;padding:0;border-radius:50%;background:rgba(255,255,255,.93);color:#e5385a;font-size:32px;line-height:1;display:grid;place-items:center;box-shadow:0 3px 10px rgba(0,0,0,.3)}
+.vfav.on{background:#e5385a;color:#fff}
+.view .ppw img{display:block;max-width:100%;max-height:70vh;width:auto;height:auto;background:var(--paper)}
 .meta{color:#7a809c;font-size:15px}
 .kl{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .kl b{flex:1}
@@ -191,7 +194,7 @@ body.kid .parent{display:none!important}
  .cam{min-height:160px;font-size:19px}.cam svg{width:52px;height:52px}
  .kinds button{min-height:96px;font-size:15px}.kinds svg{width:36px;height:36px}
  .row .big,.row .sec,.row .danger{flex:1}.row .grow{display:none}
- .view .ppw img{max-height:50vh}
+ .view .ppw img{max-height:62vh}
 }
 body.kid .acts .big{display:none}
 body.kid .fab{display:flex;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom));z-index:5;width:112px;height:112px;min-height:0;padding:0;border-radius:50%;align-items:center;justify-content:center;font-size:64px;box-shadow:0 6px 0 #c99412,0 14px 30px rgba(5,10,50,.5)}
@@ -580,13 +583,12 @@ function openView(id){viewing=id;confirmDel=false;if(vrec.rec){vrec.cancel=true;
 function drawView(){
   const w=works.find(x=>x.id===viewing);if(!w){close('ovView');return}const wk=kidsOf(w);
   $('#view').innerHTML=`<button class="x" id="vx" aria-label="Sluiten">✕</button><h2>${esc(w.title||kindName(w.kind))}</h2>
-  <div class="ppw"><img src="${src(w.img)}" alt="${esc(w.title||kindName(w.kind))}" style="${arOf(w)?`aspect-ratio:1/${arOf(w).toFixed(4)};`:''}${deckle(arOf(w),w.id)}"></div>
+  <div class="ppw"><div class="vimg"><img src="${src(w.img)}" alt="${esc(w.title||kindName(w.kind))}" style="${arOf(w)?`aspect-ratio:1/${arOf(w).toFixed(4)};`:''}${deckle(arOf(w),w.id)}"><button class="vfav${w.fav?' on':''}" id="vfav" aria-pressed="${!!w.fav}" aria-label="${w.fav?'Geen favoriet meer':'Favoriet maken'}">${w.fav?'♥':'♡'}</button></div></div>
   ${w.audio?`<button class="big story" data-story="${esc(w.id)}" data-on="Stop" data-off="Luister naar het verhaal">${SPK}<span class="sl">Luister naar het verhaal</span></button>`:''}${viewRecUI(w)}
   <p class="meta" style="display:flex;align-items:center; gap:8px;margin-top:12px">${dots(wk)}${esc(namesOf(wk))} · ${esc(kindName(w.kind))} · ${esc(fmt(w.date))}</p>
   ${w.note?`<p>${esc(w.note)}</p>`:''}
   ${kids.length>1?`<div class="parent"><p class="meta" style="margin:10px 0 6px">Van wie is dit werkje?</p><div class="who">${kids.map(x=>`<button class="${wk.includes(x.id)?'on':''}" data-kid="${esc(x.id)}" aria-pressed="${wk.includes(x.id)}">${dot(x)}${esc(x.name)}</button>`).join('')}</div></div>`:''}
-  <div class="row"><button class="${w.fav?'big':'sec'}" id="vfav">${w.fav?'♥ Favoriet':'♡ Favoriet maken'}</button><span class="grow"></span><a class="sec parent" href="${src(w.img)}" target="_blank" rel="noopener">Volledige foto</a></div>
-  <div class="parent">${w.orig?'<div class="row" style="margin-top:10px"><button class="sec" id="vcrop">Uitsnede aanpassen</button></div>':''}${w.audio&&canRec()?'<div class="row" style="margin-top:10px"><button class="sec" id="vrecgo">Opnieuw inspreken</button><button class="sec" id="vaudel">Verhaaltje weghalen</button></div>':w.audio?'<div class="row" style="margin-top:10px"><button class="sec" id="vaudel">Verhaaltje weghalen</button></div>':''}<label for="et">Titel</label><input class="f" id="et" maxlength="60" value="${esc(w.title)}">
+  <div class="parent"><div class="row" style="margin-top:10px">${w.orig?'<button class="sec" id="vcrop">Uitsnede aanpassen</button>':''}<a class="sec" href="${src(w.img)}" target="_blank" rel="noopener">Volledige foto</a></div>${w.audio&&canRec()?'<div class="row" style="margin-top:10px"><button class="sec" id="vrecgo">Opnieuw inspreken</button><button class="sec" id="vaudel">Verhaaltje weghalen</button></div>':w.audio?'<div class="row" style="margin-top:10px"><button class="sec" id="vaudel">Verhaaltje weghalen</button></div>':''}<label for="et">Titel</label><input class="f" id="et" maxlength="60" value="${esc(w.title)}">
   <label for="ed">Datum</label>${dateField('ed',w.date)}
   <label for="es">Soort</label><select class="f" id="es"><option value="" ${w.kind?'':'selected'}>Geen soort</option>${KINDS.map(([v,n])=>`<option value="${v}" ${w.kind===v?'selected':''}>${n}</option>`).join('')}</select>
   <label for="en">Notitie <span class="meta">(bv. wat je kind erover vertelde)</span></label><textarea class="f" id="en" rows="2" maxlength="400">${esc(w.note)}</textarea>
