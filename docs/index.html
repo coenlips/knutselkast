@@ -91,7 +91,7 @@ main{max-width:1240px;margin:auto;padding:8px max(5vw,16px) 80px}
 .empty h2{color:#fff;font-size:32px;margin-bottom:8px}
 .note{background:rgba(255,255,255,.14);border-radius:14px;padding:12px 16px;margin-top:20px}
 /* sheets */
-.ov{position:fixed;inset:0;background:rgba(6,10,40,.6);display:none;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));z-index:10}
+.ov{position:fixed;inset:0;background:rgba(6,10,40,.6);box-shadow:0 0 0 100vmax rgba(6,10,40,.6);display:none;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));z-index:10}
 .ov.open{display:flex}
 .sheet{--sp:clamp(20px,4vw,36px);--spx:var(--sp);background:var(--sheet);color:var(--sink);border-radius:24px;width:min(720px,100%);max-height:100%;overflow:auto;padding:var(--sp) var(--spx);position:relative}
 /* knoppen bovenin (✕, potlood, microfoon) blijven zichtbaar bij scrollen */
