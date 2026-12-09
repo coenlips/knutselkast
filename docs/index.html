@@ -13,6 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Knutselkast">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script src="config.js"></script>
+<script>try{const u=new URL(window.KK_API);const l=document.createElement("link");l.rel="preconnect";l.href=u.origin;l.crossOrigin="";document.head.appendChild(l);const l2=document.createElement("link");l2.rel="preconnect";l2.href=u.origin;document.head.appendChild(l2)}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -226,13 +227,17 @@ let kidMode=false;try{kidMode=localStorage.getItem('kk-kidmode')==='1'}catch(e){
 
 const kidOf=id=>kids.find(k=>k.id===id);
 const dot=(k,cls='')=>`<span class="dot ${cls}" style="background:${esc(k?.color||'#999')}">${esc((k?.name||'?').slice(0,1).toUpperCase())}</span>`;
-// Papierrand (geschept papier): masker met golvende randen, per beeldverhouding en werkje net anders
+// Papierrand (geschept papier): golvende rand als clip-path (licht voor de telefoon), per werkje net anders
 const deckleCache={};
-function deckle(ar,seedKey){ar=Math.min(4,Math.max(.25,+ar||1.3));const H=Math.round(1000*ar);let h=0;for(const c of String(seedKey||''))h=(h*31+c.charCodeAt(0))|0;const seed=Math.abs(h)%97+1;
-  const key=H+'_'+seed;if(deckleCache[key])return deckleCache[key];
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 ${H}" preserveAspectRatio="none"><filter id="f" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.0135" numOctaves="4" seed="${seed}"/><feDisplacementMap in="SourceGraphic" scale="30" xChannelSelector="R" yChannelSelector="G"/></filter><rect x="20" y="20" width="960" height="${H-40}" fill="#fff" filter="url(#f)"/></svg>`;
-  const u="url('data:image/svg+xml,"+encodeURIComponent(svg).replace(/'/g,'%27')+"')";
-  return deckleCache[key]=`-webkit-mask-image:${u};mask-image:${u};-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat`}
+function deckle(ar,seedKey){let h=0;for(const c of String(seedKey||''))h=(h*31+c.charCodeAt(0))|0;let r=Math.abs(h)%2147483646+1;
+  if(deckleCache[r])return deckleCache[r];const key=r;const rnd=()=>(r=r*16807%2147483647)/2147483647;
+  const side=()=>{const w=[3,7,13,29].map((f,k)=>({f,a:[1.3,.9,.6,.4][k],p:rnd()*6.283}));return t=>{let v=2.6;for(const x of w)v+=x.a*Math.sin(6.283*x.f*t+x.p);return Math.max(.2,Math.min(6,v+(rnd()-.5)*.7)).toFixed(1)}};
+  const N=36,P=[],T=side(),Rt=side(),B=side(),L=side();
+  for(let i=0;i<N;i++){const t=i/N;P.push(`${(t*100).toFixed(2)}% ${T(t)}px`)}
+  for(let i=0;i<N;i++){const t=i/N;P.push(`calc(100% - ${Rt(t)}px) ${(t*100).toFixed(2)}%`)}
+  for(let i=0;i<N;i++){const t=i/N;P.push(`${(100-t*100).toFixed(2)}% calc(100% - ${B(t)}px)`)}
+  for(let i=0;i<N;i++){const t=i/N;P.push(`${L(t)}px ${(100-t*100).toFixed(2)}%`)}
+  return deckleCache[key]=`clip-path:polygon(${P.join(',')})`}
 const rot=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))|0;return ((Math.abs(h)%7)-3)*0.7+'deg'};
 // Versie: wordt bij het online zetten ingevuld. De app kijkt zelf of er een nieuwere versie is.
 const BUILD='dev';
@@ -270,12 +275,14 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')for(const o of docum
 
 function applyMode(){document.body.classList.toggle('kid',kidMode);try{localStorage.setItem('kk-kidmode',kidMode?'1':'0')}catch(e){}}
 
+// Alleen vervangen als de inhoud echt anders is (anders worden alle foto's steeds opnieuw getekend)
+function setHTML(el,h){if(el._kkH===h&&el._kkN&&el._kkN===el.firstElementChild)return;el.innerHTML=h;el._kkH=h;el._kkN=el.firstElementChild}
 function render(){
   const n=works.length;
   $('#sub').textContent=(familyName&&ready?familyName+' · ':'')+(failed?'Opslaan werkt hier niet':!ready?'Even laden…':n?`${n} ${n===1?'werkje':'werkjes'} van ${kids.length} ${kids.length===1?'kind':'kinderen'}`:'Nog leeg – hang het eerste werkje op!');
-  $('#bar').innerHTML=(kids.length?`<button class="chip t ${st.kid?'':'on'}" data-k="">Iedereen</button>`+kids.map(k=>`<button class="chip ${st.kid===k.id?'on':''}" data-k="${esc(k.id)}">${dot(k)}${esc(k.name)}</button>`).join(''):'')+
+  setHTML($('#bar'),(kids.length?`<button class="chip t ${st.kid?'':'on'}" data-k="">Iedereen</button>`+kids.map(k=>`<button class="chip ${st.kid===k.id?'on':''}" data-k="${esc(k.id)}">${dot(k)}${esc(k.name)}</button>`).join(''):'')+
    `<span class="sep"></span>`+KINDS.map(([v,,p])=>`<button class="chip t ${st.kind===v?'on':''}" data-t="${v}">${p}</button>`).join('')+
-   `<button class="chip t ${st.fav?'on':''}" data-f>♥ Favorieten</button><input id="q" type="search" placeholder="Zoeken op titel" value="${esc(st.q)}" class="parent">`;
+   `<button class="chip t ${st.fav?'on':''}" data-f>♥ Favorieten</button><input id="q" type="search" placeholder="Zoeken op titel" value="${esc(st.q)}" class="parent">`);
   document.body.classList.toggle('needlogin',needLogin);
   if(needLogin){$('#sub').textContent='Even inloggen';$('#bar').innerHTML='';$('#main').innerHTML=`<form class="empty login" id="login"><h2>Welkom in de knutselkast</h2><p>Log in met jullie familiesleutel. Dit hoeft maar één keer per toestel.</p><input class="f" type="text" id="pw" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Familiesleutel" placeholder="XXXX-XXXX-XXXX-XXXX"><button class="big" type="submit">Inloggen</button><p id="lerr2"></p></form>`;return}
   if(failed){$('#main').innerHTML=`<div class="empty"><h2>De kast zit op slot</h2><p>${API?'Er is nu geen verbinding met de opslag. Controleer je internet en probeer het straks opnieuw.':'Opslaan en foto\'s bewaren werkt alleen als je deze pagina op claude.ai opent terwijl je bent ingelogd.'}</p>${API?'<button class="big" id="retry">Opnieuw proberen</button>':''}</div>`;$('#retry')?.addEventListener('click',()=>location.reload());return}
@@ -289,10 +296,10 @@ function render(){
     $('#firstKids')?.addEventListener('click',openKids);return}
   const groups={};for(const w of list){const d=pd(w.date);const key=d.toLocaleDateString('nl-NL',{month:'long',year:'numeric'});(groups[key]=groups[key]||[]).push(w)}
   const mw=$('#main').clientWidth||window.innerWidth,NC=mw<640?2:Math.max(2,Math.floor((mw-32+26)/(230+26)));lastCols=NC;
-  const card=w=>{const k=kidOf(w.kid),a=arOf(w);return `<button class="card" data-w="${esc(w.id)}" style="--r:${rot(w.id)}"><img loading="lazy" alt="${esc(w.title||kindName(w.kind))}" src="${src(w.thumb||w.img)}" style="${a?`aspect-ratio:1/${a.toFixed(4)};`:''}${deckle(a,w.id)}">${w.fav?'<span class="heart">♥</span>':''}<span class="cap">${dot(k)}<b>${esc(w.title||kindName(w.kind))}</b></span></button>`};
-  $('#main').innerHTML=Object.entries(groups).map(([m,ws])=>{const cols=Array.from({length:NC},()=>({h:0,items:[]}));
+  const card=w=>{const k=kidOf(w.kid),a=arOf(w);return `<button class="card" data-w="${esc(w.id)}" style="--r:${rot(w.id)}"><img loading="lazy" decoding="async" alt="${esc(w.title||kindName(w.kind))}" src="${src(w.thumb||w.img)}" style="${a?`aspect-ratio:1/${a.toFixed(4)};`:''}${deckle(a,w.id)}">${w.fav?'<span class="heart">♥</span>':''}<span class="cap">${dot(k)}<b>${esc(w.title||kindName(w.kind))}</b></span></button>`};
+  setHTML($('#main'),Object.entries(groups).map(([m,ws])=>{const cols=Array.from({length:NC},()=>({h:0,items:[]}));
     for(const w of ws){const c=cols.reduce((a,b)=>b.h<a.h-.01?b:a);c.items.push(w);c.h+=(arOf(w)||1.25)+.2}
-    return `<h2 class="month">${esc(m)}</h2><div class="wall">${cols.map(c=>`<div class="col">${c.items.map(card).join('')}</div>`).join('')}</div>`}).join('');
+    return `<h2 class="month">${esc(m)}</h2><div class="wall">${cols.map(c=>`<div class="col">${c.items.map(card).join('')}</div>`).join('')}</div>`}).join(''));
 }
 
 $('#bar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
@@ -599,7 +606,7 @@ function makeApi(){
   const strip=d=>{const o={...d};delete o.id;return o};
   const snap=col=>({metadata:{fromCache:false},docs:data[col].map(d=>({id:d.id,exists:true,data:()=>strip(d)}))});
   const emit=col=>subs[col].forEach(s=>s.f(snap(col)));
-  async function refresh(){const j=await call('state');if(j.family&&j.family.name!==familyName){familyName=j.family.name;render()}for(const c of COLS)data[c]=Array.isArray(j[c])?j[c]:[];loaded=true;COLS.forEach(emit)}
+  async function refresh(){const j=await call('state');if(j.family&&j.family.name!==familyName){familyName=j.family.name;render()}const first=!loaded,ch=[];for(const c of COLS){const nv=Array.isArray(j[c])?j[c]:[];if(first||JSON.stringify(nv)!==JSON.stringify(data[c])){data[c]=nv;ch.push(c)}}loaded=true;ch.forEach(emit)}
   refresh().catch(err=>{for(const c of COLS)subs[c].forEach(s=>s.err&&s.err(err))});
   setInterval(()=>{if(document.visibilityState==='visible')refresh().catch(()=>{})},20000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh().catch(()=>{})});
