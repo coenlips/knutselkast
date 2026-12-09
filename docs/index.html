@@ -91,9 +91,9 @@ main{max-width:1240px;margin:auto;padding:8px max(5vw,16px) 80px}
 .empty h2{color:#fff;font-size:32px;margin-bottom:8px}
 .note{background:rgba(255,255,255,.14);border-radius:14px;padding:12px 16px;margin-top:20px}
 /* sheets */
-.ov{position:fixed;inset:0;background:rgba(6,10,40,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.ov{position:fixed;inset:0;background:rgba(6,10,40,.6);display:none;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));z-index:10}
 .ov.open{display:flex}
-.sheet{background:var(--sheet);color:var(--sink);border-radius:24px;width:min(720px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:clamp(20px,4vw,36px);position:relative}
+.sheet{background:var(--sheet);color:var(--sink);border-radius:24px;width:min(720px,100%);max-height:100%;overflow:auto;padding:clamp(20px,4vw,36px);position:relative}
 .sheet h2{display:flex;align-items:center;gap:12px;font-size:clamp(28px,4vw,40px);margin-bottom:18px;padding-right:48px}
 .x{position:absolute;top:14px;right:14px;background:var(--line);color:var(--sink);width:44px;padding:0;font-size:22px}
 .kdots{display:inline-flex;flex:none}.kdots .dot+.dot{margin-left:-9px;box-shadow:0 0 0 2px #fff}
