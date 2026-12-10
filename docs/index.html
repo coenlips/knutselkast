@@ -522,11 +522,12 @@ function close(id){if(id==='ovView'&&$('#ovView').classList.contains('open'))flu
 document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 ['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 // Binnen een venster mag alleen het venster zelf omhoog/omlaag scrollen; nooit opzij, en de pagina erachter nooit.
-let tX=0,tY=0;
-function guardStart(e){const t=e.touches[0];tX=t.clientX;tY=t.clientY}
+let tX=0,tY=0,sX=0,sY=0;
+function guardStart(e){const t=e.touches[0];tX=sX=t.clientX;tY=sY=t.clientY}
 function guardMove(e){if(e.touches.length>1){e.preventDefault();return}
   const t=e.touches[0],dx=t.clientX-tX,dy=t.clientY-tY;tX=t.clientX;tY=t.clientY;if(!dx&&!dy)return;
   if(e.target.closest&&e.target.closest('input[type=range]'))return;   // schuifje: mag opzij
+  if(e.target.closest&&e.target.closest('button')&&!e.target.closest('.crop')&&Math.hypot(t.clientX-sX,t.clientY-sY)<10)return; // trillende vinger bij een tik op een knop: niet blokkeren, anders gaat de tik verloren
   if(Math.abs(dx)>Math.abs(dy)){e.preventDefault();return}            // opzij: nooit
   const sh=e.target.closest&&e.target.closest('.sheet');
   if(!sh||e.target.closest('.crop')){e.preventDefault();return}        // achtergrond of uitsnede: niet scrollen
