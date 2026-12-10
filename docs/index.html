@@ -108,6 +108,11 @@ main{max-width:1240px;margin:auto;padding:8px max(5vw,16px) 80px}
 .pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .cam{width:100%;min-height:220px;padding:12px;text-align:center;line-height:1.15;border-radius:22px;border:4px dashed #9aa6d6;background:var(--line);color:var(--sink);font-size:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
 .cam svg{width:64px;height:64px}
+.tgl{display:flex;align-items:center;gap:12px;margin:12px 0 0;cursor:pointer;-webkit-user-select:none;user-select:none}
+.tgl input{-webkit-appearance:none;appearance:none;width:50px;height:30px;border-radius:15px;background:var(--line);position:relative;flex:none;margin:0;cursor:pointer;transition:background .15s}
+.tgl input::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .15s}
+.tgl input:checked{background:#34c759}.tgl input:checked::after{transform:translateX(20px)}
+.tgl b{display:block;font-size:16px}.tgl small{display:block;font-size:13px;opacity:.6}
 .crop{position:relative;margin:14px auto 4px;touch-action:none;user-select:none;-webkit-user-select:none}
 .crop canvas{display:block;width:100%;height:auto;border-radius:8px}
 .crop svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
@@ -467,9 +472,9 @@ function drawAdd(){
    ?`<h2>Wie hebben het samen gemaakt?</h2><div class="kids">${kids.map(k=>{const on=d.kids.includes(k.id);return `<button class="kidbtn${on?' on':''}" data-kid="${esc(k.id)}" aria-pressed="${on}">${dot(k)}${esc(k.name)}<span class="chk">${on?'✓':''}</span></button>`}).join('')}</div>
      <div class="row"><button class="sec" id="solo">Alleen gemaakt</button><span class="grow"></span><button class="big" id="wnext" ${d.kids.length?'':'disabled style="opacity:.5"'}>Verder</button></div>`
    :`<h2>Wie ben jij?</h2><div class="kids">${kids.map(k=>`<button class="kidbtn" data-kid="${esc(k.id)}">${dot(k)}${esc(k.name)}</button>`).join('')}</div>${kids.length>1?`<p style="margin:16px 0 0;text-align:center"><button class="sec samen" id="samen">${TWO} Samen gemaakt</button></p>`:''}`;
-  else if(d.step==='recrop')h+=`<h2>Uitsnede aanpassen</h2>`+(d.loading?`<p class="wait">Originele foto laden…</p>`:d.srcC?`<p class="meta" style="margin:0">${d.whole?'De hele foto wordt bewaard.':'Sleep de gele bolletjes naar de hoeken van het werkje.'}</p>${cropUI()}<div class="row"><button class="sec" id="whole">${d.whole?'Uitsnijden':'Hele foto'}</button><button class="sec" id="ax">Annuleren</button><span class="grow"></span><button class="big" id="rsave">${d.busy?'Bezig…':'Opslaan'}</button></div><p class="meta" id="perr"></p>`:`<p>De originele foto kon niet geladen worden.</p>`);
-  else if(d.step==='photo')h+=`${d.srcC&&!d.loading?`${canRec()?`<button class="x xmic" id="tomic" aria-label="Verhaaltje inspreken" title="Verhaaltje inspreken">${MIC}</button>`:''}<button class="x xpen" id="extra" aria-label="Soort en titel" title="Soort en titel">${PEN}</button>`:''}<h2 style="padding-right:${d.srcC&&!d.loading?(canRec()?166:110):56}px">${dots(dk)} ${kidMode?`Hoi ${esc(namesOf(dk))}! ${d.srcC?'Klopt de rand?':'Kies een foto'}`:`Werkje van ${esc(namesOf(dk))}`}</h2>`+(d.loading?`<p class="wait">${kidMode?'Even knippen…':'Even kijken waar je tekening is…'}</p>`:d.srcC?`<p class="meta" style="margin:0">${d.whole?'De hele foto wordt bewaard.':'Sleep de gele bolletjes naar de hoeken van je werkje.'}</p>${cropUI()}<div class="row"><button class="sec" id="again">Opnieuw</button><button class="sec" id="whole">${d.whole?'Uitsnijden':'Hele foto'}</button><span class="grow"></span><button class="big" id="next">${d.busy?'Bezig…':'Ophangen!'}</button></div><p class="meta" id="perr"></p>`:`<div class="pick"><button class="cam" data-src="cam">${CAM}Camera</button><button class="cam" data-src="file">${LIB}Uit mijn foto's</button></div><div class="row"><button class="sec" id="back">Terug</button></div>`);
-  else if(d.step==='kind')h+=`${d.extra?'':`<button class="x xpen" id="extra" aria-label="Soort en titel" title="Soort en titel">${PEN}</button>`}<h2 style="padding-right:${d.extra?56:110}px">${kidMode?'Mooi gemaakt!':'Klaar om op te hangen?'}</h2>${d.outUrl?`<div class="ppw"><img class="mini${d.extra?'':' prev'}" src="${d.outUrl}" alt="Jouw werkje" style="${deckle(d.ar,'nieuw')}"></div>`:''}
+  else if(d.step==='recrop')h+=`<h2>Uitsnede aanpassen</h2>`+(d.loading?`<p class="wait">Originele foto laden…</p>`:d.srcC?`<p class="meta" style="margin:0">${d.whole?'De hele foto wordt bewaard.':'Sleep de gele bolletjes naar de hoeken van het werkje.'}</p>${cropUI()}${enhUI(d)}<div class="row"><button class="sec" id="whole">${d.whole?'Uitsnijden':'Hele foto'}</button><button class="sec" id="ax">Annuleren</button><span class="grow"></span><button class="big" id="rsave">${d.busy?'Bezig…':'Opslaan'}</button></div><p class="meta" id="perr"></p>`:`<p>De originele foto kon niet geladen worden.</p>`);
+  else if(d.step==='photo')h+=`${d.srcC&&!d.loading?`${canRec()?`<button class="x xmic" id="tomic" aria-label="Verhaaltje inspreken" title="Verhaaltje inspreken">${MIC}</button>`:''}<button class="x xpen" id="extra" aria-label="Soort en titel" title="Soort en titel">${PEN}</button>`:''}<h2 style="padding-right:${d.srcC&&!d.loading?(canRec()?166:110):56}px">${dots(dk)} ${kidMode?`Hoi ${esc(namesOf(dk))}! ${d.srcC?'Klopt de rand?':'Kies een foto'}`:`Werkje van ${esc(namesOf(dk))}`}</h2>`+(d.loading?`<p class="wait">${kidMode?'Even knippen…':'Even kijken waar je tekening is…'}</p>`:d.srcC?`<p class="meta" style="margin:0">${d.whole?'De hele foto wordt bewaard.':'Sleep de gele bolletjes naar de hoeken van je werkje.'}</p>${cropUI()}${enhUI(d)}<div class="row"><button class="sec" id="again">Opnieuw</button><button class="sec" id="whole">${d.whole?'Uitsnijden':'Hele foto'}</button><span class="grow"></span><button class="big" id="next">${d.busy?'Bezig…':'Ophangen!'}</button></div><p class="meta" id="perr"></p>`:`<div class="pick"><button class="cam" data-src="cam">${CAM}Camera</button><button class="cam" data-src="file">${LIB}Uit mijn foto's</button></div><div class="row"><button class="sec" id="back">Terug</button></div>`);
+  else if(d.step==='kind')h+=`${d.extra?'':`<button class="x xpen" id="extra" aria-label="Soort en titel" title="Soort en titel">${PEN}</button>`}<h2 style="padding-right:${d.extra?56:110}px">${kidMode?'Mooi gemaakt!':'Klaar om op te hangen?'}</h2>${d.outUrl?`<div class="ppw"><img class="mini${d.extra?'':' prev'}" src="${d.outUrl}" alt="Jouw werkje" style="${deckle(d.ar,'nieuw')}"></div>${enhUI(d)}`:''}
    ${d.extra?`<label>Wat is het? <span class="meta">(mag je overslaan)</span></label><div class="kinds">${KINDS.map(([v,n])=>`<button data-kind="${v}" class="${d.kind===v?'on':''}">${ICON[v]}${n}</button>`).join('')}</div>
    <label for="tt">Hoe heet het? <span class="meta">(mag je overslaan)</span></label><input class="f" id="tt" maxlength="60" value="${esc(d.title)}" placeholder="Bijvoorbeeld: Mijn draak">
    <div class="parent"><label for="dd">Datum</label>${dateField('dd',d.date)}</div>`
@@ -495,7 +500,7 @@ $('#add').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   else if(b.id==='solo'){d.multi=false;d.kids=[];drawAdd();return}
   else if(b.id==='wnext'){if(!d.kids.length)return;d.kid=d.kids[0];d.step='photo'}
   else if(b.dataset.src||b.id==='again'){const i=$('#'+(b.dataset.src||d.src||'cam'));d.src=i.id;i.value='';i.click();return}
-  else if(b.id==='next'||((b.id==='extra'||b.id==='tomic')&&d.step==='photo')){if(d.busy)return;const go=b.id==='next';if(b.id==='extra')d.extra=true;d.busy=true;drawAdd();setTimeout(async()=>{try{const c=warp(d.srcC,d.quad);d.usedQ=d.quad.map(p=>[...p]);d.ar=c.height/c.width;d.out=await toJpeg(c,.88);if(d.outUrl)URL.revokeObjectURL(d.outUrl);d.outUrl=URL.createObjectURL(d.out);d.step='kind'}catch(err){d.err='Uitsnijden lukte niet. Probeer “Hele foto”.'}d.busy=false;if(go&&!d.err){saveDraft();return}drawAdd();if(d.err){$('#perr').textContent=d.err;d.err=''}},30);return}
+  else if(b.id==='next'||((b.id==='extra'||b.id==='tomic')&&d.step==='photo')){if(d.busy)return;const go=b.id==='next';if(b.id==='extra')d.extra=true;d.busy=true;drawAdd();setTimeout(async()=>{try{const c=warp(srcOf(d),d.quad);d.usedQ=d.quad.map(p=>[...p]);d.ar=c.height/c.width;d.out=await toJpeg(c,.88);if(d.outUrl)URL.revokeObjectURL(d.outUrl);d.outUrl=URL.createObjectURL(d.out);d.step='kind'}catch(err){d.err='Uitsnijden lukte niet. Probeer “Hele foto”.'}d.busy=false;if(go&&!d.err){saveDraft();return}drawAdd();if(d.err){$('#perr').textContent=d.err;d.err=''}},30);return}
   else if(b.id==='rsave'){saveRecrop();return}
   else if(b.id==='whole'){const c=d.srcC;if(!d.whole){d.prevQ=d.quad;d.quad=[[0,0],[c.width,0],[c.width,c.height],[0,c.height]];d.whole=true}else{d.quad=d.prevQ&&!isFull(d.prevQ,c)?d.prevQ:detect(c).q;d.whole=false}drawAdd();updateCrop();return}
   else if(b.id==='back'){if(d.step==='kind'&&kidMode)d.srcC=null;d.step=d.step==='kind'?'photo':'who'}
@@ -504,11 +509,17 @@ $('#add').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   else if(b.id==='save'){if(d.rec)return;const tt=$('#tt');if(tt)d.title=tt.value;const dd=$('#dd');if(dd&&dd.value)d.date=dd.value;saveDraft();return}
   else if(b.id==='more'){if(d.outUrl)URL.revokeObjectURL(d.outUrl);if(d.audioUrl)URL.revokeObjectURL(d.audioUrl);draft={step:'photo',kid:d.kid,kids:d.kids,kind:'',title:'',date:today(),src:d.src}}
   drawAdd()});
+$('#add').addEventListener('change',e=>{if(e.target.id!=='enh')return;const d=draft,on=e.target.checked;if(d.busy||!d.srcC){e.target.checked=!!d.enh;return}
+  {const tt=$('#tt');if(tt)d.title=tt.value;const dd=$('#dd');if(dd&&dd.value)d.date=dd.value}
+  d.enh=on;d.busy=true;setTimeout(async()=>{try{
+    if(d.step==='kind'&&d.usedQ){d.quad=d.usedQ.map(p=>[...p]);const c=warp(srcOf(d),d.quad);d.ar=c.height/c.width;d.out=await toJpeg(c,.88);if(d.outUrl)URL.revokeObjectURL(d.outUrl);d.outUrl=URL.createObjectURL(d.out)}
+  }catch(err){}d.busy=false;drawAdd()},30)});
 for(const i of [$('#file'),$('#cam')])i.addEventListener('change',async()=>{const f=i.files[0];if(!f)return;const d=draft;d.loading=true;d.srcC=null;drawAdd();
-  try{await new Promise(r=>setTimeout(r,30));d.srcC=await loadCanvas(f,2400);const res=detect(d.srcC);d.quad=res.q;d.whole=false;d.prevQ=null;
+  try{await new Promise(r=>setTimeout(r,30));d.srcC=await loadCanvas(f,2400);const res=detect(d.srcC);d.quad=res.q;d.whole=false;d.prevQ=null;d.ep=null;d.enhC=null;
     if(!res.ok){const c=d.srcC;d.prevQ=res.q;d.quad=[[0,0],[c.width,0],[c.width,c.height],[0,c.height]];d.whole=true}
+    d.enh=enhAuto(d.srcC,res.q,res.ok);                                  // kindmodus: de app beslist; oudermodus: voorstel, met schakelaar
     if(kidMode){const c=d.srcC,q=res.ok?res.q:[[0,0],[c.width,0],[c.width,c.height],[0,c.height]];await new Promise(r=>setTimeout(r,30));
-      const wc=warp(c,q);d.ar=wc.height/wc.width;d.out=await toJpeg(wc,.88);if(d.outUrl)URL.revokeObjectURL(d.outUrl);d.outUrl=URL.createObjectURL(d.out);d.usedQ=q;d.step='kind'}}catch(e){d.srcC=null;d.bad=true}
+      d.quad=q;const wc=warp(srcOf(d),q);d.ar=wc.height/wc.width;d.out=await toJpeg(wc,.88);if(d.outUrl)URL.revokeObjectURL(d.outUrl);d.outUrl=URL.createObjectURL(d.out);d.usedQ=q;d.step='kind'}}catch(e){d.srcC=null;d.bad=true}
   d.loading=false;drawAdd();if(d.bad){d.bad=false;$('#add').insertAdjacentHTML('beforeend','<p class="meta">Deze foto kon niet geopend worden. Probeer een andere.</p>')}});
 
 /* ---------- randen herkennen & recht trekken ---------- */
@@ -576,6 +587,36 @@ function detect(c){
 function solve(A,bv){const N=bv.length;for(let i=0;i<N;i++){let p=i;for(let r=i+1;r<N;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;[A[i],A[p]]=[A[p],A[i]];[bv[i],bv[p]]=[bv[p],bv[i]];
   for(let r=i+1;r<N;r++){const f=A[r][i]/A[i][i];for(let c=i;c<N;c++)A[r][c]-=f*A[i][c];bv[r]-=f*bv[i]}}
   const x=new Array(N);for(let i=N-1;i>=0;i--){let s2=bv[i];for(let c=i+1;c<N;c++)s2-=A[i][c]*x[c];x[i]=s2/A[i][i]}return x}
+/* ---------- foto opfrissen: papier weer wit, kleurzweem weg, iets meer contrast ---------- */
+// Meet het papier binnen de uitsnede q. need: de foto is grauw of heeft een kleurzweem. safe: het lijkt echt op (wit) papier.
+function enhParams(c,q){
+  const xs=q.map(p=>p[0]),ys=q.map(p=>p[1]),x0=Math.max(0,Math.min(...xs)),x1=Math.min(c.width-1,Math.max(...xs)),y0=Math.max(0,Math.min(...ys)),y1=Math.min(c.height-1,Math.max(...ys));
+  const W=Math.max(1,Math.round(x1-x0)),H=Math.max(1,Math.round(y1-y0)),data=c.getContext('2d').getImageData(Math.round(x0),Math.round(y0),W,H).data;
+  const inside=(x,y)=>{let sg=0;for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4],cr=(b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0]);if(Math.abs(cr)<1e-9)continue;const t=cr>0?1:-1;if(sg&&t!==sg)return false;sg=t}return true};
+  const st=Math.max(1,Math.sqrt(W*H/40000)),px=[];
+  for(let y=st/2;y<H;y+=st)for(let x=st/2;x<W;x+=st){if(!inside(x+x0,y+y0))continue;const i=((y|0)*W+(x|0))*4,R=data[i],G=data[i+1],B=data[i+2];px.push([R,G,B,.299*R+.587*G+.114*B])}
+  if(px.length<200)return {q:q.map(p=>[...p]),need:false,safe:false,g:[1,1,1],bl:0};
+  px.sort((a,b)=>a[3]-b[3]);const n=px.length,pc=f=>px[Math.min(n-1,Math.floor(n*f))][3];
+  // papierwit: gemiddelde van de lichtste pixels (85e–99e percentiel), per kleurkanaal
+  const hi=px.slice(Math.floor(n*.85),Math.floor(n*.99)),w=[0,1,2].map(ch=>hi.reduce((s,p)=>s+p[ch],0)/hi.length);
+  const wl=.299*w[0]+.587*w[1]+.114*w[2],mean=hi.reduce((s,p)=>s+p[3],0)/hi.length,sd=Math.sqrt(hi.reduce((s,p)=>s+(p[3]-mean)**2,0)/hi.length);
+  const cast=(Math.max(...w)-Math.min(...w))/Math.max(1,wl),bl=Math.min(20,Math.max(0,pc(.005)-15));
+  const g=w.map(v=>Math.min(2,Math.max(.97,248/Math.max(1,v-bl))));
+  const need=wl<226||cast>.06,safe=wl>90&&cast<.35&&sd/Math.max(1,mean)<.12&&pc(.5)>70;
+  return {q:q.map(p=>[...p]),need,safe,g,bl}}
+// Geeft een opgefriste kopie van het hele canvas.
+function applyEnh(c,e){const o=document.createElement('canvas');o.width=c.width;o.height=c.height;const x=o.getContext('2d');x.drawImage(c,0,0);
+  const id=x.getImageData(0,0,o.width,o.height),d=id.data,L=[0,1,2].map(ch=>{const t=new Float32Array(256);for(let v=0;v<256;v++){let y=(v-e.bl)*e.g[ch];y=y<0?0:y;t[v]=y}return t});
+  const Lr=L[0],Lg=L[1],Lb=L[2],S=1.12;
+  for(let i=0;i<d.length;i+=4){const R=Lr[d[i]],G=Lg[d[i+1]],B=Lb[d[i+2]],m=(R+G+B)/3;d[i]=m+(R-m)*S;d[i+1]=m+(G-m)*S;d[i+2]=m+(B-m)*S}
+  x.putImageData(id,0,0);return o}
+// Het canvas waaruit uitgesneden wordt: opgefrist als dat aan staat (opnieuw gemeten als de uitsnede flink verschoven is).
+function srcOf(d){if(!d.enh||!d.srcC)return d.srcC;const c=d.srcC,tol=Math.max(c.width,c.height)*.02;
+  if(!d.ep||!d.enhC||d.ep.q.some((p,i)=>Math.abs(p[0]-d.quad[i][0])>tol||Math.abs(p[1]-d.quad[i][1])>tol)){d.ep=enhParams(c,d.quad);d.enhC=applyEnh(c,d.ep)}
+  return d.enhC}
+// Wat de app zelf zou kiezen: alleen als er echt een vel papier gevonden is (geen knutsel als hele foto).
+function enhAuto(c,q,paper){if(!paper)return false;const e=enhParams(c,q);return e.need&&e.safe}
+const enhUI=d=>kidMode?'':`<label class="tgl"><input type="checkbox" id="enh" ${d.enh?'checked':''}><span><b>✨ Foto opfrissen</b><small>Papier weer wit, kleuren helderder</small></span></label>`;
 function warp(c,q){
   const D=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);let Wd=Math.max(D(q[0],q[1]),D(q[3],q[2])),Hd=Math.max(D(q[0],q[3]),D(q[1],q[2]));
   const k=Math.min(1,2200/Math.max(Wd,Hd));Wd=Math.max(1,Math.round(Wd*k));Hd=Math.max(1,Math.round(Hd*k));
@@ -589,7 +630,7 @@ function warp(c,q){
     const x0=u|0,y0=v|0,fx=u-x0,fy=v-y0,i0=(y0*sw+x0)*4,i1=i0+sw*4,di=(y*Wd+x)*4;
     for(let ch=0;ch<3;ch++){const a=sd[i0+ch]+(sd[i0+4+ch]-sd[i0+ch])*fx,b=sd[i1+ch]+(sd[i1+4+ch]-sd[i1+ch])*fx;dd[di+ch]=a+(b-a)*fy}dd[di+3]=255}}
   ox.putImageData(od,0,0);return o}
-function setupCrop(){const box=$('#crop'),c=draft.srcC;if(!box||!c)return;box.prepend(c);c.removeAttribute('style');
+function setupCrop(){const box=$('#crop'),c=srcOf(draft);if(!box||!c)return;box.prepend(c);c.removeAttribute('style');
   box.style.width=`min(100%, ${(48*c.width/c.height).toFixed(2)}vh)`;$('#cropSvg').setAttribute('viewBox',`0 0 ${c.width} ${c.height}`);updateCrop()}
 // Staat de uitsnede op de hele foto? (dan geen bolletjes tonen)
 function isFull(q,c){const F=[[0,0],[c.width,0],[c.width,c.height],[0,c.height]];return q.every((p,i)=>Math.abs(p[0]-F[i][0])<2&&Math.abs(p[1]-F[i][1])<2)}
@@ -615,7 +656,7 @@ async function saveDraft(){
     const a=await assets.upload(full);$('#prog')&&($('#prog').textContent='Bijna klaar…');const t=await assets.upload(thumb);
     let audio=null;if(d.audio){try{$('#prog')&&($('#prog').textContent='Verhaal bewaren…');audio=(await assets.upload(d.audio)).id}catch(e){}}
     let orig=null;if(d.srcC){try{$('#prog')&&($('#prog').textContent='Originele foto bewaren…');orig=(await assets.upload(await toJpeg(d.srcC,.85))).id}catch(e){}}
-    const id=uid();await db.collection('works').doc(id).set({kid:(d.kids&&d.kids[0])||d.kid,kids:d.kids&&d.kids.length?d.kids:[d.kid],kind:d.kind,title:d.title.trim().slice(0,60),date:d.date,img:a.id,thumb:t.id,ar:+(d.ar||0).toFixed(4),...(orig?{orig,qhand:!kidMode,quad:normQ(d.usedQ||[[0,0],[d.srcC.width,0],[d.srcC.width,d.srcC.height],[0,d.srcC.height]],d.srcC)}:{}),...(audio?{audio,audioDur:d.audioDur||0}:{}),fav:false,note:'',created:Date.now(),by:devId});
+    const id=uid();await db.collection('works').doc(id).set({kid:(d.kids&&d.kids[0])||d.kid,kids:d.kids&&d.kids.length?d.kids:[d.kid],kind:d.kind,title:d.title.trim().slice(0,60),date:d.date,img:a.id,thumb:t.id,ar:+(d.ar||0).toFixed(4),...(orig?{orig,qhand:!kidMode,quad:normQ(d.usedQ||[[0,0],[d.srcC.width,0],[d.srcC.width,d.srcC.height],[0,d.srcC.height]],d.srcC)}:{}),...(audio?{audio,audioDur:d.audioDur||0}:{}),fav:false,note:'',...(d.enh?{enh:true}:{}),created:Date.now(),by:devId});
     d.srcC=null;d.step='done'}
   catch(e){d.step='kind';drawAdd();$('#err').textContent='Ophangen lukte niet. Probeer het nog eens.';return}
   drawAdd()}
@@ -629,12 +670,12 @@ async function openRecrop(id){const w=works.find(x=>x.id===id);if(!w||!w.orig)re
     if(saved&&(w.qhand||isFull(saved,c)))d.quad=saved;     // door een ouder bekeken of hele foto: zo laten
     else{const res=detect(c);                             // automatisch gemaakt: opnieuw streng controleren
       if(res.ok)d.quad=saved&&!isFull(saved,c)?saved:res.q;else{d.quad=full;d.prevQ=saved&&!isFull(saved,c)?saved:res.q}}
-    d.whole=isFull(d.quad,c)}catch(e){d.srcC=null}
+    d.whole=isFull(d.quad,c);d.enh=!!w.enh}catch(e){d.srcC=null}
   if(draft===d){d.loading=false;drawAdd()}}
 async function saveRecrop(){const d=draft,w=works.find(x=>x.id===d.work);if(d.busy||!w||!d.srcC)return;d.busy=true;drawAdd();
-  try{await new Promise(r=>setTimeout(r,30));const c=warp(d.srcC,d.quad),out=await toJpeg(c,.88),th=await shrink(out,640,.8);
+  try{await new Promise(r=>setTimeout(r,30));const c=warp(srcOf(d),d.quad),out=await toJpeg(c,.88),th=await shrink(out,640,.8);
     const a=await assets.upload(out),t=await assets.upload(th);
-    await db.collection('works').doc(w.id).update({img:a.id,thumb:t.id,ar:+(c.height/c.width).toFixed(4),quad:normQ(d.quad,d.srcC),qhand:true});
+    await db.collection('works').doc(w.id).update({img:a.id,thumb:t.id,ar:+(c.height/c.width).toFixed(4),quad:normQ(d.quad,d.srcC),qhand:true,enh:!!d.enh});
     for(const old of [w.img,w.thumb])if(old&&old!==w.orig)assets.delete(old).catch(()=>{});
     d.srcC=null;close('ovAdd');openView(w.id)}
   catch(e){d.busy=false;drawAdd();$('#perr').textContent='Opslaan lukte niet. Probeer het nog eens.'}}
