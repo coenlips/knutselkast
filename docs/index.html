@@ -684,7 +684,7 @@ function recUI(){const d=draft;if(!canRec())return '';
   return `<div class="rec"><button class="recbtn" id="recgo">${MIC} ${kidMode?tellAbout(d.kind):'Verhaaltje inspreken'}</button></div>${d.recErr?`<p class="meta" style="text-align:center">${esc(d.recErr)}</p>`:''}`}
 const heartSvg=on=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 7 4.5c2.1 0 3.6 1.2 5 3 1.4-1.8 2.9-3 5-3 3.6 0 5.6 3.5 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z" fill="${on?'currentColor':'none'}" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>`;
 // Stickers en reacties
-const STK=[['ster','⭐'],['klap','👏'],['liefde','😍'],['beker','🏆'],['regenboog','🌈'],['eenhoorn','🦄'],['feest','🎉'],['raket','🚀']],STKE=Object.fromEntries(STK);
+const STK=[['ster','⭐'],['klap','👏'],['liefde','😍'],['beker','🏆'],['regenboog','🌈'],['eenhoorn','🦄'],['feest','🎉'],['raket','🚀'],['cheeta','🐆'],['race','🏎️']],STKE=Object.fromEntries(STK);
 const stkOf=w=>(Array.isArray(w.stickers)?w.stickers:[]).filter(k=>STKE[k]);
 const cmtOf=w=>Array.isArray(w.comments)?w.comments.filter(c=>c&&c.t):[];
 const stkRot=(id,i)=>{let h=11;for(const c of String(id)+i)h=(h*31+c.charCodeAt(0))|0;return (Math.abs(h)%31)-15};
