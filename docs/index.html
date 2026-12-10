@@ -252,6 +252,7 @@ label{display:block;font-weight:800;margin:14px 0 6px}
 .vimg.hg::before{z-index:4;pointer-events:none;top:-15px;width:118px;height:30px;margin-left:-59px}.vimg.hg.pin::before{width:24px;height:24px;margin-left:-12px;top:-8px}.vimg.hg.mag::before{width:36px;height:36px;margin-left:-18px;top:-13px}
 /* bij inzoomen valt het plakband/de punaise eraf, bij loslaten wordt hij er weer op gedrukt */
 .vimg.hg.nohang::before{opacity:0}
+.vimg.zsrc>*{opacity:0}
 .vimg.hg.loose::before{animation:hangfall .9s cubic-bezier(.55,0,.85,.55) forwards}
 .vimg.hg.restick::before{animation:hangstick .5s cubic-bezier(.3,1.6,.5,1) both}
 /* plakband wordt er rollend opgeplakt: een rolletje rolt van links naar rechts en laat het band achter */
@@ -1156,13 +1157,13 @@ const Z={on:false};
 function zOpen(){const g=$('#vgal'),im=g&&g.querySelector('img');if(Z.on||!im||!im.naturalWidth)return false;
   const r=g.getBoundingClientRect(),ir=im.getBoundingClientRect(),c=g.cloneNode(true);c.removeAttribute('id');c.querySelectorAll('button,.gdots').forEach(x=>x.remove());
   const ci=c.querySelector('img');ci.style.width=ir.width+'px';ci.style.height=ir.height+'px';ci.style.maxHeight='none';ci.style.maxWidth='none';ci.removeAttribute('loading');
-  c.querySelectorAll('.pop').forEach(x=>x.classList.remove('pop'));c.classList.remove('restick','nohang');c.classList.add('loose');g.classList.remove('restick');g.classList.add('nohang');
+  c.querySelectorAll('.pop').forEach(x=>x.classList.remove('pop'));c.classList.remove('restick','nohang');c.classList.add('loose');g.classList.remove('restick');g.classList.add('nohang','zsrc');
   const z=document.createElement('div');z.className='zoom';z.style.left=r.left+'px';z.style.top=r.top+'px';z.style.width=r.width+'px';z.appendChild(c);document.body.appendChild(z);
   Object.assign(Z,{on:true,el:z,src:g,s:1,tx:0,ty:0});return true}
 function zApply(anim){Z.el.style.transition=anim?'transform .3s cubic-bezier(.3,1.25,.5,1)':'none';Z.el.style.transform=`translate(${Z.tx}px,${Z.ty}px) scale(${Z.s})`}
 function zBase(p){const r=Z.src.getBoundingClientRect();Z.ox=r.left;Z.oy=r.top;Z.s0=Z.s;Z.tx0=Z.tx;Z.ty0=Z.ty;Z.d0=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1])||1;Z.m0=[(p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2]}
 function zRelease(){if(!Z.on)return;Z.on=false;const z=Z.el,g=Z.src;Z.s=1;Z.tx=0;Z.ty=0;zApply(true);
-  let done=false;const fin=()=>{if(done)return;done=true;z.remove();if(!Z.on&&g.classList.contains('nohang')){g.classList.remove('nohang');g.classList.add('restick')}repaintPpw()};z.addEventListener('transitionend',fin);setTimeout(fin,400)}
+  let done=false;const fin=()=>{if(done)return;done=true;z.remove();if(!Z.on)g.classList.remove('zsrc');if(!Z.on&&g.classList.contains('nohang')){g.classList.remove('nohang');g.classList.add('restick')}repaintPpw()};z.addEventListener('transitionend',fin);setTimeout(fin,400)}
 // iOS laat soms oude stukjes schaduw staan rond de foto; filter even uit en aan dwingt een nette hertekening.
 function repaintPpw(){const pp=$('#view .ppw');if(!pp)return;pp.style.filter='none';void pp.offsetWidth;requestAnimationFrame(()=>{pp.style.filter=''})}
 const zPts=e=>[...e.touches].map(t=>[t.clientX,t.clientY]);
