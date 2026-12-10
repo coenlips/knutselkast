@@ -827,12 +827,20 @@ async function loadCanvas(file,max){
     c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c}
   finally{URL.revokeObjectURL(url)}}
 const toJpeg=(c,q)=>new Promise((r,j)=>c.toBlob(b=>b?r(b):j(new Error('blob')),'image/jpeg',q));
+// Verkleinen in stapjes van de helft (elke browser middelt dan netjes) en daarna zelf licht vervagen.
+// Niet via ctx.filter: dat doet Safari op de iPhone niet, en dan geven houtnerven en papierstructuur te veel ruis.
+function smallPx(c,w,h){let src=c,sw=c.width,sh=c.height;
+  while(sw>w*2.2||sh>h*2.2){const nw=Math.max(w,Math.round(sw/2)),nh=Math.max(h,Math.round(sh/2)),t=document.createElement('canvas');t.width=nw;t.height=nh;const x=t.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(src,0,0,sw,sh,0,0,nw,nh);src=t;sw=nw;sh=nh}
+  const t=document.createElement('canvas');t.width=w;t.height=h;const x=t.getContext('2d',{willReadFrequently:true});x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(src,0,0,sw,sh,0,0,w,h);
+  const a=x.getImageData(0,0,w,h).data,b=new Uint8ClampedArray(a.length),o=new Uint8ClampedArray(a.length),K=[.25,.5,.25];
+  for(let y=0;y<h;y++)for(let X=0;X<w;X++)for(let ch=0;ch<4;ch++){let v=0;for(let k=-1;k<=1;k++){const xx=Math.min(w-1,Math.max(0,X+k));v+=a[(y*w+xx)*4+ch]*K[k+1]}b[(y*w+X)*4+ch]=v}
+  for(let y=0;y<h;y++)for(let X=0;X<w;X++)for(let ch=0;ch<4;ch++){let v=0;for(let k=-1;k<=1;k++){const yy=Math.min(h-1,Math.max(0,y+k));v+=b[(yy*w+X)*4+ch]*K[k+1]}o[(y*w+X)*4+ch]=v}
+  return o}
 function detect(c){
   // zoekt de vier lange rechte randen van het werkje (zoals een scan-app)
   const W=c.width,H=c.height,fb={q:[[W*.03,H*.03],[W*.97,H*.03],[W*.97,H*.97],[W*.03,H*.97]],ok:false};
   const sc=Math.min(1,320/Math.max(W,H)),w=Math.max(32,Math.round(W*sc)),h=Math.max(32,Math.round(H*sc)),n=w*h;
-  const t=document.createElement('canvas');t.width=w;t.height=h;const x=t.getContext('2d',{willReadFrequently:true});x.filter='blur(1.2px)';x.drawImage(c,0,0,w,h);
-  const px=x.getImageData(0,0,w,h).data;
+  const px=smallPx(c,w,h);
   // kleurgradiënt: per pixel het kanaal met de sterkste overgang
   const GX=new Float32Array(n),GY=new Float32Array(n),M=new Float32Array(n);
   for(let y=1;y<h-1;y++)for(let xx=1;xx<w-1;xx++){const i=y*w+xx;let bx=0,by=0,bm=0;
