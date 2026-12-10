@@ -72,6 +72,18 @@ body.kid .head h1{-webkit-user-select:none;user-select:none;-webkit-touch-callou
 .big{background:var(--sun);color:#1b1d2a;font-size:18px;min-height:52px;padding:0 24px;box-shadow:0 4px 0 #c99412}
 .big:active{transform:translateY(3px);box-shadow:0 1px 0 #c99412}
 .ghost{background:rgba(255,255,255,.14);color:#fff}
+.tl{max-width:1240px;margin:10px auto 0;display:flex;align-items:center;gap:12px}
+.tl[hidden]{display:none}
+.tle{font-size:12px;font-weight:800;color:var(--muted);flex:none;min-width:30px;text-align:center}
+.tlt{position:relative;flex:1;height:34px;touch-action:none;cursor:pointer;-webkit-user-select:none;user-select:none}
+.tlr{position:absolute;left:0;right:0;top:50%;height:6px;margin-top:-3px;border-radius:3px;background:rgba(255,255,255,.18)}
+.tlk{position:absolute;inset:0;pointer-events:none}.tlk i{position:absolute;top:50%;width:3px;height:12px;margin:-6px 0 0 -1.5px;border-radius:2px;background:rgba(255,255,255,.55)}
+.tlh{position:absolute;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:var(--sun);box-shadow:0 2px 0 #c99412,0 4px 10px rgba(0,0,0,.35);transition:left .25s,transform .12s;outline:none}
+.tlt.drag .tlh{transition:none;transform:scale(1.2)}
+.tlb{position:absolute;top:40px;transform:translateX(-50%);background:var(--sheet);color:var(--sink);border-radius:14px;padding:9px 13px;white-space:nowrap;font-size:13px;line-height:1.35;box-shadow:0 10px 26px rgba(5,10,50,.4);opacity:0;pointer-events:none;transition:opacity .15s;z-index:7;text-align:center}
+.tlb::before{content:'';position:absolute;top:-6px;left:calc(50% - 7px);width:14px;height:14px;background:inherit;border-radius:3px;transform:rotate(45deg)}
+.tlb b{display:block;font-size:15px}
+.tlt.drag .tlb{opacity:1}
 .bar{max-width:1240px;margin:auto;padding:8px max(5vw,16px) 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .who{display:flex;flex-wrap:wrap;gap:8px}.who button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 6px;border-radius:999px;border:2px solid #e3e5ee;background:#fff;color:#1b1d2a;font:inherit;font-weight:800;cursor:pointer}.who button.on{border-color:#1b1d2a;background:#1b1d2a;color:#fff}
 .chip{background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:0 14px 0 6px;display:inline-flex;align-items:center;gap:8px;font-weight:700}
@@ -330,7 +342,7 @@ body.needlogin .acts,body.needlogin .fab{display:none!important}
 </style>
 </head>
 <body><div class="sbar" aria-hidden="true"></div>
-<div class="head"><div class="headin"><div class="htxt"><h1>Onze knutselkast</h1><p id="sub">Even laden…</p></div><button class="hbtn parent" id="kidsBtn" aria-label="Instellingen" title="Instellingen"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M19.26 9.75 L22.00 9.97 L22.00 14.03 L19.26 14.25 L18.72 15.55 L20.50 17.64 L17.64 20.50 L15.55 18.72 L14.25 19.26 L14.03 22.00 L9.97 22.00 L9.75 19.26 L8.45 18.72 L6.36 20.50 L3.50 17.64 L5.28 15.55 L4.74 14.25 L2.00 14.03 L2.00 9.97 L4.74 9.75 L5.28 8.45 L3.50 6.36 L6.36 3.50 L8.45 5.28 L9.75 4.74 L9.97 2.00 L14.03 2.00 L14.25 4.74 L15.55 5.28 L17.64 3.50 L20.50 6.36 L18.72 8.45Z M15.2 12a3.2 3.2 0 1 0-6.4 0a3.2 3.2 0 1 0 6.4 0Z"/></svg></button><button class="hbtn parent" id="kidModeBtn" aria-label="Kindmodus aan" title="Kindmodus aan"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="currentColor"><circle cx="7.5" cy="8" r="3.6"/><path d="M2.6 20.5c0-3.4 2.2-5.6 4.9-5.6s4.9 2.2 4.9 5.6z"/><circle cx="16.8" cy="9.6" r="3"/><path d="M12.8 20.5c0-2.9 1.8-4.7 4-4.7s4 1.8 4 4.7z"/><circle cx="13.4" cy="7.6" r="1.5"/><circle cx="20.2" cy="7.6" r="1.5"/></svg></button><button class="kidonly hbtn" id="unlockBtn" aria-label="Ouders" title="Ouders"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="3" fill="currentColor"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="15" r="1.7" fill="var(--bg)"/><path d="M12 15.5v2.2" stroke="var(--bg)" stroke-width="1.8" stroke-linecap="round"/></svg></button></div></div>
+<div class="head"><div class="headin"><div class="htxt"><h1>Onze knutselkast</h1><p id="sub">Even laden…</p></div><button class="hbtn parent" id="kidsBtn" aria-label="Instellingen" title="Instellingen"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M19.26 9.75 L22.00 9.97 L22.00 14.03 L19.26 14.25 L18.72 15.55 L20.50 17.64 L17.64 20.50 L15.55 18.72 L14.25 19.26 L14.03 22.00 L9.97 22.00 L9.75 19.26 L8.45 18.72 L6.36 20.50 L3.50 17.64 L5.28 15.55 L4.74 14.25 L2.00 14.03 L2.00 9.97 L4.74 9.75 L5.28 8.45 L3.50 6.36 L6.36 3.50 L8.45 5.28 L9.75 4.74 L9.97 2.00 L14.03 2.00 L14.25 4.74 L15.55 5.28 L17.64 3.50 L20.50 6.36 L18.72 8.45Z M15.2 12a3.2 3.2 0 1 0-6.4 0a3.2 3.2 0 1 0 6.4 0Z"/></svg></button><button class="hbtn parent" id="kidModeBtn" aria-label="Kindmodus aan" title="Kindmodus aan"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="currentColor"><circle cx="7.5" cy="8" r="3.6"/><path d="M2.6 20.5c0-3.4 2.2-5.6 4.9-5.6s4.9 2.2 4.9 5.6z"/><circle cx="16.8" cy="9.6" r="3"/><path d="M12.8 20.5c0-2.9 1.8-4.7 4-4.7s4 1.8 4 4.7z"/><circle cx="13.4" cy="7.6" r="1.5"/><circle cx="20.2" cy="7.6" r="1.5"/></svg></button><button class="kidonly hbtn" id="unlockBtn" aria-label="Ouders" title="Ouders"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="3" fill="currentColor"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="15" r="1.7" fill="var(--bg)"/><path d="M12 15.5v2.2" stroke="var(--bg)" stroke-width="1.8" stroke-linecap="round"/></svg></button></div><div class="tl" id="tl" hidden><span class="tle" id="tlA"></span><div class="tlt" id="tlT"><div class="tlr"></div><div class="tlk" id="tlK"></div><div class="tlh" id="tlH" role="slider" tabindex="0" aria-label="Tijdlijn"></div><div class="tlb" id="tlB" aria-live="polite"></div></div><span class="tle" id="tlZ"></span></div></div>
 <header class="band top">
   <div class="acts">
     <button class="big" id="addBtn">+ Werkje toevoegen</button>
@@ -492,7 +504,49 @@ function applyMode(){document.body.classList.toggle('kid',kidMode);try{localStor
 
 // Alleen vervangen als de inhoud echt anders is (anders worden alle foto's steeds opnieuw getekend)
 function setHTML(el,h){if(el._kkH===h&&el._kkN&&el._kkN===el.firstElementChild)return;el.innerHTML=h;el._kkH=h;el._kkN=el.firstElementChild}
+/* ---------- tijdbalk: slepen door de tijd, met datum en leeftijd ---------- */
+const DAY=864e5;let tl={min:0,max:0,list:[],t:0,drag:false,lock:0};
+// leeftijd op een datum, bv. "4 jaar en 3 maanden" of "8 maanden"
+function ageAt(birth,date){if(!birth)return '';const b=pd(birth),d=date;let m=(d.getFullYear()-b.getFullYear())*12+d.getMonth()-b.getMonth();if(d.getDate()<b.getDate())m--;
+  if(m<0)return '';if(m<1)return 'net geboren';const y=Math.floor(m/12),r=m%12;
+  return y?`${y} jaar${r?` en ${r} ${r===1?'maand':'maanden'}`:''}`:`${r} ${r===1?'maand':'maanden'}`}
+function agesAt(date){const ks=(st.kid?kids.filter(k=>k.id===st.kid):kids).filter(k=>k.birth);
+  return ks.map(k=>{const a=ageAt(k.birth,date);return a?`${esc(k.name)} ${a}`:''}).filter(Boolean)}
+function drawTL(list){const el=$('#tl');if(!el)return;tl.list=list;
+  const ts=list.map(w=>pd(w.date).getTime()).filter(x=>!isNaN(x));if(!ts.length){el.hidden=true;return}
+  const mn=Math.min(...ts),mx=Math.max(...ts);
+  if(mx-mn<40*DAY){el.hidden=true;return}                     // alles binnen ruim een maand: geen tijdbalk nodig
+  el.hidden=false;tl.min=mn;tl.max=mx;
+  const y=t=>String(new Date(t).getFullYear());$('#tlA').textContent=y(mn);$('#tlZ').textContent=new Date(mx).getFullYear()===new Date().getFullYear()?'nu':y(mx);
+  const months=[...new Set(list.map(w=>String(w.date).slice(0,7)))];
+  $('#tlK').innerHTML=months.map(m=>`<i style="left:${(tlFrac(pd(m+'-15').getTime())*100).toFixed(2)}%"></i>`).join('');
+  if(!tl.t||tl.t<mn||tl.t>mx)tl.t=mx;setTL(tl.t);syncTLScroll()}
+const tlFrac=t=>tl.max>tl.min?Math.min(1,Math.max(0,(t-tl.min)/(tl.max-tl.min))):1;
+function setTL(t,bubble){tl.t=t;const f=tlFrac(t),h=$('#tlH');if(!h)return;h.style.left=(f*100)+'%';
+  const d=new Date(t);h.setAttribute('aria-valuetext',fmt(d.toISOString().slice(0,10)));
+  if(bubble){const b=$('#tlB'),ag=agesAt(d),w=$('#tlT').clientWidth;
+    b.innerHTML=`<b>${esc(d.toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'}))}</b>${ag.length?ag.join('<br>'):(kids.some(k=>k.birth)?'':'<span style="opacity:.6">Vul geboortedatums in bij Instellingen</span>')}`;
+    const bw=b.offsetWidth||180,x=Math.min(Math.max(f*w,bw/2-24),w-bw/2+24);b.style.left=x+'px'}}
+// naar de werkjes van die tijd: de maand op of vóór de gekozen datum
+function goTL(t){const ym=new Date(t).toISOString().slice(0,7),hs=[...document.querySelectorAll('h2.month[data-m]')];if(!hs.length)return;
+  const h=hs.find(x=>x.dataset.m<=ym)||hs[hs.length-1];const head=$('.head').getBoundingClientRect().bottom;
+  tl.lock=Date.now()+900;scrollTo({top:Math.max(0,h.getBoundingClientRect().top+scrollY-head-10),behavior:'smooth'});
+  const [yy,mm]=h.dataset.m.split('-').map(Number);setTL(Math.min(tl.max,Math.max(tl.min,new Date(yy,mm-1,15).getTime())))}
+// bij gewoon scrollen loopt het bolletje mee
+function syncTLScroll(){if(tl.drag||Date.now()<tl.lock||$('#tl').hidden)return;const head=$('.head').getBoundingClientRect().bottom;
+  const hs=[...document.querySelectorAll('h2.month[data-m]')];if(!hs.length)return;let cur=hs[0];
+  for(const h of hs){if(h.getBoundingClientRect().top<=head+60)cur=h;else break}
+  if(scrollY<20){setTL(tl.max);return}
+  const ws=tl.list.filter(w=>String(w.date).slice(0,7)===cur.dataset.m).map(w=>pd(w.date).getTime());if(ws.length)setTL(Math.max(...ws))}
+{let raf=0;addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;syncTLScroll()})},{passive:true})}
+{const T=$('#tlT');const at=e=>{const r=T.getBoundingClientRect();return tl.min+Math.min(1,Math.max(0,(e.clientX-r.left)/r.width))*(tl.max-tl.min)};
+  T.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();tl.drag=true;T.classList.add('drag');try{T.setPointerCapture(e.pointerId)}catch(err){}setTL(at(e),true)});
+  T.addEventListener('pointermove',e=>{if(tl.drag)setTL(at(e),true)});
+  const end=e=>{if(!tl.drag)return;tl.drag=false;T.classList.remove('drag');goTL(tl.t)};
+  T.addEventListener('pointerup',end);T.addEventListener('pointercancel',end);
+  $('#tlH').addEventListener('keydown',e=>{const k={ArrowLeft:-30,ArrowRight:30,PageDown:-365,PageUp:365}[e.key];if(!k)return;e.preventDefault();setTL(Math.min(tl.max,Math.max(tl.min,tl.t+k*DAY)));goTL(tl.t)})}
 function render(){
+  {const t=$('#tl');if(t)t.hidden=true}
   if(pendingOpen&&ready){const id=pendingOpen;if(works.some(w=>w.id===id)){pendingOpen='';setTimeout(()=>openView(id),0)}}
   const n=works.length;
   $('#sub').textContent=(familyName&&ready?familyName+' · ':'')+(failed?'Opslaan werkt hier niet':!ready?'Even laden…':n?`${n} ${n===1?'werkje':'werkjes'} van ${kids.length} ${kids.length===1?'kind':'kinderen'}`:'Nog leeg – hang het eerste werkje op!');
@@ -515,7 +569,8 @@ function render(){
   const card=w=>{const a=arOf(w);const hg=hangOf(w.id);return `<button class="card${hg.cls}" data-w="${esc(w.id)}" style="--r:${rot(w.id)};--hc:${hg.color}"><span class="pic${photosOf(w).length>1?' more':''}"><img loading="lazy" decoding="async" alt="${esc(w.title||kindName(w.kind))}" src="${src(w.thumb||w.img)}" style="${a?`aspect-ratio:1/${a.toFixed(4)};`:''}${deckle(a,w.id)}">${stkOf(w).length?`<span class="stk" aria-label="${stkOf(w).length} stickers">${stkHTML(w,4)}</span>`:''}</span>${w.fav?'<span class="heart">♥</span>':''}${w.audio?`<span class="snd" aria-label="Met verhaaltje">${SPK}</span>`:''}<span class="cap">${dots(kidsOf(w))}<b>${esc(w.title||kindName(w.kind))}</b>${photosOf(w).length>1?`<span class="cntb" aria-label="${photosOf(w).length} foto's">${STACK}${photosOf(w).length}</span>`:''}${cmtOf(w).length?`<span class="cmtb" aria-label="${cmtOf(w).length} reacties">${BUBBLE}${cmtOf(w).length}</span>`:''}</span></button>`};
   setHTML($('#main'),Object.entries(groups).map(([m,ws])=>{const cols=Array.from({length:NC},()=>({h:0,items:[]}));
     for(const w of ws){const c=cols.reduce((a,b)=>b.h<a.h-.01?b:a);c.items.push(w);c.h+=(arOf(w)||1.25)+.2}
-    return `<h2 class="month">${esc(m)}</h2><div class="wall">${cols.map(c=>`<div class="col">${c.items.map(card).join('')}</div>`).join('')}</div>`}).join(''));
+    return `<h2 class="month" data-m="${esc(String(ws[0].date||'').slice(0,7))}">${esc(m)}</h2><div class="wall">${cols.map(c=>`<div class="col">${c.items.map(card).join('')}</div>`).join('')}</div>`}).join(''));
+  drawTL(list);
 }
 
 $('#bar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
@@ -959,16 +1014,22 @@ $('#view').addEventListener('click',async e=>{const b=e.target.closest('button')
 
 /* ---------- kinderen beheren ---------- */
 let newColor=COLORS[0];
-let kidForm=false,logoutSure=false,logoutT=0;
-function openKids(){logoutSure=false;newColor=COLORS[kids.length%COLORS.length];kidForm=false;if(pair&&Date.now()>pair.until)pair=null;drawKids();open('ovKids');checkPush()}
+let kidEdit='',kidForm=false,logoutSure=false,logoutT=0;
+function openKids(){logoutSure=false;kidEdit='';newColor=COLORS[kids.length%COLORS.length];kidForm=false;if(pair&&Date.now()>pair.until)pair=null;drawKids();open('ovKids');checkPush()}
 function drawKids(){const gi=(ico,bg)=>`<span class="gi" style="background:${bg}">${ico}</span>`;
   $('#kidsSheet').innerHTML=`<button class="x" id="kx" aria-label="Sluiten">✕</button><h2>Instellingen</h2>
   <p class="gh">Kinderen</p><div class="grp">
-  ${kids.map(k=>{const c=works.filter(w=>kidsOf(w).includes(k.id)).length;return `<div class="gr">${dot(k)}<span class="gt"><b>${esc(k.name)}</b></span><span class="gv">${c} ${c===1?'werkje':'werkjes'}</span>${c?'':`<button class="gx" data-rm="${esc(k.id)}" aria-label="${esc(k.name)} verwijderen" title="Verwijderen">${ICO.trash}</button>`}</div>`}).join('')}
+  ${kids.map(k=>{const c=works.filter(w=>kidsOf(w).includes(k.id)).length;
+    if(kidEdit===k.id)return `<div class="gr">${dot({...k,color:newColor})}<span class="gt"><b>${esc(k.name)} aanpassen</b></span></div><div class="gform"><label for="kn">Naam</label><input class="f" id="kn" maxlength="24" value="${esc(k.name)}" autocomplete="off">
+      <label for="kb">Geboortedatum</label>${dateField('kb',k.birth||'')}
+      <label>Kleur</label><div class="cols">${COLORS.map(x=>`<button style="background:${x}" data-c="${x}" class="${x===newColor?'on':''}" aria-label="Kleur ${x}"></button>`).join('')}</div>
+      <div class="row">${c?'':`<button class="danger" data-rm="${esc(k.id)}">Verwijderen</button>`}<button class="sec" id="kcancel">Annuleren</button><span class="grow"></span><button class="big" id="ksave" data-id="${esc(k.id)}">Opslaan</button></div></div>`;
+    return `<button class="gr" data-kedit="${esc(k.id)}">${dot(k)}<span class="gt"><b>${esc(k.name)}</b><small>${k.birth?esc(ageAt(k.birth,new Date())||fmt(k.birth)):'Tik om een geboortedatum in te vullen'}</small></span><span class="gv">${c} ${c===1?'werkje':'werkjes'}</span><span class="gch">${ICO.chev}</span></button>`}).join('')}
   ${kidForm?`<div class="gform"><label for="kn">Naam</label><input class="f" id="kn" maxlength="24" placeholder="Voornaam" autocomplete="off">
+    <label for="kb">Geboortedatum <span class="meta">(voor de leeftijd op de tijdbalk)</span></label>${dateField('kb','')}
     <label>Kleur</label><div class="cols">${COLORS.map(c=>`<button style="background:${c}" data-c="${c}" class="${c===newColor?'on':''}" aria-label="Kleur ${c}"></button>`).join('')}</div>
     <div class="row"><button class="sec" id="kcancel">Annuleren</button><span class="grow"></span><button class="big" id="kadd">Toevoegen</button></div></div>`
-   :`<button class="gr" id="kopen">${gi(ICO.plus,'#f2b705')}<span class="gt"><b>Kind toevoegen</b>${kids.length?'':'<small>Nog niemand toegevoegd.</small>'}</span><span class="gch">${ICO.chev}</span></button>`}
+   :kidEdit?'':`<button class="gr" id="kopen">${gi(ICO.plus,'#f2b705')}<span class="gt"><b>Kind toevoegen</b>${kids.length?'':'<small>Nog niemand toegevoegd.</small>'}</span><span class="gch">${ICO.chev}</span></button>`}
   </div><p class="meta" id="kerr"></p>
   <p class="gh">Kindmodus</p><div class="grp"><button class="gr" id="kcode">${gi(ICO.key,'#7b5cff')}<span class="gt"><b>Ouder-code</b><small>${lock?'Terug naar oudermodus: houd de titel “Onze knutselkast” even ingedrukt.':'Nog geen code. Je kiest er een als je de kindmodus aanzet.'}</small></span><span class="gv">${lock?'Wijzigen':'Instellen'}</span><span class="gch">${ICO.chev}</span></button></div>
   ${API?`<p class="gh">Dit toestel</p><div class="grp">${pushUI()}${pairUI()}<button class="gr${logoutSure?' warn':''}" id="klogout">${gi(ICO.out,logoutSure?'#e5385a':'#8a90a6')}<span class="gt"><b>${logoutSure?'Zeker weten? Tik nog een keer':'Uitloggen'}</b><small>${familyName?'Ingelogd als '+esc(familyName)+'.':'Ingelogd.'}</small></span></button></div>`:''}
@@ -980,16 +1041,19 @@ $('#kidsSheet').addEventListener('click',async e=>{const b=e.target.closest('but
   if(b.id==='kpair'){b.disabled=true;try{await makePair()}catch(err){const p=$('#kerr');if(p)p.textContent='Koppelcode maken lukte niet: '+err.message}drawKids();const pb=$('.pairbox');if(pb)pb.scrollIntoView({block:'center',behavior:'smooth'});return}
   if(b.id==='kpairx'){pair=null;clearInterval(pairTimer);drawKids();return}
   if(b.id==='kpush'){b.disabled=true;const was=b.dataset.on;try{if(was)await pushOff();else await pushOn()}catch(err){const p=$('#kerr');if(p)p.textContent='Meldingen aanzetten lukte niet: '+err.message}drawKids();return}
-  if(b.id==='kopen'){kidForm=true;drawKids();const i=$('#kn');if(i)i.focus();return}
-  if(b.id==='kcancel'){kidForm=false;drawKids();return}
+  if(b.dataset.kedit){const k=kids.find(x=>x.id===b.dataset.kedit);if(!k)return;kidEdit=k.id;kidForm=false;newColor=k.color||COLORS[0];drawKids();return}
+  if(b.id==='ksave'){const n=$('#kn').value.trim();if(!n){$('#kn').focus();return}const bd=$('#kb').value||'';
+    try{await db.collection('kids').doc(b.dataset.id).update({name:n.slice(0,24),color:newColor,birth:bd});kidEdit='';drawKids();render()}catch(err){$('#kerr').textContent='Opslaan lukte niet.'}return}
+  if(b.id==='kopen'){kidEdit='';kidForm=true;drawKids();const i=$('#kn');if(i)i.focus();return}
+  if(b.id==='kcancel'){kidForm=false;kidEdit='';drawKids();return}
   if(b.id==='klogout'){if(!logoutSure){logoutSure=true;drawKids();clearTimeout(logoutT);logoutT=setTimeout(()=>{logoutSure=false;if($('#ovKids').classList.contains('open'))drawKids()},5000);return}
     try{await fetch(API+'?a=logout',{method:'POST',headers:{Authorization:'Bearer '+token}})}catch(err){}
     try{localStorage.removeItem('kk-token');localStorage.removeItem('kk-lock');localStorage.removeItem('kk-kidmode')}catch(err){}location.reload();return}
-  if(b.dataset.c){const n=$('#kn').value;newColor=b.dataset.c;drawKids();$('#kn').value=n;return}
+  if(b.dataset.c){const n=$('#kn').value,bd=$('#kb')?$('#kb').value:'';newColor=b.dataset.c;drawKids();$('#kn').value=n;if($('#kb')&&bd){$('#kb').value=bd;$('#kb').dispatchEvent(new Event('input',{bubbles:true}))}return}
   try{
-    if(b.dataset.rm){await db.collection('kids').doc(b.dataset.rm).delete()}
+    if(b.dataset.rm){await db.collection('kids').doc(b.dataset.rm).delete();kidEdit='';drawKids()}
     if(b.id==='kadd'){const n=$('#kn').value.trim();if(!n){$('#kn').focus();return}
-      kidForm=false;await db.collection('kids').doc(uid()).set({name:n.slice(0,24),color:newColor,order:Date.now()});newColor=COLORS[(kids.length+1)%COLORS.length];drawKids()}
+      const bd=$('#kb')?$('#kb').value:'';kidForm=false;await db.collection('kids').doc(uid()).set({name:n.slice(0,24),color:newColor,order:Date.now(),...(bd?{birth:bd}:{})});newColor=COLORS[(kids.length+1)%COLORS.length];drawKids()}
   }catch(err){$('#kerr').textContent=db?'Opslaan lukte niet.':'Opslaan werkt hier niet.'}});
 
 /* ---------- kindmodus & ouder-code ---------- */
