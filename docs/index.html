@@ -131,6 +131,9 @@ main{max-width:1240px;margin:auto;padding:8px max(5vw,16px) 80px}
 .kinds button.on{background:var(--sun);color:#1b1d2a}
 .kinds svg{width:44px;height:44px}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;align-items:center}
+.vacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 10px;margin-top:12px}
+.vacts>*{min-height:52px;padding:6px 10px;font-size:16px;font-weight:800;line-height:1.15;text-align:center;display:flex;align-items:center;justify-content:center;border-radius:14px;text-decoration:none}
+@media(max-width:600px){.vacts{grid-template-columns:1fr 1fr;gap:12px 8px}.vacts>*{font-size:15px;min-height:48px}.vacts>:last-child:nth-child(odd){grid-column:1/-1}}
 .row .grow{flex:1}
 label{display:block;font-weight:800;margin:14px 0 6px}
 .f{width:100%;min-height:48px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:transparent;color:var(--sink)}
@@ -155,7 +158,7 @@ label{display:block;font-weight:800;margin:14px 0 6px}
 .pairnote{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;background:#fff;color:#1b1d2a;border-radius:18px;padding:16px 18px;box-shadow:0 10px 30px rgba(5,10,50,.45);max-width:520px;margin:0 auto}
 .pairnote p{margin:0 0 10px}
 .row>button,.row>a{white-space:nowrap;min-height:52px;font-size:17px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;border-radius:14px;font-weight:800;text-decoration:none}
-.row .sec{box-shadow:0 4px 0 #c3c6d6}.row .danger{box-shadow:0 4px 0 #b3203f}
+.row .sec,.vacts .sec{box-shadow:0 4px 0 #c3c6d6}.row .danger{box-shadow:0 4px 0 #b3203f}
 .ask{margin:18px 0 0;font-weight:800;text-align:center}
 .ppw{display:flex;justify-content:center;filter:drop-shadow(0 6px 8px rgba(5,10,50,.3)) drop-shadow(0 1px 1px rgba(5,10,50,.25))}
 .vimg{position:relative;max-width:100%}
@@ -244,7 +247,7 @@ body.kid .parent{display:none!important}
  .kidbtn{min-height:120px;font-size:19px}.kidbtn .dot{width:60px;height:60px;font-size:30px}
  .cam{min-height:160px;font-size:19px}.cam svg{width:52px;height:52px}
  .kinds button{min-height:96px;font-size:15px}.kinds svg{width:36px;height:36px}
- .row .big,.row .sec,.row .danger{flex:1}.row .grow{display:none}
+ .row .big,.row .sec,.row .danger{flex:1 1 auto}.row .grow{display:none}
  .view .ppw img{max-height:max(180px,min(62vh,calc(100vh - 290px)));max-height:max(180px,min(62vh,calc(100dvh - 290px)))}
 }
 header.top{display:none}
@@ -774,7 +777,7 @@ function drawView(){
   ${w.audio?`<button class="big story" data-story="${esc(w.id)}" data-on="Stop" data-off="Luister naar het verhaal">${SPK}<span class="sl">Luister naar het verhaal</span></button>`:''}${viewRecUI(w)}
   <p class="meta" style="display:flex;align-items:center; gap:8px;margin-top:12px">${dots(wk)}${esc(namesOf(wk))} · ${esc(kindName(w.kind))} · ${esc(fmt(w.date))}</p>${socialUI(w)}
   ${kids.length>1?`<div class="parent"><p class="meta" style="margin:10px 0 6px">Van wie is dit werkje?</p><div class="who">${kids.map(x=>`<button class="${wk.includes(x.id)?'on':''}" data-kid="${esc(x.id)}" aria-pressed="${wk.includes(x.id)}">${dot(x)}${esc(x.name)}</button>`).join('')}</div></div>`:''}
-  <div class="parent">${venh.work===w.id&&venh.busy?`<p class="meta wait" style="margin:12px 0 0">${venh.on?'Foto opfrissen…':'Foto terugzetten…'}</p>`:vidx?'':`<label class="tgl"><input type="checkbox" id="venh" ${w.enh?'checked':''}><span><b>✨ Foto opfrissen</b><small>Papier weer wit, kleuren helderder</small></span></label>${venh.work===w.id&&venh.err?`<p class="meta">${esc(venh.err)}</p>`:''}`}<div class="row" style="margin-top:10px">${vadd.busy&&vadd.work===w.id?'<button class="sec" disabled style="opacity:.6">Foto toevoegen…</button>':photosOf(w).length<MAXPH?'<button class="sec" id="vadd">+ Foto</button>':''}${vidx>0?'<button class="sec" id="vpdel">Deze foto weghalen</button>':''}${w.orig&&!vidx?'<button class="sec" id="vcrop">Uitsnede aanpassen</button>':''}<a class="sec" href="${src(photosOf(w)[vidx].img)}" target="_blank" rel="noopener">Volledige foto</a></div>${w.audio&&canRec()?'<div class="row" style="margin-top:10px"><button class="sec" id="vrecgo">Opnieuw inspreken</button><button class="sec" id="vaudel">Verhaaltje weghalen</button></div>':w.audio?'<div class="row" style="margin-top:10px"><button class="sec" id="vaudel">Verhaaltje weghalen</button></div>':''}<label for="et">Titel</label><input class="f" id="et" maxlength="60" value="${esc(w.title)}">
+  <div class="parent">${venh.work===w.id&&venh.busy?`<p class="meta wait" style="margin:12px 0 0">${venh.on?'Foto opfrissen…':'Foto terugzetten…'}</p>`:vidx?'':`<label class="tgl"><input type="checkbox" id="venh" ${w.enh?'checked':''}><span><b>✨ Foto opfrissen</b><small>Papier weer wit, kleuren helderder</small></span></label>${venh.work===w.id&&venh.err?`<p class="meta">${esc(venh.err)}</p>`:''}`}<div class="vacts">${vadd.busy&&vadd.work===w.id?'<button class="sec" disabled style="opacity:.6">Foto toevoegen…</button>':photosOf(w).length<MAXPH?'<button class="sec" id="vadd">+ Foto</button>':''}${vidx>0?'<button class="sec" id="vpdel">Foto weghalen</button>':''}${w.orig&&!vidx?'<button class="sec" id="vcrop">Uitsnede</button>':''}<a class="sec" href="${src(photosOf(w)[vidx].img)}" target="_blank" rel="noopener">Volledige foto</a>${w.audio&&canRec()?'<button class="sec" id="vrecgo">Opnieuw inspreken</button>':''}${w.audio?'<button class="sec" id="vaudel">Verhaal weghalen</button>':''}</div><label for="et">Titel</label><input class="f" id="et" maxlength="60" value="${esc(w.title)}">
   <label for="ed">Datum</label>${dateField('ed',w.date)}
   <label for="es">Soort</label><select class="f" id="es"><option value="" ${w.kind?'':'selected'}>Geen soort</option>${KINDS.map(([v,n])=>`<option value="${v}" ${w.kind===v?'selected':''}>${n}</option>`).join('')}</select>
   <label for="en">Notitie <span class="meta">(bv. wat je kind erover vertelde)</span></label><textarea class="f" id="en" rows="2" maxlength="400">${esc(w.note)}</textarea>
