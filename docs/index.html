@@ -151,6 +151,8 @@ main{max-width:1240px;margin:auto;padding:8px max(5vw,16px) 80px}
 .stage{--stg:clamp(200px,calc(100vh - 340px),600px);height:var(--stg);display:flex;align-items:center;justify-content:center;margin:14px 0 0}
 @supports(height:100svh){.stage{--stg:clamp(200px,calc(100svh - 340px),600px)}}
 @media(min-width:601px){.stage{--stg:clamp(200px,calc(100vh - 420px),600px)}@supports(height:100svh){.stage{--stg:clamp(200px,calc(100svh - 420px),600px)}}}
+.stage.s2{--stg:clamp(150px,calc(100vh - 375px),600px)}@supports(height:100svh){.stage.s2{--stg:clamp(150px,calc(100svh - 375px),600px)}}
+@media(min-width:601px){.stage.s2{--stg:clamp(200px,calc(100vh - 440px),600px)}@supports(height:100svh){.stage.s2{--stg:clamp(200px,calc(100svh - 440px),600px)}}}
 .stage .crop{margin:0}.stage .wait,.stage>.meta{margin:0}
 .ctabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--line);border-radius:16px;padding:4px;margin-top:16px}
 .ctabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;padding:4px 2px;border-radius:12px;background:none;color:var(--sink);font-size:13px;font-weight:800;box-shadow:none;opacity:.7}
@@ -622,17 +624,19 @@ const cropBox=()=>`<div class="crop${draft.cm==='r'?' rectm':draft.whole?' whole
 const rotUI=d=>`<div class="rotr"><button id="rot0" aria-label="Recht zetten" title="Recht zetten">${ROT}</button><input type="range" id="rotr" min="-45" max="45" step="0.5" value="${d.rect.a}" aria-label="Foto draaien"><output id="rotv">${fmtA(d.rect.a)}</output></div>`;
 // Scherm "Uitsnede aanpassen": vaste maat (foto-vlak, tabbladen en paneel zijn altijd even hoog), zodat niets verspringt.
 const cTabOf=d=>d.cm==='r'?'r':d.whole?'w':'q';
-function recropUI(d){const ok=d.srcC&&!d.loading,t=ok?cTabOf(d):'',dis=ok?'':' disabled';
+function cropTools(d,wait,cls=''){const ok=d.srcC&&!d.loading,t=ok?cTabOf(d):'',dis=ok?'':' disabled';
   const tab=(k,ic,l)=>`<button data-ct="${k}" class="${t===k?'on':''}" aria-pressed="${t===k}"${dis}>${ic}<span>${l}</span></button>`;
   let pn='';
   if(ok){if(t==='q')pn=`<p class="meta">Sleep de gele bolletjes naar de hoeken van het werkje.</p><button class="sec small" id="cauto">${ICO.magic}Zoek rand</button>`;
     else if(t==='r')pn=rotUI(d);
     else pn=`<p class="meta">De hele foto wordt bewaard, zonder uitsnijden.</p>`}
-  return `<h2>Uitsnede aanpassen</h2>
-  <div class="stage">${d.loading?`<p class="wait">Originele foto laden…</p>`:d.srcC?cropBox():`<p class="meta">De originele foto kon niet geladen worden.</p>`}</div>
-  <div class="ctabs" role="group" aria-label="Uitsnede">${tab('q',IC('<path d="M5 5.5l14-1.5 1.5 15L4 19.5z"/>'),'Hoeken')}${tab('r',IC('<rect x="3.5" y="6" width="17" height="12" rx="1.5"/>'),'Rechthoek')}${tab('w',ICO.full,'Hele foto')}<button id="cenh" class="ctog${ok&&d.enh?' act':''}" aria-pressed="${!!(ok&&d.enh)}" title="Papier weer wit, kleuren helderder"${dis}>${ICO.magic}<span>${d.busy?'Bezig…':'Opfrissen'}</span></button></div>
-  <div class="cpanel">${pn}</div>
-  <div class="row crow"><button class="sec" id="ax">Annuleren</button><span class="grow"></span><button class="big" id="rsave"${dis}>${d.busy?'Bezig…':'Opslaan'}</button></div><p class="meta" id="perr"></p>`}
+  return `<div class="stage${cls}">${d.loading?`<p class="wait">${wait}</p>`:d.srcC?cropBox():`<p class="meta">De originele foto kon niet geladen worden.</p>`}</div>
+  <div class="ctabs" role="group" aria-label="Uitsnede">${tab('q',IC('<path d="M5 5.5l14-1.5 1.5 15L4 19.5z"/>'),'Hoeken')}${tab('r',IC('<rect x="3.5" y="6" width="17" height="12" rx="1.5"/>'),'Rechthoek')}${tab('w',ICO.full,'Hele foto')}<button id="cenh" class="ctog${ok&&d.enh?' act':''}" aria-pressed="${!!(ok&&d.enh)}" title="Papier weer wit, kleuren helderder"${dis}>${ICO.magic}<span>${d.enhBusy?'Bezig…':'Opfrissen'}</span></button></div>
+  <div class="cpanel">${pn}</div>`}
+const busyL=(d,l)=>d.busy&&!d.enhBusy?'Bezig…':l;
+function recropUI(d){const dis=d.srcC&&!d.loading?'':' disabled';
+  return `<h2>Uitsnede aanpassen</h2>${cropTools(d,'Originele foto laden…')}
+  <div class="row crow"><button class="sec" id="ax">Annuleren</button><span class="grow"></span><button class="big" id="rsave"${dis}>${busyL(d,'Opslaan')}</button></div><p class="meta" id="perr"></p>`}
 // Uitsnijden met 4 losse hoeken, of met een rechte rechthoek waarbij de foto eronder draait (zoals in Foto's op de iPhone).
 const modeUI=d=>kidMode?'':`<div class="cmode" role="group" aria-label="Soort uitsnede"><button data-cm="q" class="${d.cm!=='r'?'on':''}" aria-pressed="${d.cm!=='r'}">${IC('<path d="M5 5.5l14-1.5 1.5 15L4 19.5z"/>')}4 hoeken</button><button data-cm="r" class="${d.cm==='r'?'on':''}" aria-pressed="${d.cm==='r'}">${IC('<rect x="3.5" y="6" width="17" height="12" rx="1.5"/>')}Rechthoek</button></div>`;
 const ROT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4v4.5H9"/></svg>';
@@ -719,6 +723,9 @@ function drawAdd(){
      <div class="row"><button class="sec" id="solo">Alleen gemaakt</button><span class="grow"></span><button class="big" id="wnext" ${d.kids.length?'':'disabled style="opacity:.5"'}>Verder</button></div>`
    :`<h2>Wie ben jij?</h2><div class="kids">${kids.map(k=>`<button class="kidbtn" data-kid="${esc(k.id)}">${dot(k)}${esc(k.name)}</button>`).join('')}</div>${kids.length>1?`<p style="margin:16px 0 0;text-align:center"><button class="sec samen" id="samen">${TWO} Samen gemaakt</button></p>`:''}`;
   else if(d.step==='recrop')h+=recropUI(d);
+  else if(d.step==='photo'&&!kidMode&&(d.srcC||d.loading)){const ok=d.srcC&&!d.loading,dis=ok?'':' disabled';
+    h+=`${canRec()?`<button class="x xmic" id="tomic" aria-label="Verhaaltje inspreken" title="Verhaaltje inspreken"${dis}>${MIC}</button>`:''}<button class="x xpen" id="extra" aria-label="Soort en titel" title="Soort en titel"${dis}>${PEN}</button><h2 style="padding-right:${canRec()?166:110}px">${dots(dk)} Werkje van ${esc(namesOf(dk))}</h2>${cropTools(d,'Even kijken waar de tekening is…',' s2')}
+    <div class="row crow"><button class="sec" id="again"${dis}>Opnieuw</button><button class="sec" id="padd"${dis}>+ Foto</button><span class="grow"></span><button class="big" id="next"${dis}>${busyL(d,'Ophangen!')}</button></div><p class="meta" id="perr"></p>`}
   else if(d.step==='photo')h+=`${d.srcC&&!d.loading?`${canRec()?`<button class="x xmic" id="tomic" aria-label="Verhaaltje inspreken" title="Verhaaltje inspreken">${MIC}</button>`:''}<button class="x xpen" id="extra" aria-label="Soort en titel" title="Soort en titel">${PEN}</button>`:''}<h2 style="padding-right:${d.srcC&&!d.loading?(canRec()?166:110):56}px">${dots(dk)} ${kidMode?`Hoi ${esc(namesOf(dk))}! ${d.srcC?'Klopt de rand?':'Kies een foto'}`:`Werkje van ${esc(namesOf(dk))}`}</h2>`+(d.loading?`<p class="wait">${kidMode?'Even knippen…':'Even kijken waar je tekening is…'}</p>`:d.srcC?`<p class="meta" style="margin:0">${d.cm==='r'?'Draai de foto recht met de schuif en sleep de hoeken of de rechthoek.':d.whole?'De hele foto wordt bewaard.':'Sleep de gele bolletjes naar de hoeken van je werkje.'}</p>${cropUI()}${enhUI(d)}<div class="row"><button class="sec" id="again">Opnieuw</button>${d.cm==='r'?'':`<button class="sec" id="whole">${d.whole?'Uitsnijden':'Hele foto'}</button>`}<button class="sec" id="padd">+ Foto</button><span class="grow"></span><button class="big" id="next">${d.busy?'Bezig…':'Ophangen!'}</button></div><p class="meta" id="perr"></p>`:`<div class="pick"><button class="cam" data-src="cam">${CAM}Camera</button><button class="cam" data-src="file">${LIB}Uit mijn foto's</button></div><div class="row"><button class="sec" id="back">Terug</button></div>`);
   else if(d.step==='kind')h+=`${d.extra?'':`<button class="x xpen" id="extra" aria-label="Soort en titel" title="Soort en titel">${PEN}</button>`}<h2 style="padding-right:${d.extra?56:110}px">${kidMode?'Mooi gemaakt!':'Klaar om op te hangen?'}</h2>${d.outUrl?`<div class="ppw"><img class="mini${d.extra?'':' prev'}" src="${d.outUrl}" alt="Jouw werkje" style="${deckle(d.ar,'nieuw')}"></div>${enhUI(d)}`:''}${moreUI(d)}
    ${d.extra?`<label>Wat is het? <span class="meta">(mag je overslaan)</span></label><div class="kinds">${KINDS.map(([v,n])=>`<button data-kind="${v}" class="${d.kind===v?'on':''}">${ICON[v]}${n}</button>`).join('')}</div>
@@ -759,7 +766,7 @@ $('#add').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
       else if(t==='r'){unwhole();d.cm='r';qToR(d);localStorage.setItem('kk-cm','r')}
       else if(t==='w'){d.cm='q';if(!isFull(d.quad,c))d.prevQ=d.quad.map(p=>[...p]);d.quad=[[0,0],[c.width,0],[c.width,c.height],[0,c.height]];d.whole=true}}
     drawAdd();return}
-  else if(b.id==='cenh'){if(d.busy||!d.srcC)return;d.enh=!d.enh;d.busy=true;drawAdd();setTimeout(()=>{try{srcOf(d)}catch(err){}d.busy=false;drawAdd()},30);return}
+  else if(b.id==='cenh'){if(d.busy||!d.srcC)return;d.enh=!d.enh;d.busy=d.enhBusy=true;drawAdd();setTimeout(()=>{try{srcOf(d)}catch(err){}d.busy=d.enhBusy=false;drawAdd()},30);return}
   else if(b.id==='cauto'){const res=detect(d.srcC);if(res.ok){d.quad=res.q;d.whole=false;updateCrop()}else{const e=$('.cpanel .meta');if(e)e.textContent='Geen duidelijke rand gevonden. Sleep de bolletjes zelf.'}return}
   else if(b.id==='rot0'){if(d.rect){d.rect.a=0;const r=$('#rotr');if(r)r.value=0;updateCrop()}return}
   else if(b.id==='whole'){const c=d.srcC;if(!d.whole){d.prevQ=d.quad;d.quad=[[0,0],[c.width,0],[c.width,c.height],[0,c.height]];d.whole=true}else{d.quad=d.prevQ&&!isFull(d.prevQ,c)?d.prevQ:detect(c).q;d.whole=false}drawAdd();updateCrop();return}
