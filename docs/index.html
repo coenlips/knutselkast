@@ -246,9 +246,9 @@ label{display:block;font-weight:800;margin:14px 0 6px}
 .row>button,.row>a{white-space:nowrap;min-height:52px;font-size:17px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;border-radius:14px;font-weight:800;text-decoration:none}
 .row .sec,.vacts .sec{box-shadow:0 4px 0 #c3c6d6}.row .danger{box-shadow:0 4px 0 #b3203f}
 .ask{margin:18px 0 0;font-weight:800;text-align:center}
-.ppw{display:flex;justify-content:center;filter:drop-shadow(0 6px 8px rgba(5,10,50,.3)) drop-shadow(0 1px 1px rgba(5,10,50,.25))}
+.ppw{display:flex;justify-content:center;transform:translateZ(0);-webkit-backface-visibility:hidden;filter:drop-shadow(0 6px 8px rgba(5,10,50,.3)) drop-shadow(0 1px 1px rgba(5,10,50,.25))}
 .vimg{position:relative;max-width:100%}
-.zoom{position:fixed;z-index:60;transform-origin:0 0;will-change:transform;pointer-events:none;display:flex;justify-content:center;filter:drop-shadow(0 10px 18px rgba(5,10,50,.35)) drop-shadow(0 1px 1px rgba(5,10,50,.25))}
+.zoom{position:fixed;z-index:60;transform-origin:0 0;pointer-events:none;display:flex;justify-content:center;filter:drop-shadow(0 10px 18px rgba(5,10,50,.35)) drop-shadow(0 1px 1px rgba(5,10,50,.25))}
 .zoom img{display:block;background:var(--paper)}
 /* stickers: emoji met een witte gestanste rand */
 .pic{position:relative;display:block}
@@ -632,7 +632,7 @@ $('#main').addEventListener('load',e=>{const im=e.target;if(im.tagName!=='IMG')r
 window.addEventListener('resize',()=>{const mw=$('#main').clientWidth,NC=mw<640?2:Math.max(2,Math.floor((mw-32+26)/(230+26)));if(ready&&NC!==lastCols){clearTimeout(relay);relay=setTimeout(render,150)}});
 // Tik op een sticker (overzicht of werkje): groter, wiebelen, terug. Opent het werkje dan niet.
 function boing(e){const s=e.target.closest&&e.target.closest('.stk i,.vstk i');if(!s)return false;e.stopPropagation();e.preventDefault();s.classList.remove('pop','boing');void s.offsetWidth;s.classList.add('boing');return true}
-document.addEventListener('animationend',e=>{if(e.animationName==='stkboing')e.target.classList.remove('boing')});
+document.addEventListener('animationend',e=>{if(e.animationName==='stkboing'){e.target.classList.remove('boing');if(e.target.closest('.vstk'))repaintPpw()}});
 $('#main').addEventListener('click',e=>{if(boing(e))return;const c=e.target.closest('[data-w]');if(!c)return;const w=works.find(x=>x.id===c.dataset.w);openView(c.dataset.w);if(w&&w.audio)playStory(w.id,src(w.audio))});
 
 /* ---------- toevoegen (stappen, groot voor kinderen) ---------- */
@@ -1142,11 +1142,13 @@ function zOpen(){const g=$('#vgal'),im=g&&g.querySelector('img');if(Z.on||!im||!
   const ci=c.querySelector('img');ci.style.width=ir.width+'px';ci.style.height=ir.height+'px';ci.style.maxHeight='none';ci.style.maxWidth='none';ci.removeAttribute('loading');
   c.querySelectorAll('.pop').forEach(x=>x.classList.remove('pop'));
   const z=document.createElement('div');z.className='zoom';z.style.left=r.left+'px';z.style.top=r.top+'px';z.style.width=r.width+'px';z.appendChild(c);document.body.appendChild(z);
-  Object.assign(Z,{on:true,el:z,src:g,s:1,tx:0,ty:0});g.style.visibility='hidden';return true}
+  Object.assign(Z,{on:true,el:z,src:g,s:1,tx:0,ty:0});return true}
 function zApply(anim){Z.el.style.transition=anim?'transform .3s cubic-bezier(.3,1.25,.5,1)':'none';Z.el.style.transform=`translate(${Z.tx}px,${Z.ty}px) scale(${Z.s})`}
 function zBase(p){const r=Z.src.getBoundingClientRect();Z.ox=r.left;Z.oy=r.top;Z.s0=Z.s;Z.tx0=Z.tx;Z.ty0=Z.ty;Z.d0=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1])||1;Z.m0=[(p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2]}
 function zRelease(){if(!Z.on)return;Z.on=false;const z=Z.el,g=Z.src;Z.s=1;Z.tx=0;Z.ty=0;zApply(true);
-  let done=false;const fin=()=>{if(done)return;done=true;z.remove();g.style.visibility=''};z.addEventListener('transitionend',fin);setTimeout(fin,400)}
+  let done=false;const fin=()=>{if(done)return;done=true;z.remove();repaintPpw()};z.addEventListener('transitionend',fin);setTimeout(fin,400)}
+// iOS laat soms oude stukjes schaduw staan rond de foto; filter even uit en aan dwingt een nette hertekening.
+function repaintPpw(){const pp=$('#view .ppw');if(!pp)return;pp.style.filter='none';void pp.offsetWidth;requestAnimationFrame(()=>{pp.style.filter=''})}
 const zPts=e=>[...e.touches].map(t=>[t.clientX,t.clientY]);
 document.addEventListener('touchstart',e=>{const p=zPts(e);if(p.length<2)return;
   if(!Z.on){if(!(viewing&&$('#ovView').classList.contains('open')&&e.target.closest&&e.target.closest('#vgal')))return;if(!zOpen())return}
