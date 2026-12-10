@@ -294,6 +294,10 @@ body .fab:active{transform:translateX(-50%) translateY(4px);box-shadow:0 2px 0 #
 body .fab .lbl{display:none}
 @media(min-width:601px){body .fab{left:auto;right:calc(32px + env(safe-area-inset-right));bottom:calc(32px + env(safe-area-inset-bottom));transform:none}body .fab:active{transform:translateY(4px)}}
 main{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
+/* oudermodus: plusknop op 75% en altijd rechtsonder */
+body:not(.kid) .fab{width:84px;height:84px;font-size:48px;left:auto;right:calc(20px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));transform:none;box-shadow:0 5px 0 #c99412,0 12px 26px rgba(5,10,50,.45)}
+body:not(.kid) .fab:active{transform:translateY(4px);box-shadow:0 1px 0 #c99412,0 8px 18px rgba(5,10,50,.45)}
+@media(min-width:601px){body:not(.kid) .fab{right:calc(32px + env(safe-area-inset-right));bottom:calc(32px + env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:no-preference){body .fab .plus{animation:pulse 2.4s ease-in-out infinite}}
 @keyframes pulse{0%,100%{transform:none}50%{transform:scale(1.12)}}
 .dots{display:flex;gap:18px;justify-content:center;margin:6px 0 22px}
