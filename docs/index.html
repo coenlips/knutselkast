@@ -691,7 +691,7 @@ function viewRec(w){stopStory();const v=vrec={work:w.id};
   startRec(v,drawView,async(bl,dur)=>{v.saving=true;drawView();
     try{const id=(await assets.upload(bl)).id;const old=w.audio;await db.collection('works').doc(w.id).update({audio:id,audioDur:dur});if(old)assets.delete(old).catch(()=>{});v.saving=false;if(viewing===w.id){drawView();playStory(w.id,src(id))}}
     catch(e){v.saving=false;v.recErr='Bewaren lukte niet. Probeer het nog eens.';drawView()}})}
-function openView(id){viewing=id;confirmDel=false;if(vrec.rec){vrec.cancel=true;stopRec(vrec)}vrec={};drawView();open('ovView')}
+function openView(id){viewing=id;confirmDel=false;if(!venh.busy)venh={};if(vrec.rec){vrec.cancel=true;stopRec(vrec)}vrec={};drawView();open('ovView')}
 function drawView(){
   const w=works.find(x=>x.id===viewing);if(!w){close('ovView');return}const wk=kidsOf(w);
   $('#view').innerHTML=`<button class="x" id="vx" aria-label="Sluiten">✕</button><h2>${esc(w.title||kindName(w.kind))}</h2>
@@ -699,13 +699,27 @@ function drawView(){
   ${w.audio?`<button class="big story" data-story="${esc(w.id)}" data-on="Stop" data-off="Luister naar het verhaal">${SPK}<span class="sl">Luister naar het verhaal</span></button>`:''}${viewRecUI(w)}
   <p class="meta" style="display:flex;align-items:center; gap:8px;margin-top:12px">${dots(wk)}${esc(namesOf(wk))} · ${esc(kindName(w.kind))} · ${esc(fmt(w.date))}</p>
   ${kids.length>1?`<div class="parent"><p class="meta" style="margin:10px 0 6px">Van wie is dit werkje?</p><div class="who">${kids.map(x=>`<button class="${wk.includes(x.id)?'on':''}" data-kid="${esc(x.id)}" aria-pressed="${wk.includes(x.id)}">${dot(x)}${esc(x.name)}</button>`).join('')}</div></div>`:''}
-  <div class="parent"><div class="row" style="margin-top:10px">${w.orig?'<button class="sec" id="vcrop">Uitsnede aanpassen</button>':''}<a class="sec" href="${src(w.img)}" target="_blank" rel="noopener">Volledige foto</a></div>${w.audio&&canRec()?'<div class="row" style="margin-top:10px"><button class="sec" id="vrecgo">Opnieuw inspreken</button><button class="sec" id="vaudel">Verhaaltje weghalen</button></div>':w.audio?'<div class="row" style="margin-top:10px"><button class="sec" id="vaudel">Verhaaltje weghalen</button></div>':''}<label for="et">Titel</label><input class="f" id="et" maxlength="60" value="${esc(w.title)}">
+  <div class="parent">${venh.work===w.id&&venh.busy?`<p class="meta wait" style="margin:12px 0 0">${venh.on?'Foto opfrissen…':'Foto terugzetten…'}</p>`:`<label class="tgl"><input type="checkbox" id="venh" ${w.enh?'checked':''}><span><b>✨ Foto opfrissen</b><small>Papier weer wit, kleuren helderder</small></span></label>${venh.work===w.id&&venh.err?`<p class="meta">${esc(venh.err)}</p>`:''}`}<div class="row" style="margin-top:10px">${w.orig?'<button class="sec" id="vcrop">Uitsnede aanpassen</button>':''}<a class="sec" href="${src(w.img)}" target="_blank" rel="noopener">Volledige foto</a></div>${w.audio&&canRec()?'<div class="row" style="margin-top:10px"><button class="sec" id="vrecgo">Opnieuw inspreken</button><button class="sec" id="vaudel">Verhaaltje weghalen</button></div>':w.audio?'<div class="row" style="margin-top:10px"><button class="sec" id="vaudel">Verhaaltje weghalen</button></div>':''}<label for="et">Titel</label><input class="f" id="et" maxlength="60" value="${esc(w.title)}">
   <label for="ed">Datum</label>${dateField('ed',w.date)}
   <label for="es">Soort</label><select class="f" id="es"><option value="" ${w.kind?'':'selected'}>Geen soort</option>${KINDS.map(([v,n])=>`<option value="${v}" ${w.kind===v?'selected':''}>${n}</option>`).join('')}</select>
   <label for="en">Notitie <span class="meta">(bv. wat je kind erover vertelde)</span></label><textarea class="f" id="en" rows="2" maxlength="400">${esc(w.note)}</textarea>
   ${confirmDel?'<p class="ask">Wil je dit werkje echt weggooien?</p><div class="row"><button class="sec" id="vno">Nee, bewaren</button><button class="danger" id="vdel">Ja, weggooien</button></div>':'<div class="row"><button class="sec" id="vdel">Verwijderen</button><span class="grow"></span><button class="big" id="vsave">Opslaan</button></div>'}<p class="meta" id="verr"></p></div>`;
   syncStory()
 }
+// Opfrissen van een werkje dat al in de kast hangt. Zonder bewaard origineel wordt de huidige foto het origineel, zodat uitzetten altijd terug kan.
+let venh={};
+async function setEnh(w,on){if(venh.busy)return;const v=venh={work:w.id,busy:true,on};drawView();
+  try{const base=w.orig||w.img,r=await fetch(src(base),{cache:'no-store'});if(!r.ok)throw new Error('http');const c=await loadCanvas(await r.blob(),2400);
+    const full=[[0,0],[c.width,0],[c.width,c.height],[0,c.height]],q=w.orig&&Array.isArray(w.quad)&&w.quad.length===4?w.quad.map(([x,y])=>[x*c.width,y*c.height]):full;
+    await new Promise(r=>setTimeout(r,30));const sc=on?applyEnh(c,enhParams(c,q)):c,o=w.orig&&!isFull(q,c)?warp(sc,q):sc;
+    const out=await toJpeg(o,.88),th=await shrink(out,640,.8),a=await assets.upload(out),t=await assets.upload(th);
+    const upd={img:a.id,thumb:t.id,ar:+(o.height/o.width).toFixed(4),enh:on};if(!w.orig){upd.orig=w.img;upd.quad=normQ(full,c);upd.qhand=true}
+    await db.collection('works').doc(w.id).update(upd);const keep=upd.orig||w.orig;
+    for(const old of [w.img,w.thumb])if(old&&old!==keep)assets.delete(old).catch(()=>{});
+    v.busy=false}
+  catch(e){v.busy=false;v.err='Dat lukte niet. Probeer het nog eens.'}
+  if(viewing===w.id)drawView()}
+$('#view').addEventListener('change',e=>{if(e.target.id!=='venh')return;const w=works.find(x=>x.id===viewing);if(!w){return}setEnh(w,e.target.checked)});
 $('#view').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const w=works.find(x=>x.id===viewing);if(!w)return;const ref=db.collection('works').doc(w.id);
   try{
   if(b.dataset.story){playStory(w.id,src(w.audio));return}
