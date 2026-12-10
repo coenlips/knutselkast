@@ -265,6 +265,7 @@ label{display:block;font-weight:800;margin:14px 0 6px}
 .stk{right:-4px;bottom:-10px;flex-direction:row-reverse}
 .stk i,.vstk i{font-style:normal;line-height:1;transform:rotate(var(--sr,0deg));filter:drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff) drop-shadow(0 3px 4px rgba(0,0,0,.35))}
 .stk i{font-size:30px;margin-left:-9px}
+.stsvg{display:inline-block;width:1em;height:1em;vertical-align:-.12em}
 .vstk{left:-8px;bottom:-6px;right:70px;flex-wrap:wrap-reverse;gap:2px}
 .vstk i{font-size:54px}.vstk i.pop{animation:stkpop .45s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(var(--n) * 90ms)}
 @keyframes stkpop{from{transform:rotate(var(--sr)) scale(.2);opacity:0}to{transform:rotate(var(--sr)) scale(1);opacity:1}}
@@ -684,7 +685,9 @@ function recUI(){const d=draft;if(!canRec())return '';
   return `<div class="rec"><button class="recbtn" id="recgo">${MIC} ${kidMode?tellAbout(d.kind):'Verhaaltje inspreken'}</button></div>${d.recErr?`<p class="meta" style="text-align:center">${esc(d.recErr)}</p>`:''}`}
 const heartSvg=on=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 7 4.5c2.1 0 3.6 1.2 5 3 1.4-1.8 2.9-3 5-3 3.6 0 5.6 3.5 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z" fill="${on?'currentColor':'none'}" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>`;
 // Stickers en reacties
-const STK=[['ster','⭐'],['klap','👏'],['liefde','😍'],['beker','🏆'],['regenboog','🌈'],['eenhoorn','🦄'],['feest','🎉'],['raket','🚀'],['cheeta','🐆'],['race','🏎️']],STKE=Object.fromEntries(STK);
+// Eigen getekende cheetakop (er bestaat geen cheeta-emoji).
+const CHEETA='<svg viewBox="0 0 64 64" width="1em" height="1em" aria-hidden="true" class="stsvg"> <circle cx="15" cy="15" r="8" fill="#f2a93b" stroke="#3a2412" stroke-width="2.5"/><circle cx="15" cy="15" r="3.8" fill="#3a2412"/> <circle cx="49" cy="15" r="8" fill="#f2a93b" stroke="#3a2412" stroke-width="2.5"/><circle cx="49" cy="15" r="3.8" fill="#3a2412"/> <ellipse cx="32" cy="35" rx="24" ry="23" fill="#f6b440" stroke="#3a2412" stroke-width="2.5"/> <g fill="#3a2412"><circle cx="24" cy="18" r="1.8"/><circle cx="32" cy="15.5" r="2"/><circle cx="40" cy="18" r="1.8"/><circle cx="28" cy="23" r="1.5"/><circle cx="36" cy="23" r="1.5"/> <circle cx="13" cy="33" r="1.7"/><circle cx="51" cy="33" r="1.7"/><circle cx="15" cy="41" r="1.5"/><circle cx="49" cy="41" r="1.5"/><circle cx="19" cy="26" r="1.4"/><circle cx="45" cy="26" r="1.4"/></g> <ellipse cx="32" cy="45" rx="12.5" ry="10" fill="#fff6e3"/> <path d="M22.5 32.5c-1 5-3.5 8.5-5.5 11M41.5 32.5c1 5 3.5 8.5 5.5 11" stroke="#3a2412" stroke-width="2.6" stroke-linecap="round" fill="none"/> <ellipse cx="23.5" cy="30" rx="3.3" ry="3.6" fill="#3a2412"/><ellipse cx="40.5" cy="30" rx="3.3" ry="3.6" fill="#3a2412"/> <circle cx="24.6" cy="28.8" r="1.1" fill="#fff"/><circle cx="41.6" cy="28.8" r="1.1" fill="#fff"/> <path d="M28 39.5h8l-4 4.2z" fill="#3a2412" stroke="#3a2412" stroke-width="1.5" stroke-linejoin="round"/> <path d="M32 43.5v2.5M32 46c-1.5 2.2-4 2.6-5.5 1.2M32 46c1.5 2.2 4 2.6 5.5 1.2" stroke="#3a2412" stroke-width="2" stroke-linecap="round" fill="none"/> </svg>';
+const STK=[['ster','⭐'],['klap','👏'],['liefde','😍'],['beker','🏆'],['regenboog','🌈'],['eenhoorn','🦄'],['feest','🎉'],['raket','🚀'],['cheeta',CHEETA],['race','🏎️']],STKE=Object.fromEntries(STK);
 const stkOf=w=>(Array.isArray(w.stickers)?w.stickers:[]).filter(k=>STKE[k]);
 const cmtOf=w=>Array.isArray(w.comments)?w.comments.filter(c=>c&&c.t):[];
 const stkRot=(id,i)=>{let h=11;for(const c of String(id)+i)h=(h*31+c.charCodeAt(0))|0;return (Math.abs(h)%31)-15};
