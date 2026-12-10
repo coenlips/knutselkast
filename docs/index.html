@@ -98,13 +98,13 @@ main{max-width:1240px;margin:auto;padding:8px max(5vw,16px) 80px}
 .wall{display:flex;gap:26px;align-items:flex-start}.col{flex:1 1 0;display:flex;flex-direction:column;gap:34px}
 .card{background:none;color:#fff;padding:0;border-radius:0;box-shadow:none;filter:drop-shadow(0 8px 9px rgba(5,10,50,.38)) drop-shadow(0 1px 1px rgba(5,10,50,.3));position:relative;transform:rotate(var(--r));transition:transform .25s;text-align:start;font-weight:600;display:block;width:100%;min-height:0}
 @media(hover:hover){.card:hover{transform:rotate(0) scale(1.03)}}.card:focus-visible{transform:rotate(0) scale(1.03)}
-.card::before{content:"";position:absolute;z-index:2;top:-12px;left:50%;width:86px;height:24px;margin-left:-43px;background:rgba(255,236,170,.75);transform:rotate(calc(var(--r)*-2));box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.card::before,.vimg.hg::before{content:"";position:absolute;z-index:2;top:-12px;left:50%;width:86px;height:24px;margin-left:-43px;background:rgba(255,236,170,.75);transform:rotate(calc(var(--r)*-2));box-shadow:0 1px 2px rgba(0,0,0,.15)}
 /* punaise: rond kopje met glans en een schaduwtje van de pin */
-.card.pin::before{width:18px;height:18px;margin-left:-9px;top:-6px;border-radius:50%;transform:none;
+.card.pin::before,.vimg.pin::before{width:18px;height:18px;margin-left:-9px;top:-6px;border-radius:50%;transform:none;
   background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.85) 0 18%,transparent 30%),radial-gradient(circle at 50% 50%,var(--hc) 0 62%,color-mix(in srgb,var(--hc) 70%,#000) 100%);
   box-shadow:2px 4px 3px rgba(0,0,0,.35),inset -1px -2px 2px rgba(0,0,0,.25)}
 /* magneetje: dikker rond knopje met zachte glans */
-.card.mag::before{width:28px;height:28px;margin-left:-14px;top:-10px;border-radius:50%;transform:none;
+.card.mag::before,.vimg.mag::before{width:28px;height:28px;margin-left:-14px;top:-10px;border-radius:50%;transform:none;
   background:radial-gradient(circle at 38% 32%,rgba(255,255,255,.55) 0 22%,transparent 40%),var(--hc);
   box-shadow:0 3px 0 color-mix(in srgb,var(--hc) 65%,#000),0 6px 8px rgba(0,0,0,.35)}
 .card img{width:100%;height:auto;display:block;background:var(--paper)}
@@ -248,6 +248,8 @@ label{display:block;font-weight:800;margin:14px 0 6px}
 .ask{margin:18px 0 0;font-weight:800;text-align:center}
 .ppw{display:flex;justify-content:center;transform:translateZ(0);-webkit-backface-visibility:hidden;filter:drop-shadow(0 6px 8px rgba(5,10,50,.3)) drop-shadow(0 1px 1px rgba(5,10,50,.25))}
 .vimg{position:relative;max-width:100%}
+/* plakband/punaise/magneet in een open werkje: zelfde als op het kaartje, iets groter */
+.vimg.hg::before{z-index:4;pointer-events:none;top:-15px;width:118px;height:30px;margin-left:-59px}.vimg.hg.pin::before{width:24px;height:24px;margin-left:-12px;top:-8px}.vimg.hg.mag::before{width:36px;height:36px;margin-left:-18px;top:-13px}
 .zoom{position:fixed;z-index:60;transform-origin:0 0;pointer-events:none;display:flex;justify-content:center;filter:drop-shadow(0 10px 18px rgba(5,10,50,.35)) drop-shadow(0 1px 1px rgba(5,10,50,.25))}
 .zoom img{display:block;background:var(--paper)}
 /* stickers: emoji met een witte gestanste rand */
@@ -1070,7 +1072,7 @@ function tabTop(){vfill=true;const r=fillTab();if(!r)return;const [s,t,top]=r;
 let vtab='info',vsaved=0;
 function cmtListUI(w){return cmtOf(w).map(c=>`<div class="cm">${kidMode&&'speechSynthesis' in window?`<button class="big csay" data-say="${esc(c.id)}" aria-label="Voorlezen">${SPK}</button>`:''}<b>${esc(c.n||'Iemand')}</b>${esc(c.t)}<small>${esc(fmt(new Date(c.at||0).toISOString().slice(0,10)))}</small>${kidMode?'':`<button class="cdel" data-cdel="${esc(c.id)}" aria-label="Reactie weghalen">✕</button>`}</div>`).join('')}
 function galUI(w){const ph=photosOf(w);if(vidx>=ph.length)vidx=0;const pp=ph[vidx],ar=vidx?+pp.ar||0:arOf(w);
-  return `<div class="ppw"><div class="vimg" id="vgal"><img src="${src(pp.img)}" alt="${esc(w.title||kindName(w.kind))}${ph.length>1?` (foto ${vidx+1} van ${ph.length})`:''}" style="${ar?`aspect-ratio:1/${ar.toFixed(4)};`:''}${deckle(ar,w.id+(vidx||''))}">${ph.length>1?`${vidx>0?'<button class="gnav l" id="gprev" aria-label="Vorige foto">‹</button>':''}${vidx<ph.length-1?'<button class="gnav r" id="gnext" aria-label="Volgende foto">›</button>':''}`:''}<button class="vfav${w.fav?' on':''}" id="vfav" aria-pressed="${!!w.fav}" aria-label="${w.fav?'Geen favoriet meer':'Favoriet maken'}">${heartSvg(w.fav)}</button>${stkOf(w).length?`<div class="vstk">${stkHTML(w,8,stkPop)}</div>`:''}</div></div>${ph.length>1?`<div class="gdots" aria-hidden="true">${ph.map((_,i)=>`<i class="${i===vidx?'on':''}"></i>`).join('')}</div>`:''}`}
+  return `<div class="ppw"><div class="vimg hg${hangOf(w.id).cls}" id="vgal" style="--r:${rot(w.id)};--hc:${hangOf(w.id).color}"><img src="${src(pp.img)}" alt="${esc(w.title||kindName(w.kind))}${ph.length>1?` (foto ${vidx+1} van ${ph.length})`:''}" style="${ar?`aspect-ratio:1/${ar.toFixed(4)};`:''}${deckle(ar,w.id+(vidx||''))}">${ph.length>1?`${vidx>0?'<button class="gnav l" id="gprev" aria-label="Vorige foto">‹</button>':''}${vidx<ph.length-1?'<button class="gnav r" id="gnext" aria-label="Volgende foto">›</button>':''}`:''}<button class="vfav${w.fav?' on':''}" id="vfav" aria-pressed="${!!w.fav}" aria-label="${w.fav?'Geen favoriet meer':'Favoriet maken'}">${heartSvg(w.fav)}</button>${stkOf(w).length?`<div class="vstk">${stkHTML(w,8,stkPop)}</div>`:''}</div></div>${ph.length>1?`<div class="gdots" aria-hidden="true">${ph.map((_,i)=>`<i class="${i===vidx?'on':''}"></i>`).join('')}</div>`:''}`}
 const metaInner=w=>{const wk=kidsOf(w);return `${dots(wk)}${esc(namesOf(wk))} · ${esc(kindName(w.kind))} · ${esc(fmt(w.date))}`};
 const tool=(id,ico,lbl,o={})=>`<button class="tool${o.cls?' '+o.cls:''}" id="${id}"${o.pressed!==undefined?` aria-pressed="${o.pressed}"`:''}${o.disabled?' disabled':''}><span class="ti">${ico}</span>${lbl}</button>`;
 function drawView(){
