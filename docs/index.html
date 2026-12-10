@@ -248,6 +248,11 @@ label{display:block;font-weight:800;margin:14px 0 6px}
 .ask{margin:18px 0 0;font-weight:800;text-align:center}
 .ppw{display:flex;justify-content:center;filter:drop-shadow(0 6px 8px rgba(5,10,50,.3)) drop-shadow(0 1px 1px rgba(5,10,50,.25))}
 .vimg{position:relative;max-width:100%}
+.zoom{position:fixed;inset:0;z-index:60;background:rgba(8,10,28,0);transition:background .28s,opacity .28s;touch-action:none;overflow:hidden;-webkit-user-select:none;user-select:none}
+.zoom[hidden]{display:none}.zoom.on{background:rgba(8,10,28,.94)}.zoom.fade{opacity:0}
+.zoom img{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;max-width:none;-webkit-user-drag:none;-webkit-touch-callout:none;background:var(--paper)}
+.zoom .zx{position:absolute;top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));width:48px;height:48px;min-height:0;padding:0;border-radius:50%;background:rgba(255,255,255,.92);color:#1b1d2a;font-size:22px;font-weight:800;display:grid;place-items:center;box-shadow:0 2px 10px rgba(0,0,0,.35);opacity:0;transition:opacity .28s}
+.zoom.on .zx{opacity:1}
 /* stickers: emoji met een witte gestanste rand */
 .pic{position:relative;display:block}
 /* meer foto's: een tweede vel erachter, en een teller */
@@ -1132,6 +1137,59 @@ async function setEnh(w,on){if(venh.busy)return;const v=venh={work:w.id,busy:tru
 {let sx=null,sy=0;$('#view').addEventListener('touchstart',e=>{sx=e.target.closest('#vgal')&&e.touches.length===1?e.touches[0].clientX:null;sy=e.touches[0].clientY},{passive:true});
   $('#view').addEventListener('touchend',e=>{if(sx===null)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;sx=null;
     const w=works.find(x=>x.id===viewing);if(!w||Math.abs(dx)<40||Math.abs(dx)<Math.abs(dy))return;const n=photosOf(w).length,ni=Math.max(0,Math.min(n-1,vidx+(dx<0?1:-1)));if(ni!==vidx){vidx=ni;drawView()}},{passive:true})}
+// Inzoomen op de foto van een open werkje: met twee vingers knijpen (of dubbeltikken) opent een zoomweergave.
+// Knijpen zoomt, slepen schuift, dubbeltik wisselt. Terugknijpen, omlaag vegen of het kruisje sluit hem.
+const Z={on:false};
+function zEl(){let z=$('#zoom');if(z)return z;z=document.createElement('div');z.id='zoom';z.className='zoom';z.hidden=true;
+  z.innerHTML='<img alt="" draggable="false"><button class="zx" aria-label="Inzoomen sluiten">✕</button>';document.body.appendChild(z);
+  z.querySelector('.zx').addEventListener('click',zClose);return z}
+function zFit(){const vw=innerWidth,vh=innerHeight,w=Math.min(vw-24,(vh-24)*Z.ar);Z.vw=vw;Z.vh=vh;Z.w0=w;Z.h0=w/Z.ar;Z.img.style.width=w+'px';Z.img.style.height=Z.h0+'px'}
+function zApply(anim){const i=Z.img;i.style.transition=anim?'transform .28s cubic-bezier(.2,.8,.3,1)':'none';i.style.transform=`translate(${Z.tx}px,${Z.ty}px) scale(${Z.s})`}
+function zToRect(r){Z.s=r.width/Z.w0;Z.tx=r.left;Z.ty=r.top}
+function zCenter(){Z.s=1;Z.tx=(Z.vw-Z.w0)/2;Z.ty=(Z.vh-Z.h0)/2}
+function zClamp(){const f=(t,sz,v)=>sz<=v?(v-sz)/2:Math.min(0,Math.max(v-sz,t));Z.tx=f(Z.tx,Z.w0*Z.s,Z.vw);Z.ty=f(Z.ty,Z.h0*Z.s,Z.vh)}
+function zAt(s,m){const px=(m[0]-Z.tx)/Z.s,py=(m[1]-Z.ty)/Z.s;Z.s=s;Z.tx=m[0]-px*s;Z.ty=m[1]-py*s}
+function zOpen(src){if(Z.on||!src.naturalWidth)return false;const z=zEl();Z.img=z.querySelector('img');Z.src=src;Z.hide=src.closest('#vgal')||src;Z.ar=src.naturalWidth/src.naturalHeight;
+  Z.img.src=src.currentSrc||src.src;zFit();zToRect(src.getBoundingClientRect());zApply(false);z.hidden=false;void z.offsetWidth;z.classList.add('on');
+  Z.hide.style.visibility='hidden';Z.on=true;Z.mode=null;Z.tap=0;return true}
+function zClose(){if(!Z.on)return;const z=$('#zoom');Z.on=false;z.classList.remove('on');const r=Z.src.isConnected?Z.src.getBoundingClientRect():null;
+  if(r&&r.width){zToRect(r);zApply(true)}else z.classList.add('fade');
+  setTimeout(()=>{if(Z.on)return;z.hidden=true;z.classList.remove('fade');Z.hide.style.visibility=''},290)}
+function zPts(e){return [...e.touches].map(t=>[t.clientX,t.clientY])}
+function zBase(e){const p=zPts(e);Z.s0=Z.s;Z.tx0=Z.tx;Z.ty0=Z.ty;Z.n=Math.max(Z.n||0,p.length);
+  if(p.length>=2){Z.mode='pinch';Z.d0=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1])||1;Z.m0=[(p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2]}
+  else if(p.length===1){Z.mode='pan';Z.m0=p[0]}}
+function zEnd(){const fitTy=(Z.vh-Z.h0)/2;
+  if(Z.s<.8||(Z.s<=1.02&&Math.abs(Z.ty-fitTy)>110)){zClose();return}
+  if(Z.s<1)zCenter();else{if(Z.s>6)zAt(6,Z.lm||[Z.vw/2,Z.vh/2]);zClamp()}zApply(true)}
+function zDouble(m){if(Z.s>1.05)zCenter();else{zAt(2.5,m);zClamp()}zApply(true)}
+document.addEventListener('touchstart',e=>{
+  if(Z.on){if(e.target.closest('.zx'))return;e.preventDefault();if(e.touches.length===1)Z.n=0,Z.moved=false;zBase(e);return}
+  if(e.touches.length===2&&viewing&&$('#ovView').classList.contains('open')){const im=e.target.closest&&e.target.closest('#vgal')&&$('#vgal img');
+    if(im&&zOpen(im)){Z.n=0;Z.moved=true;zBase(e);e.preventDefault()}}},{passive:false,capture:true});
+document.addEventListener('touchmove',e=>{if(!Z.on||!Z.mode)return;e.preventDefault();const p=zPts(e);
+  if(Z.mode==='pinch'&&p.length>=2){const d=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]),m=[(p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2];
+    const s=Math.min(10,Math.max(.25,Z.s0*d/Z.d0)),px=(Z.m0[0]-Z.tx0)/Z.s0,py=(Z.m0[1]-Z.ty0)/Z.s0;Z.s=s;Z.tx=m[0]-px*s;Z.ty=m[1]-py*s;Z.lm=m;Z.moved=true}
+  else if(Z.mode==='pan'&&p.length===1){const dx=p[0][0]-Z.m0[0],dy=p[0][1]-Z.m0[1];if(Math.hypot(dx,dy)>8)Z.moved=true;Z.tx=Z.tx0+dx;Z.ty=Z.ty0+dy}
+  zApply(false)},{passive:false,capture:true});
+// Dubbeltik op de foto van een open werkje: meteen ingezoomd openen.
+let vTap={t:0,x:0,y:0,ok:false};
+document.addEventListener('touchstart',e=>{if(Z.on)return;vTap.ok=e.touches.length===1&&!!(e.target.closest&&e.target.closest('#vgal img'));vTap.sx=e.touches[0].clientX;vTap.sy=e.touches[0].clientY},{passive:true});
+document.addEventListener('touchend',e=>{
+  if(Z.on){if(e.target.closest('.zx'))return;e.preventDefault();
+    if(e.touches.length){zBase(e);return}
+    const c=e.changedTouches[0],m=[c.clientX,c.clientY],now=Date.now();
+    if(!Z.moved&&Z.n===1){if(now-Z.tap<320&&Math.hypot(m[0]-Z.tx1,m[1]-Z.ty1)<40){Z.tap=0;Z.mode=null;zDouble(m);return}Z.tap=now;Z.tx1=m[0];Z.ty1=m[1]}
+    Z.mode=null;Z.n=0;zEnd();return}
+  if(!vTap.ok||e.touches.length)return;const c=e.changedTouches[0];if(Math.hypot(c.clientX-vTap.sx,c.clientY-vTap.sy)>10){vTap.t=0;return}
+  const now=Date.now();if(now-vTap.t<320&&Math.hypot(c.clientX-vTap.x,c.clientY-vTap.y)<40){vTap.t=0;const im=$('#vgal img');if(im&&zOpen(im)){e.preventDefault();zFit();zCenter();zAt(2.5,[c.clientX,c.clientY]);zClamp();zApply(true)}return}
+  vTap={t:now,x:c.clientX,y:c.clientY,ok:false}},{passive:false,capture:true});
+// Muis en trackpad: dubbelklik opent, scrollwiel/knijpen op trackpad zoomt.
+document.addEventListener('dblclick',e=>{if(Z.on){zDouble([e.clientX,e.clientY]);return}const im=e.target.closest&&e.target.closest('#vgal img');if(im&&zOpen(im)){zFit();zCenter();zAt(2.5,[e.clientX,e.clientY]);zClamp();zApply(true)}});
+let zWheelT=0;
+document.addEventListener('wheel',e=>{if(!Z.on)return;e.preventDefault();zAt(Math.min(10,Math.max(.25,Z.s*Math.exp(-e.deltaY*(e.ctrlKey?.01:.002)))),[e.clientX,e.clientY]);zApply(false);clearTimeout(zWheelT);zWheelT=setTimeout(zEnd,250)},{passive:false});
+document.addEventListener('keydown',e=>{if(Z.on&&e.key==='Escape'){e.stopImmediatePropagation();zClose()}},true);
+addEventListener('resize',()=>{if(!Z.on)return;zFit();zCenter();zApply(false)});
 // Gegevens worden vanzelf bewaard (bij verlaten van een veld, of bij sluiten van het venster).
 async function saveField(id,val){const w=works.find(x=>x.id===viewing);if(!w)return;
   const upd=id==='et'?{title:val.trim().slice(0,60)}:id==='ed'?(val?{date:val}:null):id==='es'?{kind:val}:id==='en'?{note:val.trim().slice(0,400)}:null;if(!upd)return;
