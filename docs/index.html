@@ -634,7 +634,7 @@ const cTabOf=d=>d.cm==='r'?'r':d.whole?'w':'q';
 function cropTools(d,wait,cls=''){const ok=d.srcC&&!d.loading,t=ok?cTabOf(d):'',dis=ok?'':' disabled';
   const tab=(k,ic,l)=>`<button data-ct="${k}" class="${t===k?'on':''}" aria-pressed="${t===k}"${dis}>${ic}<span>${l}</span></button>`;
   let pn='';
-  if(ok){if(t==='q')pn=`<p class="meta">Sleep de gele bolletjes naar de hoeken van het werkje.</p><button class="sec small" id="cauto">${ICO.magic}Zoek rand</button>`;
+  if(ok){if(t==='q')pn=`<p class="meta">Sleep de gele bolletjes naar de hoeken. Tik nog eens op Hoeken om de rand opnieuw te laten zoeken.</p>`;
     else if(t==='r')pn=rotUI(d);
     else pn=`<p class="meta">De hele foto wordt bewaard, zonder uitsnijden.</p>`}
   return `<div class="stage${cls}">${d.loading?`<p class="wait">${wait}</p>`:d.srcC?cropBox():`<p class="meta">De originele foto kon niet geladen worden.</p>`}</div>
@@ -784,7 +784,7 @@ $('#add').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   else if(b.id==='next'||((b.id==='extra'||b.id==='tomic'||b.id==='padd')&&d.step==='photo')){if(d.busy)return;const go=b.id==='next';if(b.id==='extra')d.extra=true;d.busy=true;drawAdd();setTimeout(async()=>{try{const c=warp(srcOf(d),d.quad);d.usedQ=d.quad.map(p=>[...p]);d.ar=c.height/c.width;d.out=await toJpeg(c,.88);if(d.outUrl)URL.revokeObjectURL(d.outUrl);d.outUrl=URL.createObjectURL(d.out);d.step=kidMode?'kind':'det'}catch(err){d.err='Uitsnijden lukte niet. Probeer “Hele foto”.'}d.busy=false;if(go&&!d.err){saveDraft();return}drawAdd();if(d.err){$('#perr').textContent=d.err;d.err=''}},30);return}
   else if(b.id==='rsave'){saveRecrop();return}
   else if(b.dataset.cm){const m=b.dataset.cm;if(m===d.cm)return;d.cm=m;localStorage.setItem('kk-cm',m);if(m==='r'){d.whole=false;qToR(d)}else{d.whole=isFull(d.quad,d.srcC)}drawAdd();return}
-  else if(b.dataset.ct){const t=b.dataset.ct,c=d.srcC;if(!c||d.busy)return;const cur=cTabOf(d);if(t===cur)return;
+  else if(b.dataset.ct){const t=b.dataset.ct,c=d.srcC;if(!c||d.busy)return;const cur=cTabOf(d);if(t===cur){if(t==='q'){const res=detect(c),e=$('.cpanel .meta');if(res.ok){d.quad=res.q;updateCrop();if(e)e.textContent='Rand opnieuw gezocht.'}else if(e)e.textContent='Geen duidelijke rand gevonden. Sleep de bolletjes zelf.'}return}
     const unwhole=()=>{if(d.whole){d.quad=d.prevQ&&!isFull(d.prevQ,c)?d.prevQ:detect(c).q;d.whole=false}};
     {
       if(t==='q'){if(d.cm==='r')d.cm='q';else unwhole();d.whole=isFull(d.quad,c);localStorage.setItem('kk-cm','q')}
@@ -792,7 +792,6 @@ $('#add').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
       else if(t==='w'){d.cm='q';if(!isFull(d.quad,c))d.prevQ=d.quad.map(p=>[...p]);d.quad=[[0,0],[c.width,0],[c.width,c.height],[0,c.height]];d.whole=true}}
     drawAdd();return}
   else if(b.id==='cenh'){if(d.busy||!d.srcC)return;d.enh=!d.enh;d.busy=d.enhBusy=true;drawAdd();setTimeout(()=>{try{srcOf(d)}catch(err){}d.busy=d.enhBusy=false;drawAdd()},30);return}
-  else if(b.id==='cauto'){const res=detect(d.srcC);if(res.ok){d.quad=res.q;d.whole=false;updateCrop()}else{const e=$('.cpanel .meta');if(e)e.textContent='Geen duidelijke rand gevonden. Sleep de bolletjes zelf.'}return}
   else if(b.id==='rot0'){if(d.rect){d.rect.a=0;const r=$('#rotr');if(r)r.value=0;updateCrop()}return}
   else if(b.id==='whole'){const c=d.srcC;if(!d.whole){d.prevQ=d.quad;d.quad=[[0,0],[c.width,0],[c.width,c.height],[0,c.height]];d.whole=true}else{d.quad=d.prevQ&&!isFull(d.prevQ,c)?d.prevQ:detect(c).q;d.whole=false}drawAdd();updateCrop();return}
   else if(b.id==='back'){if(d.step==='kind'&&kidMode)d.srcC=null;d.step=d.step==='kind'?'photo':'who'}
