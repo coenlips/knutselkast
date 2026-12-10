@@ -946,7 +946,8 @@ function isFull(q,c){const F=[[0,0],[c.width,0],[c.width,c.height],[0,c.height]]
 function rk(a,W,H){const r=Math.abs(a)*Math.PI/180,c=Math.cos(r),s=Math.sin(r);return Math.max(c+s*H/W,c+s*W/H)}
 function rToQ(d){const c=d.srcC,W=c.width,H=c.height,R=d.rect,r=R.a*Math.PI/180,k=rk(R.a,W,H),co=Math.cos(r),si=Math.sin(r),cx=W/2,cy=H/2;
   return [[R.x0,R.y0],[R.x1,R.y0],[R.x1,R.y1],[R.x0,R.y1]].map(([x,y])=>{const dx=(x-cx)/k,dy=(y-cy)/k;return [Math.min(W,Math.max(0,cx+co*dx+si*dy)),Math.min(H,Math.max(0,cy-si*dx+co*dy))]})}
-function qToR(d){const c=d.srcC,W=c.width,H=c.height,q=d.quad;let a=-Math.atan2(q[1][1]-q[0][1],q[1][0]-q[0][0])*180/Math.PI;
+function qToR(d){const c=d.srcC,W=c.width,H=c.height,q=d.quad;   // draaihoek uit de twee zijkanten (gemiddeld)
+  let a=(Math.atan2(q[3][0]-q[0][0],q[3][1]-q[0][1])+Math.atan2(q[2][0]-q[1][0],q[2][1]-q[1][1]))/2*180/Math.PI;
   if(!(Math.abs(a)<=45)||isFull(q,c))a=0;a=Math.round(a*2)/2;
   const k=rk(a,W,H),r=a*Math.PI/180,co=Math.cos(r),si=Math.sin(r),cx=W/2,cy=H/2,cl=(v,m)=>Math.min(m,Math.max(0,v));
   const P=q.map(([x,y])=>{const dx=x-cx,dy=y-cy;return [cx+k*(co*dx-si*dy),cy+k*(si*dx+co*dy)]}),X=P.map(p=>p[0]),Y=P.map(p=>p[1]);
