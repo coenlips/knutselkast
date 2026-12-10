@@ -307,9 +307,12 @@ button.gr:active{background:color-mix(in srgb,var(--sink) 6%,transparent)}
 .ver{text-align:center;font-size:12px;opacity:.45;margin:20px 0 0}
 .kl{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .kl b{flex:1}
-.cols{display:flex;gap:8px;flex-wrap:wrap}
-.cols button{width:44px;padding:0;border-radius:50%}
-.cols button.on{outline:4px solid var(--sink);outline-offset:2px}
+.cols{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cols button{width:44px;height:44px;min-height:0;padding:0;border-radius:50%;flex:none}
+.cols button.on,.cpick.on{outline:4px solid var(--sink);outline-offset:2px}
+.cpick{position:relative;width:44px;height:44px;border-radius:50%;background:conic-gradient(#ff5a5f,#ffbe0b,#43aa8b,#2ec4b6,#3a86ff,#7b61ff,#e84393,#ff5a5f);cursor:pointer;flex:none;display:grid;place-items:center}
+.cpick span{position:absolute;inset:7px;border-radius:50%;background:var(--cc);display:grid;place-items:center;font-size:22px;font-weight:800;color:#1b1d2a;line-height:1}
+.cpick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0;margin:0}
 .yay{text-align:center;padding:30px 0}.yay h2{justify-content:center;padding-right:0;margin-bottom:10px}
 .yay .dot{width:110px;height:110px;font-size:54px;margin:0 auto 16px;animation:pop .6s}
 @keyframes pop{0%{transform:scale(.2) rotate(-30deg)}70%{transform:scale(1.15)}100%{transform:none}}
@@ -1145,6 +1148,8 @@ $('#view').addEventListener('click',async e=>{const b=e.target.closest('button')
 
 /* ---------- kinderen beheren ---------- */
 let newColor=COLORS[0];
+// Vaste kleuren plus een regenboogrondje waarmee je zelf elke kleur kunt kiezen.
+const colsUI=()=>{const own=!COLORS.includes(newColor);return `<div class="cols">${COLORS.map(c=>`<button style="background:${c}" data-c="${c}" class="${c===newColor?'on':''}" aria-label="Kleur ${c}"></button>`).join('')}<label class="cpick${own?' on':''}" style="--cc:${own?esc(newColor):'#fff'}" title="Zelf een kleur kiezen"><span>${own?'':'+'}</span><input type="color" id="kcol" value="${esc(/^#[0-9a-f]{6}$/i.test(newColor)?newColor:'#ff5a5f')}" aria-label="Zelf een kleur kiezen"></label></div>`};
 let kidEdit='',kidForm=false,logoutSure=false,logoutT=0;
 function openKids(){logoutSure=false;kidEdit='';newColor=COLORS[kids.length%COLORS.length];kidForm=false;if(pair&&Date.now()>pair.until)pair=null;drawKids();open('ovKids');checkPush()}
 function drawKids(){const gi=(ico,bg)=>`<span class="gi" style="background:${bg}">${ico}</span>`;
@@ -1153,12 +1158,12 @@ function drawKids(){const gi=(ico,bg)=>`<span class="gi" style="background:${bg}
   ${kids.map(k=>{const c=works.filter(w=>kidsOf(w).includes(k.id)).length;
     if(kidEdit===k.id)return `<div class="gr">${dot({...k,color:newColor})}<span class="gt"><b>${esc(k.name)} aanpassen</b></span></div><div class="gform"><label for="kn">Naam</label><input class="f" id="kn" maxlength="24" value="${esc(k.name)}" autocomplete="off">
       <label for="kb">Geboortedatum</label>${dateField('kb',k.birth||'')}
-      <label>Kleur</label><div class="cols">${COLORS.map(x=>`<button style="background:${x}" data-c="${x}" class="${x===newColor?'on':''}" aria-label="Kleur ${x}"></button>`).join('')}</div>
+      <label>Kleur</label>${colsUI()}
       <div class="row">${c?'':`<button class="danger" data-rm="${esc(k.id)}">Verwijderen</button>`}<button class="sec" id="kcancel">Annuleren</button><span class="grow"></span><button class="big" id="ksave" data-id="${esc(k.id)}">Opslaan</button></div></div>`;
     return `<button class="gr" data-kedit="${esc(k.id)}">${dot(k)}<span class="gt"><b>${esc(k.name)}</b><small>${k.birth?esc(ageAt(k.birth,new Date())||fmt(k.birth)):'Tik om een geboortedatum in te vullen'}</small></span><span class="gv">${c} ${c===1?'werkje':'werkjes'}</span><span class="gch">${ICO.chev}</span></button>`}).join('')}
   ${kidForm?`<div class="gform"><label for="kn">Naam</label><input class="f" id="kn" maxlength="24" placeholder="Voornaam" autocomplete="off">
     <label for="kb">Geboortedatum <span class="meta">(voor de leeftijd op de tijdbalk)</span></label>${dateField('kb','')}
-    <label>Kleur</label><div class="cols">${COLORS.map(c=>`<button style="background:${c}" data-c="${c}" class="${c===newColor?'on':''}" aria-label="Kleur ${c}"></button>`).join('')}</div>
+    <label>Kleur</label>${colsUI()}
     <div class="row"><button class="sec" id="kcancel">Annuleren</button><span class="grow"></span><button class="big" id="kadd">Toevoegen</button></div></div>`
    :kidEdit?'':`<button class="gr" id="kopen">${gi(ICO.plus,'#f2b705')}<span class="gt"><b>Kind toevoegen</b>${kids.length?'':'<small>Nog niemand toegevoegd.</small>'}</span><span class="gch">${ICO.chev}</span></button>`}
   </div><p class="meta" id="kerr"></p>
@@ -1166,6 +1171,8 @@ function drawKids(){const gi=(ico,bg)=>`<span class="gi" style="background:${bg}
   ${API?`<p class="gh">Dit toestel</p><div class="grp">${pushUI()}${pairUI()}<button class="gr${logoutSure?' warn':''}" id="klogout">${gi(ICO.out,logoutSure?'#e5385a':'#8a90a6')}<span class="gt"><b>${logoutSure?'Zeker weten? Tik nog een keer':'Uitloggen'}</b><small>${familyName?'Ingelogd als '+esc(familyName)+'.':'Ingelogd.'}</small></span></button></div>`:''}
   <p class="ver">Versie ${esc(BUILD)}</p>`;
 }
+$('#kidsSheet').addEventListener('input',e=>{if(e.target.id!=='kcol')return;newColor=e.target.value;
+  for(const x of document.querySelectorAll('#kidsSheet .cols button'))x.classList.remove('on');const l=e.target.closest('.cpick');l.classList.add('on');l.style.setProperty('--cc',newColor);l.querySelector('span').textContent=''});
 $('#kidsSheet').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='kx'){close('ovKids');return}
   if(b.id==='kcode'){openLock('set1');return}
