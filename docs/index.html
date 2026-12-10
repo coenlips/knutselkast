@@ -206,7 +206,7 @@ label{display:block;font-weight:800;margin:14px 0 6px}
 .stk i,.vstk i{font-style:normal;line-height:1;transform:rotate(var(--sr,0deg));filter:drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff) drop-shadow(0 3px 4px rgba(0,0,0,.35))}
 .stk i{font-size:30px;margin-left:-9px}
 .vstk{left:-8px;bottom:-6px;right:70px;flex-wrap:wrap-reverse;gap:2px}
-.vstk i{font-size:54px;animation:stkpop .45s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(var(--n) * 90ms)}
+.vstk i{font-size:54px}.vstk i.pop{animation:stkpop .45s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(var(--n) * 90ms)}
 @keyframes stkpop{from{transform:rotate(var(--sr)) scale(.2);opacity:0}to{transform:rotate(var(--sr)) scale(1);opacity:1}}
 @media(prefers-reduced-motion:reduce){.vstk i{animation:none}}
 .cmtb{display:inline-flex;align-items:center;gap:3px;flex:none;font-size:13px;opacity:.9}.cmtb svg{width:17px;height:17px}
@@ -532,7 +532,9 @@ const STK=[['ster','⭐'],['klap','👏'],['liefde','😍'],['beker','🏆'],['r
 const stkOf=w=>(Array.isArray(w.stickers)?w.stickers:[]).filter(k=>STKE[k]);
 const cmtOf=w=>Array.isArray(w.comments)?w.comments.filter(c=>c&&c.t):[];
 const stkRot=(id,i)=>{let h=11;for(const c of String(id)+i)h=(h*31+c.charCodeAt(0))|0;return (Math.abs(h)%31)-15};
-const stkHTML=(w,max)=>{const l=stkOf(w).slice(0,max);return l.map((k,i)=>`<i style="--sr:${stkRot(w.id,k)}deg;--n:${i}">${STKE[k]}</i>`).join('')};
+const stkHTML=(w,max,pop)=>{let n=0;return stkOf(w).slice(0,max).map(k=>{const p=pop?pop(k):false;return `<i${p?' class="pop"':''} style="--sr:${stkRot(w.id,k)}deg;--n:${p?n++:0}">${STKE[k]}</i>`}).join('')};
+// Stickers die in dit venster al eens getoond zijn springen niet opnieuw (bv. bij wisselen van tabblad).
+let stkSeen=new Map();const stkPop=k=>{const t=stkSeen.get(k),now=Date.now();if(t===undefined){stkSeen.set(k,now);return true}return now-t<500};
 // Meer foto's per werkje: de eerste is img/thumb, de rest staat in photos.
 const MAXPH=6,photosOf=w=>[{img:w.img,thumb:w.thumb,ar:w.ar},...(Array.isArray(w.photos)?w.photos.filter(p=>p&&p.img):[])];
 const STACK='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="3" y="7" width="13" height="13" rx="2"/><path d="M8 4h11a2 2 0 0 1 2 2v11"/></svg>';
@@ -795,7 +797,7 @@ function viewRec(w){stopStory();const v=vrec={work:w.id};
   startRec(v,drawView,async(bl,dur)=>{v.saving=true;drawView();
     try{const id=(await assets.upload(bl)).id;const old=w.audio;await db.collection('works').doc(w.id).update({audio:id,audioDur:dur});if(old)assets.delete(old).catch(()=>{});v.saving=false;if(viewing===w.id){drawView();playStory(w.id,src(id))}}
     catch(e){v.saving=false;v.recErr='Bewaren lukte niet. Probeer het nog eens.';drawView()}})}
-function openView(id){viewing=id;confirmDel=false;vidx=0;vtab='info';if(!venh.busy)venh={};if(vrec.rec){vrec.cancel=true;stopRec(vrec)}vrec={};drawView();open('ovView')}
+function openView(id){viewing=id;stkSeen=new Map();confirmDel=false;vidx=0;vtab='info';if(!venh.busy)venh={};if(vrec.rec){vrec.cancel=true;stopRec(vrec)}vrec={};drawView();open('ovView')}
 let viewDrawn=null,vidx=0,vadd={};
 async function addPhotoToWork(w,f){vadd={work:w.id,busy:true};if(viewing===w.id)drawView();
   try{const x=await procExtra(f);URL.revokeObjectURL(x.url);const pi=await assets.upload(x.blob),pt=await assets.upload(await shrink(x.blob,640,.8));
@@ -805,7 +807,7 @@ async function addPhotoToWork(w,f){vadd={work:w.id,busy:true};if(viewing===w.id)
 let vtab='info',vsaved=0;
 function cmtListUI(w){return cmtOf(w).map(c=>`<div class="cm">${kidMode&&'speechSynthesis' in window?`<button class="big csay" data-say="${esc(c.id)}" aria-label="Voorlezen">${SPK}</button>`:''}<b>${esc(c.n||'Iemand')}</b>${esc(c.t)}<small>${esc(fmt(new Date(c.at||0).toISOString().slice(0,10)))}</small>${kidMode?'':`<button class="cdel" data-cdel="${esc(c.id)}" aria-label="Reactie weghalen">✕</button>`}</div>`).join('')}
 function galUI(w){const ph=photosOf(w);if(vidx>=ph.length)vidx=0;const pp=ph[vidx],ar=vidx?+pp.ar||0:arOf(w);
-  return `<div class="ppw"><div class="vimg" id="vgal"><img src="${src(pp.img)}" alt="${esc(w.title||kindName(w.kind))}${ph.length>1?` (foto ${vidx+1} van ${ph.length})`:''}" style="${ar?`aspect-ratio:1/${ar.toFixed(4)};`:''}${deckle(ar,w.id+(vidx||''))}">${ph.length>1?`${vidx>0?'<button class="gnav l" id="gprev" aria-label="Vorige foto">‹</button>':''}${vidx<ph.length-1?'<button class="gnav r" id="gnext" aria-label="Volgende foto">›</button>':''}`:''}<button class="vfav${w.fav?' on':''}" id="vfav" aria-pressed="${!!w.fav}" aria-label="${w.fav?'Geen favoriet meer':'Favoriet maken'}">${heartSvg(w.fav)}</button>${stkOf(w).length?`<div class="vstk">${stkHTML(w,8)}</div>`:''}</div></div>${ph.length>1?`<div class="gdots" aria-hidden="true">${ph.map((_,i)=>`<i class="${i===vidx?'on':''}"></i>`).join('')}</div>`:''}`}
+  return `<div class="ppw"><div class="vimg" id="vgal"><img src="${src(pp.img)}" alt="${esc(w.title||kindName(w.kind))}${ph.length>1?` (foto ${vidx+1} van ${ph.length})`:''}" style="${ar?`aspect-ratio:1/${ar.toFixed(4)};`:''}${deckle(ar,w.id+(vidx||''))}">${ph.length>1?`${vidx>0?'<button class="gnav l" id="gprev" aria-label="Vorige foto">‹</button>':''}${vidx<ph.length-1?'<button class="gnav r" id="gnext" aria-label="Volgende foto">›</button>':''}`:''}<button class="vfav${w.fav?' on':''}" id="vfav" aria-pressed="${!!w.fav}" aria-label="${w.fav?'Geen favoriet meer':'Favoriet maken'}">${heartSvg(w.fav)}</button>${stkOf(w).length?`<div class="vstk">${stkHTML(w,8,stkPop)}</div>`:''}</div></div>${ph.length>1?`<div class="gdots" aria-hidden="true">${ph.map((_,i)=>`<i class="${i===vidx?'on':''}"></i>`).join('')}</div>`:''}`}
 const metaInner=w=>{const wk=kidsOf(w);return `${dots(wk)}${esc(namesOf(wk))} · ${esc(kindName(w.kind))} · ${esc(fmt(w.date))}`};
 const tool=(id,ico,lbl,o={})=>`<button class="tool${o.cls?' '+o.cls:''}" id="${id}"${o.pressed!==undefined?` aria-pressed="${o.pressed}"`:''}${o.disabled?' disabled':''}><span class="ti">${ico}</span>${lbl}</button>`;
 function drawView(){
