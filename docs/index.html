@@ -108,6 +108,8 @@ main{max-width:1240px;margin:auto;padding:8px max(5vw,16px) 80px}
   background:radial-gradient(circle at 38% 32%,rgba(255,255,255,.55) 0 22%,transparent 40%),var(--hc);
   box-shadow:0 3px 0 color-mix(in srgb,var(--hc) 65%,#000),0 6px 8px rgba(0,0,0,.35)}
 .card img{width:100%;height:auto;display:block;background:var(--paper)}
+/* Lang drukken op een werkje: geen iOS-fotovoorbeeld of bewaarmenu */
+.card,.card img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.card img{-webkit-user-drag:none}
 .card .cap{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:15px}
 .card .cap .dot{width:26px;height:26px;font-size:13px}
 .card .cap b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
@@ -607,7 +609,7 @@ function render(){
     $('#firstKids')?.addEventListener('click',openKids);return}
   const groups={};for(const w of list){const d=pd(w.date);const key=d.toLocaleDateString('nl-NL',{month:'long',year:'numeric'});(groups[key]=groups[key]||[]).push(w)}
   const mw=$('#main').clientWidth||window.innerWidth,NC=mw<640?2:Math.max(2,Math.floor((mw-32+26)/(230+26)));lastCols=NC;
-  const card=w=>{const a=arOf(w);const hg=hangOf(w.id);return `<button class="card${hg.cls}" data-w="${esc(w.id)}" style="--r:${rot(w.id)};--hc:${hg.color}"><span class="pic${photosOf(w).length>1?' more':''}"><img loading="lazy" decoding="async" alt="${esc(w.title||kindName(w.kind))}" src="${src(w.thumb||w.img)}" style="${a?`aspect-ratio:1/${a.toFixed(4)};`:''}${deckle(a,w.id)}">${stkOf(w).length?`<span class="stk" aria-label="${stkOf(w).length} stickers">${stkHTML(w,4)}</span>`:''}</span>${w.fav?'<span class="heart">♥</span>':''}${w.audio?`<span class="snd" aria-label="Met verhaaltje">${SPK}</span>`:''}<span class="cap">${dots(kidsOf(w))}<b>${esc(w.title||kindName(w.kind))}</b>${photosOf(w).length>1?`<span class="cntb" aria-label="${photosOf(w).length} foto's">${STACK}${photosOf(w).length}</span>`:''}${cmtOf(w).length?`<span class="cmtb" aria-label="${cmtOf(w).length} reacties">${BUBBLE}${cmtOf(w).length}</span>`:''}</span></button>`};
+  const card=w=>{const a=arOf(w);const hg=hangOf(w.id);return `<button class="card${hg.cls}" data-w="${esc(w.id)}" style="--r:${rot(w.id)};--hc:${hg.color}"><span class="pic${photosOf(w).length>1?' more':''}"><img draggable="false" loading="lazy" decoding="async" alt="${esc(w.title||kindName(w.kind))}" src="${src(w.thumb||w.img)}" style="${a?`aspect-ratio:1/${a.toFixed(4)};`:''}${deckle(a,w.id)}">${stkOf(w).length?`<span class="stk" aria-label="${stkOf(w).length} stickers">${stkHTML(w,4)}</span>`:''}</span>${w.fav?'<span class="heart">♥</span>':''}${w.audio?`<span class="snd" aria-label="Met verhaaltje">${SPK}</span>`:''}<span class="cap">${dots(kidsOf(w))}<b>${esc(w.title||kindName(w.kind))}</b>${photosOf(w).length>1?`<span class="cntb" aria-label="${photosOf(w).length} foto's">${STACK}${photosOf(w).length}</span>`:''}${cmtOf(w).length?`<span class="cmtb" aria-label="${cmtOf(w).length} reacties">${BUBBLE}${cmtOf(w).length}</span>`:''}</span></button>`};
   setHTML($('#main'),Object.entries(groups).map(([m,ws])=>{const cols=Array.from({length:NC},()=>({h:0,items:[]}));
     for(const w of ws){const c=cols.reduce((a,b)=>b.h<a.h-.01?b:a);c.items.push(w);c.h+=(arOf(w)||1.25)+.2}
     return `<h2 class="month" data-m="${esc(String(ws[0].date||'').slice(0,7))}">${esc(m)}</h2><div class="wall">${cols.map(c=>`<div class="col">${c.items.map(card).join('')}</div>`).join('')}</div>`}).join(''));
@@ -1277,6 +1279,7 @@ document.addEventListener('pointerup',()=>{if(eatClick)setTimeout(()=>{if(Date.n
   h1.addEventListener('pointermove',e=>{if(tm&&Math.hypot(e.clientX-x0,e.clientY-y0)>14)stop()});
   for(const ev of ['pointerup','pointercancel','pointerleave'])h1.addEventListener(ev,stop);
   h1.addEventListener('contextmenu',e=>{if(kidMode)e.preventDefault()})}
+document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('.card'))e.preventDefault()});
 $('#unlockBtn').addEventListener('click',async()=>{await fetchLock();openLock(lock?'unlock':'hard')});
 
 $('#addBtn').addEventListener('click',openAdd);$('#fab').addEventListener('click',openAdd);
