@@ -131,6 +131,30 @@ main{max-width:1240px;margin:auto;padding:8px max(5vw,16px) 80px}
 .kinds button.on{background:var(--sun);color:#1b1d2a}
 .kinds svg{width:44px;height:44px}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;align-items:center}
+.x.xdel{right:66px;display:inline-flex;align-items:center;justify-content:center}.x.xdel svg{width:22px;height:22px}
+.vtools{display:flex;justify-content:center;gap:4px;margin-top:16px}.vtools>.tool{flex:1 1 0;min-width:0;max-width:96px}
+.tool{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;box-shadow:none;padding:2px 0;min-height:0;color:var(--sink);font-size:12px;font-weight:700;line-height:1.15;text-align:center;text-decoration:none;border-radius:12px}
+.tool .ti{width:48px;height:48px;border-radius:50%;background:var(--line);display:grid;place-items:center;transition:transform .12s,background .15s}
+.tool .ti svg{width:24px;height:24px}
+.tool:active .ti{transform:scale(.92)}
+.tool.on .ti{background:var(--sun);color:#1b1d2a}
+.tool.danger .ti{color:#e5385a}
+.tool[disabled]{opacity:.5}
+.storyrow{display:flex;gap:10px;align-items:center;margin-top:14px}.storyrow .story{margin-top:0;flex:1}
+.ibtn{width:52px;height:52px;min-height:0;padding:0;border-radius:50%;background:var(--line);color:var(--sink);display:grid;place-items:center;flex:none;box-shadow:none}.ibtn svg{width:22px;height:22px}
+.vtabs{display:flex;gap:4px;background:var(--line);border-radius:16px;padding:4px;margin-top:18px}
+.vtabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 6px;border-radius:12px;background:none;color:var(--sink);font-size:15px;font-weight:800;box-shadow:none;opacity:.7}
+.vtabs button svg{width:19px;height:19px;flex:none}
+.vtabs button.on{background:var(--sheet);opacity:1;box-shadow:0 1px 4px rgba(5,10,50,.15)}
+.vtabs .n{font-size:12px;background:var(--sun);color:#1b1d2a;border-radius:999px;padding:1px 7px}
+.tabp{padding-top:6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.saved{display:flex;align-items:center;gap:6px;justify-content:center;margin:14px 0 0;font-size:13px;opacity:.6;min-height:20px}.saved svg{width:16px;height:16px}
+.saved.flash{opacity:1;color:#2a9d5c}
+.delask{background:color-mix(in srgb,#e5385a 12%,var(--sheet));border-radius:16px;padding:14px 16px;margin-top:14px}.delask .ask{margin:0 0 4px;font-weight:800}
+@media(max-width:600px){.vtabs button{font-size:14px;gap:5px}.vtabs button .lbl{display:inline}}
+@media(max-width:360px){.vtabs button svg{display:none}.vtabs button{font-size:13px}.tool{font-size:11px}.tool .ti{width:44px;height:44px}.tool .ti svg{width:22px;height:22px}}
+@media(max-width:430px){.two{grid-template-columns:1fr}}
 .vacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 10px;margin-top:12px}
 .vacts>*{min-height:52px;padding:6px 10px;font-size:16px;font-weight:800;line-height:1.15;text-align:center;display:flex;align-items:center;justify-content:center;border-radius:14px;text-decoration:none}
 @media(max-width:600px){.vacts{grid-template-columns:1fr 1fr;gap:12px 8px}.vacts>*{font-size:15px;min-height:48px}.vacts>:last-child:nth-child(odd){grid-column:1/-1}}
@@ -410,7 +434,7 @@ function syncLock(){const any=!!document.querySelector('.ov.open'),b=document.bo
 function wrapX(sh){const xs=[...sh.children].filter(e=>e.classList.contains('x'));if(!xs.length)return;const bar=document.createElement('div');bar.className='xbar';xs.forEach(x=>bar.appendChild(x));sh.prepend(bar)}
 for(const sh of document.querySelectorAll('.sheet')){wrapX(sh);new MutationObserver(()=>wrapX(sh)).observe(sh,{childList:true})}
 function open(id){$('#'+id).classList.add('open');syncLock()}
-function close(id){$('#'+id).classList.remove('open');syncLock();if(id==='ovView'||id==='ovAdd')stopStory();if(id==='ovView'&&'speechSynthesis' in window)speechSynthesis.cancel();if(id==='ovView'&&vrec.rec){vrec.cancel=true;stopRec(vrec)}}
+function close(id){if(id==='ovView'&&$('#ovView').classList.contains('open'))flushView();$('#'+id).classList.remove('open');syncLock();if(id==='ovView'||id==='ovAdd')stopStory();if(id==='ovView'&&'speechSynthesis' in window)speechSynthesis.cancel();if(id==='ovView'&&vrec.rec){vrec.cancel=true;stopRec(vrec)}}
 // Geen zoom door dubbel tikken of knijpen (iOS negeert dit soms in de viewport-instelling).
 document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 ['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
@@ -517,6 +541,20 @@ async function procExtra(f){const c=await loadCanvas(f,2400);const res=detect(c)
   await new Promise(r=>setTimeout(r,20));const sc=enhAuto(c,q,res.ok)?applyEnh(c,enhParams(c,q)):c,o=res.ok?warp(sc,q):sc;
   const blob=await toJpeg(o,.88);return {blob,ar:o.height/o.width,url:URL.createObjectURL(blob)}}
 let moreFor='draft';
+// Iconen voor het ouderscherm van een werkje (één stijl: lijn 2px, ronde hoeken)
+const IC=(d,extra='')=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"${extra}>${d}</svg>`;
+const ICO={
+  addph:IC('<path d="M14.5 5H9.2L7.8 7H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4.5"/><circle cx="11" cy="13" r="3.2"/><path d="M19 3v6M16 6h6"/>'),
+  crop:IC('<path d="M6.5 2.5v13a2 2 0 0 0 2 2h13"/><path d="M2.5 6.5h13a2 2 0 0 1 2 2v13"/>'),
+  magic:IC('<path d="M12 3.5l1.6 4.4 4.4 1.6-4.4 1.6L12 15.5l-1.6-4.4L6 9.5l4.4-1.6z"/><path d="M18.5 15l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7zM5.5 15.5l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z"/>'),
+  mic:IC('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>'),
+  full:IC('<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>'),
+  trash:IC('<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.9 12.2a1.5 1.5 0 0 0 1.5 1.3h6.2a1.5 1.5 0 0 0 1.5-1.3L17.5 7M10 11v6M14 11v6"/>'),
+  phdel:IC('<rect x="3" y="5" width="13" height="14" rx="2"/><path d="M3.5 16l4-4 3.5 3.5M14 4h0"/><path d="M17 9.5h5"/>'),
+  info:IC('<path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/>'),
+  star:IC('<path d="M12 3.2l2.7 5.5 6 .9-4.4 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6-4.4-4.2 6-.9z"/>'),
+  chat:IC('<path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9.5L6 20.5V17H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/>'),
+  check:IC('<path d="M5 12.5l4.5 4.5L19 7.5"/>')};
 const BUBBLE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 17.5H10l-4.5 3.5v-3.5H4A1.5 1.5 0 0 1 2.5 16V7A1.5 1.5 0 0 1 4 5.5z" fill="currentColor"/></svg>';
 const PEN='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/></svg>';
 function moreUI(d){const m=d.more||[];const n=1+m.length+(d.moreBusy?1:0);
@@ -752,37 +790,63 @@ let vrec={};
 function viewRecUI(w){if(!canRec())return '';const v=vrec.work===w.id?vrec:{};
   if(v.rec)return `<div class="rec"><button class="recbtn on" id="vrecstop">${STOP} Stop <span id="rect">${mmss(Math.floor((Date.now()-v.recT0)/1000))}</span></button></div>`;
   if(v.saving)return `<div class="rec"><button class="recbtn" disabled style="opacity:.6">${MIC} Verhaaltje bewaren…</button></div>`;
-  return (w.audio?'':`<div class="rec"><button class="recbtn" id="vrecgo">${MIC} ${kidMode?tellAbout(w.kind):'Verhaaltje inspreken'}</button></div>`)+(v.recErr?`<p class="meta" style="text-align:center">${esc(v.recErr)}</p>`:'')}
+  return (w.audio||!kidMode?'':`<div class="rec"><button class="recbtn" id="vrecgo">${MIC} ${kidMode?tellAbout(w.kind):'Verhaaltje inspreken'}</button></div>`)+(v.recErr?`<p class="meta" style="text-align:center">${esc(v.recErr)}</p>`:'')}
 function viewRec(w){stopStory();const v=vrec={work:w.id};
   startRec(v,drawView,async(bl,dur)=>{v.saving=true;drawView();
     try{const id=(await assets.upload(bl)).id;const old=w.audio;await db.collection('works').doc(w.id).update({audio:id,audioDur:dur});if(old)assets.delete(old).catch(()=>{});v.saving=false;if(viewing===w.id){drawView();playStory(w.id,src(id))}}
     catch(e){v.saving=false;v.recErr='Bewaren lukte niet. Probeer het nog eens.';drawView()}})}
-function openView(id){viewing=id;confirmDel=false;vidx=0;if(!venh.busy)venh={};if(vrec.rec){vrec.cancel=true;stopRec(vrec)}vrec={};drawView();open('ovView')}
+function openView(id){viewing=id;confirmDel=false;vidx=0;vtab='info';if(!venh.busy)venh={};if(vrec.rec){vrec.cancel=true;stopRec(vrec)}vrec={};drawView();open('ovView')}
 let viewDrawn=null,vidx=0,vadd={};
 async function addPhotoToWork(w,f){vadd={work:w.id,busy:true};if(viewing===w.id)drawView();
   try{const x=await procExtra(f);URL.revokeObjectURL(x.url);const pi=await assets.upload(x.blob),pt=await assets.upload(await shrink(x.blob,640,.8));
     const cur=works.find(y=>y.id===w.id)||w,ph=Array.isArray(cur.photos)?cur.photos:[];
     await db.collection('works').doc(w.id).update({photos:[...ph,{img:pi.id,thumb:pt.id,ar:+x.ar.toFixed(4)}]});vadd={};if(viewing===w.id){vidx=ph.length+1;drawView()}}
   catch(e){vadd={};if(viewing===w.id){drawView();$('#verr').textContent='Foto toevoegen lukte niet. Probeer het nog eens.'}}}
-function socialUI(w){const on=stkOf(w),cs=cmtOf(w);
-  return `<div class="parent stray"><p class="meta">Sticker plakken</p><div class="srow">${STK.map(([k,e])=>`<button data-stk="${k}" class="${on.includes(k)?'on':''}" aria-pressed="${on.includes(k)}" aria-label="Sticker ${k}">${e}</button>`).join('')}</div></div>`
-   +(cs.length||!kidMode?`<div class="cmts"><h3>${kidMode?'Wat vinden ze ervan?':'Reacties'}</h3>${cs.map(c=>`<div class="cm">${kidMode&&'speechSynthesis' in window?`<button class="big csay" data-say="${esc(c.id)}" aria-label="Voorlezen">${SPK}</button>`:''}<b>${esc(c.n||'Iemand')}</b>${esc(c.t)}<small>${esc(fmt(new Date(c.at||0).toISOString().slice(0,10)))}</small><button class="cdel parent" data-cdel="${esc(c.id)}" aria-label="Reactie weghalen">✕</button></div>`).join('')}
-   <div class="parent cform"><input class="f" id="cn" maxlength="20" placeholder="Je naam, bijvoorbeeld Papa" value="${esc(localStorage.getItem('kk-me')||'')}"><textarea class="f" id="ct" rows="2" maxlength="200" placeholder="Schrijf een reactie…"></textarea><div class="row"><span class="grow"></span><button class="big" id="cadd">Plaatsen</button></div></div></div>`:'')}
+let vtab='info',vsaved=0;
+function cmtListUI(w){return cmtOf(w).map(c=>`<div class="cm">${kidMode&&'speechSynthesis' in window?`<button class="big csay" data-say="${esc(c.id)}" aria-label="Voorlezen">${SPK}</button>`:''}<b>${esc(c.n||'Iemand')}</b>${esc(c.t)}<small>${esc(fmt(new Date(c.at||0).toISOString().slice(0,10)))}</small>${kidMode?'':`<button class="cdel" data-cdel="${esc(c.id)}" aria-label="Reactie weghalen">✕</button>`}</div>`).join('')}
+function galUI(w){const ph=photosOf(w);if(vidx>=ph.length)vidx=0;const pp=ph[vidx],ar=vidx?+pp.ar||0:arOf(w);
+  return `<div class="ppw"><div class="vimg" id="vgal"><img src="${src(pp.img)}" alt="${esc(w.title||kindName(w.kind))}${ph.length>1?` (foto ${vidx+1} van ${ph.length})`:''}" style="${ar?`aspect-ratio:1/${ar.toFixed(4)};`:''}${deckle(ar,w.id+(vidx||''))}">${ph.length>1?`${vidx>0?'<button class="gnav l" id="gprev" aria-label="Vorige foto">‹</button>':''}${vidx<ph.length-1?'<button class="gnav r" id="gnext" aria-label="Volgende foto">›</button>':''}`:''}<button class="vfav${w.fav?' on':''}" id="vfav" aria-pressed="${!!w.fav}" aria-label="${w.fav?'Geen favoriet meer':'Favoriet maken'}">${heartSvg(w.fav)}</button>${stkOf(w).length?`<div class="vstk">${stkHTML(w,8)}</div>`:''}</div></div>${ph.length>1?`<div class="gdots" aria-hidden="true">${ph.map((_,i)=>`<i class="${i===vidx?'on':''}"></i>`).join('')}</div>`:''}`}
+const metaInner=w=>{const wk=kidsOf(w);return `${dots(wk)}${esc(namesOf(wk))} · ${esc(kindName(w.kind))} · ${esc(fmt(w.date))}`};
+const tool=(id,ico,lbl,o={})=>`<button class="tool${o.cls?' '+o.cls:''}" id="${id}"${o.pressed!==undefined?` aria-pressed="${o.pressed}"`:''}${o.disabled?' disabled':''}><span class="ti">${ico}</span>${lbl}</button>`;
 function drawView(){
-  const w=works.find(x=>x.id===viewing);if(!w){close('ovView');return}const wk=kidsOf(w);
-  const keepT=$('#ct')&&viewDrawn===w.id?$('#ct').value:'',keepF=document.activeElement&&document.activeElement.id==='ct';viewDrawn=w.id;
-  $('#view').innerHTML=`<button class="x" id="vx" aria-label="Sluiten">✕</button><h2>${esc(w.title||kindName(w.kind))}</h2>
-  <div class="ppw"><div class="vimg" id="vgal">${(()=>{const ph=photosOf(w);if(vidx>=ph.length)vidx=0;const pp=ph[vidx],ar=vidx?+pp.ar||0:arOf(w);
-    return `<img src="${src(pp.img)}" alt="${esc(w.title||kindName(w.kind))}${ph.length>1?` (foto ${vidx+1} van ${ph.length})`:''}" style="${ar?`aspect-ratio:1/${ar.toFixed(4)};`:''}${deckle(ar,w.id+(vidx||''))}">${ph.length>1?`${vidx>0?'<button class="gnav l" id="gprev" aria-label="Vorige foto">‹</button>':''}${vidx<ph.length-1?'<button class="gnav r" id="gnext" aria-label="Volgende foto">›</button>':''}`:''}`})()}<button class="vfav${w.fav?' on':''}" id="vfav" aria-pressed="${!!w.fav}" aria-label="${w.fav?'Geen favoriet meer':'Favoriet maken'}">${heartSvg(w.fav)}</button>${stkOf(w).length?`<div class="vstk">${stkHTML(w,8)}</div>`:''}</div></div>${photosOf(w).length>1?`<div class="gdots" aria-hidden="true">${photosOf(w).map((_,i)=>`<i class="${i===vidx?'on':''}"></i>`).join('')}</div>`:''}
-  ${w.audio?`<button class="big story" data-story="${esc(w.id)}" data-on="Stop" data-off="Luister naar het verhaal">${SPK}<span class="sl">Luister naar het verhaal</span></button>`:''}${viewRecUI(w)}
-  <p class="meta" style="display:flex;align-items:center; gap:8px;margin-top:12px">${dots(wk)}${esc(namesOf(wk))} · ${esc(kindName(w.kind))} · ${esc(fmt(w.date))}</p>${socialUI(w)}
-  ${kids.length>1?`<div class="parent"><p class="meta" style="margin:10px 0 6px">Van wie is dit werkje?</p><div class="who">${kids.map(x=>`<button class="${wk.includes(x.id)?'on':''}" data-kid="${esc(x.id)}" aria-pressed="${wk.includes(x.id)}">${dot(x)}${esc(x.name)}</button>`).join('')}</div></div>`:''}
-  <div class="parent">${venh.work===w.id&&venh.busy?`<p class="meta wait" style="margin:12px 0 0">${venh.on?'Foto opfrissen…':'Foto terugzetten…'}</p>`:vidx?'':`<label class="tgl"><input type="checkbox" id="venh" ${w.enh?'checked':''}><span><b>✨ Foto opfrissen</b><small>Papier weer wit, kleuren helderder</small></span></label>${venh.work===w.id&&venh.err?`<p class="meta">${esc(venh.err)}</p>`:''}`}<div class="vacts">${vadd.busy&&vadd.work===w.id?'<button class="sec" disabled style="opacity:.6">Foto toevoegen…</button>':photosOf(w).length<MAXPH?'<button class="sec" id="vadd">+ Foto</button>':''}${vidx>0?'<button class="sec" id="vpdel">Foto weghalen</button>':''}${w.orig&&!vidx?'<button class="sec" id="vcrop">Uitsnede</button>':''}<a class="sec" href="${src(photosOf(w)[vidx].img)}" target="_blank" rel="noopener">Volledige foto</a>${w.audio&&canRec()?'<button class="sec" id="vrecgo">Opnieuw inspreken</button>':''}${w.audio?'<button class="sec" id="vaudel">Verhaal weghalen</button>':''}</div><label for="et">Titel</label><input class="f" id="et" maxlength="60" value="${esc(w.title)}">
-  <label for="ed">Datum</label>${dateField('ed',w.date)}
-  <label for="es">Soort</label><select class="f" id="es"><option value="" ${w.kind?'':'selected'}>Geen soort</option>${KINDS.map(([v,n])=>`<option value="${v}" ${w.kind===v?'selected':''}>${n}</option>`).join('')}</select>
-  <label for="en">Notitie <span class="meta">(bv. wat je kind erover vertelde)</span></label><textarea class="f" id="en" rows="2" maxlength="400">${esc(w.note)}</textarea>
-  ${confirmDel?'<p class="ask">Wil je dit werkje echt weggooien?</p><div class="row"><button class="sec" id="vno">Nee, bewaren</button><button class="danger" id="vdel">Ja, weggooien</button></div>':'<div class="row"><button class="sec" id="vdel">Verwijderen</button><span class="grow"></span><button class="big" id="vsave">Opslaan</button></div>'}<p class="meta" id="verr"></p></div>`;
-  if(keepT&&$('#ct')){$('#ct').value=keepT;if(keepF)$('#ct').focus()}
+  const w=works.find(x=>x.id===viewing);if(!w){close('ovView');return}const wk=kidsOf(w),cs=cmtOf(w),ph=photosOf(w);
+  // getypte tekst en cursor bewaren bij opnieuw tekenen
+  const keep={};if(viewDrawn===w.id)for(const id of ['et','en','ct','cn']){const e=$('#'+id);if(e)keep[id]=e.value}
+  const ae=document.activeElement,act=ae&&['et','en','ct','cn'].includes(ae.id)?ae.id:null,sel=act?[ae.selectionStart,ae.selectionEnd]:null;viewDrawn=w.id;
+  const title=esc(w.title||kindName(w.kind));
+  const storyBtn=w.audio?`<button class="big story" data-story="${esc(w.id)}" data-on="Stop" data-off="Luister naar het verhaal">${SPK}<span class="sl">Luister naar het verhaal</span></button>`:'';
+  const meta=`<p class="meta" id="vmeta" style="display:flex;align-items:center; gap:8px;margin-top:12px">${metaInner(w)}</p>`;
+  let h;
+  if(kidMode){
+    h=`<button class="x" id="vx" aria-label="Sluiten">✕</button><h2>${title}</h2>${galUI(w)}${storyBtn}${viewRecUI(w)}${meta}${cs.length?`<div class="cmts"><h3>Wat vinden ze ervan?</h3>${cmtListUI(w)}</div>`:''}`;
+  }else{
+    const busyAdd=vadd.busy&&vadd.work===w.id,enhBusy=venh.work===w.id&&venh.busy;
+    const tools=[
+      ph.length<MAXPH||busyAdd?tool('vadd',ICO.addph,busyAdd?'Bezig…':'Foto erbij',{disabled:busyAdd}):'',
+      vidx>0?tool('vpdel',ICO.phdel,'Foto weg',{cls:'danger'}):'',
+      !vidx&&w.orig?tool('vcrop',ICO.crop,'Uitsnede'):'',
+      !vidx?tool('venhb',ICO.magic,enhBusy?'Bezig…':'Opfrissen',{cls:w.enh?'on':'',pressed:!!w.enh,disabled:enhBusy}):'',
+      canRec()&&!(vrec.work===w.id&&(vrec.rec||vrec.saving))?tool('vrecgo',ICO.mic,'Inspreken'):'',
+      `<a class="tool" href="${src(ph[vidx].img)}" target="_blank" rel="noopener"><span class="ti">${ICO.full}</span>Groot</a>`].join('');
+    const tabs=[['info',ICO.info,'Gegevens',0],['stk',ICO.star,'Stickers',stkOf(w).length],['cmt',ICO.chat,'Reacties',cs.length]];
+    let panel='';
+    if(vtab==='stk')panel=`<p class="meta" style="margin:6px 0 12px">Tik een sticker aan om hem op de foto te plakken. Nog een keer tikken haalt hem weg.</p><div class="srow">${STK.map(([k,e])=>{const on=stkOf(w).includes(k);return `<button data-stk="${k}" class="${on?'on':''}" aria-pressed="${on}" aria-label="Sticker ${k}">${e}</button>`}).join('')}</div>`;
+    else if(vtab==='cmt')panel=`<div class="cmts" style="margin-top:6px">${cs.length?cmtListUI(w):'<p class="meta" style="margin:0 0 10px">Nog geen reacties. Schrijf iets liefs, je kind ziet het in de kast.</p>'}<div class="cform"><input class="f" id="cn" maxlength="20" placeholder="Je naam, bijvoorbeeld Papa" value="${esc(localStorage.getItem('kk-me')||'')}"><textarea class="f" id="ct" rows="2" maxlength="200" placeholder="Schrijf een reactie…"></textarea><div class="row"><span class="grow"></span><button class="big" id="cadd">Plaatsen</button></div></div></div>`;
+    else panel=`${kids.length>1?`<label>Van wie is dit werkje?</label><div class="who">${kids.map(x=>`<button class="${wk.includes(x.id)?'on':''}" data-kid="${esc(x.id)}" aria-pressed="${wk.includes(x.id)}">${dot(x)}${esc(x.name)}</button>`).join('')}</div>`:''}
+      <label for="et">Titel</label><input class="f" id="et" maxlength="60" value="${esc(w.title)}" placeholder="Geef het een naam">
+      <div class="two"><div><label for="ed">Datum</label>${dateField('ed',w.date)}</div><div><label for="es">Soort</label><select class="f" id="es"><option value="" ${w.kind?'':'selected'}>Geen soort</option>${KINDS.map(([v,n])=>`<option value="${v}" ${w.kind===v?'selected':''}>${n}</option>`).join('')}</select></div></div>
+      <label for="en">Notitie</label><textarea class="f" id="en" rows="2" maxlength="400" placeholder="Bijvoorbeeld wat je kind erover vertelde">${esc(w.note)}</textarea>
+      <p class="saved${Date.now()-vsaved<1600?' flash':''}" id="vsaved">${ICO.check}${Date.now()-vsaved<1600?'Bewaard':'Wijzigingen worden vanzelf bewaard'}</p>`;
+    h=`<button class="x" id="vx" aria-label="Sluiten">✕</button><button class="x xdel" id="vtrash" aria-label="Werkje weggooien" title="Werkje weggooien">${ICO.trash}</button><h2 id="vtitle" style="padding-right:110px">${title}</h2>
+    ${confirmDel?`<div class="delask"><p class="ask">Dit werkje weggooien?</p><p class="meta" style="margin:0">De foto's, het verhaaltje, de stickers en de reacties gaan ook weg.</p><div class="row" style="margin-top:12px"><button class="sec" id="vno">Nee, bewaren</button><button class="danger" id="vdel">Ja, weggooien</button></div></div>`:''}
+    ${galUI(w)}<div class="vtools">${tools}</div>${venh.work===w.id&&venh.err?`<p class="meta" style="text-align:center">${esc(venh.err)}</p>`:''}
+    ${w.audio?`<div class="storyrow">${storyBtn}<button class="ibtn" id="vaudel" aria-label="Verhaaltje weghalen" title="Verhaaltje weghalen">${ICO.trash}</button></div>`:''}${viewRecUI(w)}${meta}
+    <div class="vtabs" role="tablist">${tabs.map(([k,i,l,n])=>`<button role="tab" data-tab="${k}" class="${vtab===k?'on':''}" aria-selected="${vtab===k}" aria-label="${l}">${i}<span class="lbl">${l}</span>${n?`<span class="n">${n}</span>`:''}</button>`).join('')}</div>
+    <div class="tabp" role="tabpanel">${panel}</div>`;
+  }
+  $('#view').innerHTML=h+'<p class="meta" id="verr"></p>';
+  for(const [id,v] of Object.entries(keep)){const e=$('#'+id);if(e)e.value=v}
+  if(act&&$('#'+act)){const e=$('#'+act);e.focus({preventScroll:true});try{e.setSelectionRange(sel[0],sel[1])}catch(err){}}
   syncStory()
 }
 // Opfrissen van een werkje dat al in de kast hangt. Zonder bewaard origineel wordt de huidige foto het origineel, zodat uitzetten altijd terug kan.
@@ -802,6 +866,18 @@ async function setEnh(w,on){if(venh.busy)return;const v=venh={work:w.id,busy:tru
 {let sx=null,sy=0;$('#view').addEventListener('touchstart',e=>{sx=e.target.closest('#vgal')&&e.touches.length===1?e.touches[0].clientX:null;sy=e.touches[0].clientY},{passive:true});
   $('#view').addEventListener('touchend',e=>{if(sx===null)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;sx=null;
     const w=works.find(x=>x.id===viewing);if(!w||Math.abs(dx)<40||Math.abs(dx)<Math.abs(dy))return;const n=photosOf(w).length,ni=Math.max(0,Math.min(n-1,vidx+(dx<0?1:-1)));if(ni!==vidx){vidx=ni;drawView()}},{passive:true})}
+// Gegevens worden vanzelf bewaard (bij verlaten van een veld, of bij sluiten van het venster).
+async function saveField(id,val){const w=works.find(x=>x.id===viewing);if(!w)return;
+  const upd=id==='et'?{title:val.trim().slice(0,60)}:id==='ed'?(val?{date:val}:null):id==='es'?{kind:val}:id==='en'?{note:val.trim().slice(0,400)}:null;if(!upd)return;
+  const k=Object.keys(upd)[0];if(String(w[k]||'')===upd[k])return;
+  try{await db.collection('works').doc(w.id).update(upd);vsaved=Date.now();
+    // niet het hele venster opnieuw tekenen: dan zou een knop die je net aantikt verdwijnen
+    if(viewing===w.id&&$('#ovView').classList.contains('open')){const nw=works.find(x=>x.id===w.id)||w,t=$('#vtitle'),m=$('#vmeta'),p=$('#vsaved');
+      if(t)t.textContent=nw.title||kindName(nw.kind);if(m)m.innerHTML=metaInner(nw);if(p){p.classList.add('flash');p.innerHTML=ICO.check+'Bewaard'}
+      setTimeout(()=>{const p=$('#vsaved');if(p&&Date.now()-vsaved>=1500){p.classList.remove('flash');p.innerHTML=ICO.check+'Wijzigingen worden vanzelf bewaard'}},1600)}}
+  catch(e){const p=$('#verr');if(p)p.textContent='Bewaren lukte niet. Probeer het nog eens.'}}
+function flushView(){for(const id of ['et','en']){const e=$('#'+id);if(e)saveField(id,e.value)}}
+$('#view').addEventListener('change',e=>{if(['et','ed','es','en'].includes(e.target.id))saveField(e.target.id,e.target.value)});
 $('#view').addEventListener('change',e=>{if(e.target.id!=='venh')return;const w=works.find(x=>x.id===viewing);if(!w){return}setEnh(w,e.target.checked)});
 $('#view').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const w=works.find(x=>x.id===viewing);if(!w)return;const ref=db.collection('works').doc(w.id);
   try{
@@ -812,6 +888,9 @@ $('#view').addEventListener('click',async e=>{const b=e.target.closest('button')
   else if(b.id==='vaudel'){stopStory();const old=w.audio;await ref.update({audio:'',audioDur:0});if(old)assets.delete(old).catch(()=>{});drawView()}
   else if(b.dataset.kid){const id=b.dataset.kid,cur=kidsOf(w);const nk=cur.includes(id)?cur.filter(x=>x!==id):[...cur,id];if(!nk.length)return;await ref.update({kid:nk[0],kids:nk});drawView()}
   else if(b.id==='vfav'){await ref.update({fav:!w.fav})}
+  else if(b.dataset.tab){vtab=b.dataset.tab;drawView()}
+  else if(b.id==='vtrash'){confirmDel=!confirmDel;drawView();$('#view').scrollTo({top:0,behavior:'smooth'})}
+  else if(b.id==='venhb'){setEnh(w,!w.enh)}
   else if(b.id==='gprev'||b.id==='gnext'){vidx=Math.max(0,Math.min(photosOf(w).length-1,vidx+(b.id==='gnext'?1:-1)));drawView()}
   else if(b.id==='vadd'){moreFor='view';const i=$('#more');i.value='';i.click()}
   else if(b.id==='vpdel'){if(vidx<1)return;const ph=(Array.isArray(w.photos)?w.photos:[]).slice(),x=ph.splice(vidx-1,1)[0];await ref.update({photos:ph});
