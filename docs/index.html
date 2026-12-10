@@ -272,7 +272,12 @@ img.stsvg{width:1em!important;height:1em!important;max-width:none!important;min-
 .vstk{left:-8px;bottom:-6px;right:70px;flex-wrap:wrap-reverse;gap:2px}
 .vstk i{font-size:54px}.vstk i.pop{animation:stkpop .45s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(var(--n) * 90ms)}
 @keyframes stkpop{from{transform:rotate(var(--sr)) scale(.2);opacity:0}to{transform:rotate(var(--sr)) scale(1);opacity:1}}
+/* Op een sticker tikken: flink groter, even wiebelen, weer terug */
+.vstk i{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transform-origin:50% 60%}
+.vstk i.boing{position:relative;z-index:5;animation:stkboing .9s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes stkboing{0%{transform:rotate(var(--sr)) scale(1)}18%{transform:rotate(calc(var(--sr) - 4deg)) scale(1.9)}32%{transform:rotate(calc(var(--sr) + 12deg)) scale(1.9)}46%{transform:rotate(calc(var(--sr) - 12deg)) scale(1.9)}60%{transform:rotate(calc(var(--sr) + 8deg)) scale(1.85)}72%{transform:rotate(calc(var(--sr) - 4deg)) scale(1.8)}100%{transform:rotate(var(--sr)) scale(1)}}
 @media(prefers-reduced-motion:reduce){.vstk i{animation:none}}
+@media(prefers-reduced-motion:reduce){.vstk i.boing{animation:stkboing .9s ease both}}
 .cmtb{display:inline-flex;align-items:center;gap:3px;flex:none;font-size:13px;opacity:.9}.cmtb svg{width:17px;height:17px}
 .stray{margin-top:14px}.stray .meta{margin:0 0 6px}
 .srow{display:flex;flex-wrap:wrap;gap:8px}
@@ -1134,6 +1139,8 @@ async function saveField(id,val){const w=works.find(x=>x.id===viewing);if(!w)ret
       setTimeout(()=>{const p=$('#vsaved');if(p&&Date.now()-vsaved>=1500){p.classList.remove('flash');p.innerHTML=ICO.check+'Wijzigingen worden vanzelf bewaard'}},1600)}}
   catch(e){const p=$('#verr');if(p)p.textContent='Bewaren lukte niet. Probeer het nog eens.'}}
 function flushView(){for(const id of ['et','en']){const e=$('#'+id);if(e)saveField(id,e.value)}}
+$('#view').addEventListener('click',e=>{const s=e.target.closest('.vstk i');if(!s)return;e.stopPropagation();s.classList.remove('pop','boing');void s.offsetWidth;s.classList.add('boing')});
+$('#view').addEventListener('animationend',e=>{if(e.animationName==='stkboing')e.target.classList.remove('boing')});
 $('#view').addEventListener('change',e=>{if(['et','ed','es','en'].includes(e.target.id))saveField(e.target.id,e.target.value)});
 $('#view').addEventListener('change',e=>{if(e.target.id!=='venh')return;const w=works.find(x=>x.id===viewing);if(!w){return}setEnh(w,e.target.checked)});
 $('#view').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const w=works.find(x=>x.id===viewing);if(!w)return;const ref=db.collection('works').doc(w.id);
