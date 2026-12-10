@@ -788,7 +788,7 @@ $('#add').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   else if(b.dataset.ct){const t=b.dataset.ct,c=d.srcC;if(!c||d.busy)return;const cur=cTabOf(d);if(t===cur){if(t==='q'){const res=detect(c),e=$('.cpanel .meta');if(res.ok){d.quad=res.q;updateCrop();if(e)e.textContent='Rand opnieuw gezocht.'}else if(e)e.textContent='Geen duidelijke rand gevonden. Sleep de bolletjes zelf.'}return}
     const unwhole=()=>{if(d.whole){d.quad=d.prevQ&&!isFull(d.prevQ,c)?d.prevQ:detect(c).q;d.whole=false}};
     {
-      if(t==='q'){if(d.cm==='r')d.cm='q';else unwhole();d.whole=isFull(d.quad,c);localStorage.setItem('kk-cm','q')}
+      if(t==='q'){if(d.cm==='r')d.cm='q';else unwhole();const res=detect(c);if(res.ok)d.quad=res.q;d.whole=isFull(d.quad,c);localStorage.setItem('kk-cm','q')}  // naar Hoeken: meteen de rand zoeken
       else if(t==='r'){unwhole();d.cm='r';qToR(d);localStorage.setItem('kk-cm','r')}
       else if(t==='w'){d.cm='q';if(!isFull(d.quad,c))d.prevQ=d.quad.map(p=>[...p]);d.quad=[[0,0],[c.width,0],[c.width,c.height],[0,c.height]];d.whole=true}}
     drawAdd();return}
