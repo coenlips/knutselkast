@@ -751,6 +751,7 @@ const IC=(d,extra='')=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" 
 const ICO={
   addph:IC('<path d="M14.5 5H9.2L7.8 7H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4.5"/><circle cx="11" cy="13" r="3.2"/><path d="M19 3v6M16 6h6"/>'),
   crop:IC('<path d="M6.5 2.5v13a2 2 0 0 0 2 2h13"/><path d="M2.5 6.5h13a2 2 0 0 1 2 2v13"/>'),
+  adjust:IC('<path d="M6.5 2.5v13a2 2 0 0 0 2 2h13"/><path d="M2.5 6.5h9"/><path d="M17.5 12v9.5"/><path d="M17.5 1.8l1 2.7 2.7 1-2.7 1-1 2.7-1-2.7-2.7-1 2.7-1z" fill="currentColor"/>'),
   magic:IC('<path d="M12 3.5l1.6 4.4 4.4 1.6-4.4 1.6L12 15.5l-1.6-4.4L6 9.5l4.4-1.6z"/><path d="M18.5 15l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7zM5.5 15.5l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z"/>'),
   mic:IC('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>'),
   full:IC('<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>'),
@@ -788,7 +789,7 @@ function drawAdd(){
     h+=`<button class="x xpen" id="extra" aria-label="Gegevens" title="Gegevens"${dis}>${PEN}</button><h2 style="padding-right:110px">Nieuw werkje</h2>${multi?`<div class="who wkids" role="group" aria-label="Van wie is dit werkje?">${kids.map(x=>`<button class="${d.kids.includes(x.id)?'on':''}" data-wk="${esc(x.id)}" aria-pressed="${d.kids.includes(x.id)}">${dot(x)}${esc(x.name)}</button>`).join('')}</div>`:''}${cropTools(d,'Even kijken waar de tekening is…',multi?' s2 s3':' s2')}
     <div class="row crow"><button class="sec" id="again"${dis}>Opnieuw</button><span class="grow"></span><button class="big" id="next"${dis}>${busyL(d,'Ophangen!')}</button></div><p class="meta" id="perr"></p>`}
   else if(d.step==='det'){const m=d.more||[];
-    const tools=[1+m.length<MAXPH||d.moreBusy?tool('padd',ICO.addph,d.moreBusy?'Bezig…':'Foto erbij',{disabled:d.moreBusy}):'',tool('tocrop',ICO.crop,'Afbeelding aanpassen'),canRec()&&!d.rec&&!d.audio?tool('drec',ICO.mic,'Inspreken'):''].join('');
+    const tools=[1+m.length<MAXPH||d.moreBusy?tool('padd',ICO.addph,d.moreBusy?'Bezig…':'Foto erbij',{disabled:d.moreBusy}):'',tool('tocrop',ICO.adjust,'Afbeelding aanpassen'),canRec()&&!d.rec&&!d.audio?tool('drec',ICO.mic,'Inspreken'):''].join('');
     h+=`<h2>Nieuw werkje</h2><div class="ppw"><img class="mini" src="${d.outUrl}" alt="Het werkje" style="${deckle(d.ar,'nieuw')}"></div>
     ${m.length||d.moreBusy?`<div class="morep">${m.map((x,i)=>`<div class="mp"><img src="${x.url}" alt="Foto ${i+2}"><button class="mpdel" data-mdel="${i}" aria-label="Foto weghalen">✕</button></div>`).join('')}${d.moreBusy?'<div class="mp wait">Even…</div>':''}</div>`:''}
     <div class="vtools">${tools}</div>${d.rec||d.audio?recUI():''}${d.recErr?`<p class="meta" style="text-align:center">${esc(d.recErr)}</p>`:''}
@@ -1135,7 +1136,7 @@ function drawView(){
       tool('vtrash',ICO.trash,'Weggooien',{cls:'danger'}),
       vidx>0?tool('vpdel',ICO.phdel,'Foto weg',{cls:'danger'}):'',
       ph.length<MAXPH||busyAdd?tool('vadd',ICO.addph,busyAdd?'Bezig…':'Foto erbij',{disabled:busyAdd}):'',
-      !vidx?tool('vcrop',ICO.crop,'Afbeelding aanpassen'):'',
+      !vidx?tool('vcrop',ICO.adjust,'Afbeelding aanpassen'):'',
       canRec()&&!(vrec.work===w.id&&(vrec.rec||vrec.saving))?tool('vrecgo',ICO.mic,'Inspreken'):''].join('');
     const tabs=[['info',ICO.info,'Gegevens',0],['stk',ICO.star,'Stickers',stkOf(w).length],['cmt',ICO.chat,'Reacties',cs.length]];
     let panel='';
