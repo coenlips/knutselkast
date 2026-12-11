@@ -1105,12 +1105,12 @@ function drawView(){
   }else{
     const busyAdd=vadd.busy&&vadd.work===w.id,enhBusy=venh.work===w.id&&venh.busy;
     const tools=[
-      ph.length<MAXPH||busyAdd?tool('vadd',ICO.addph,busyAdd?'Bezig…':'Foto erbij',{disabled:busyAdd}):'',
+      tool('vtrash',ICO.trash,'Weggooien',{cls:'danger'}),
       vidx>0?tool('vpdel',ICO.phdel,'Foto weg',{cls:'danger'}):'',
+      ph.length<MAXPH||busyAdd?tool('vadd',ICO.addph,busyAdd?'Bezig…':'Foto erbij',{disabled:busyAdd}):'',
       !vidx&&w.orig?tool('vcrop',ICO.crop,'Uitsnede'):'',
       !vidx?tool('venhb',ICO.magic,enhBusy?'Bezig…':'Opfrissen',{cls:w.enh?'on':'',pressed:!!w.enh,disabled:enhBusy}):'',
-      canRec()&&!(vrec.work===w.id&&(vrec.rec||vrec.saving))?tool('vrecgo',ICO.mic,'Inspreken'):'',
-      tool('vtrash',ICO.trash,'Weggooien',{cls:'danger'})].join('');
+      canRec()&&!(vrec.work===w.id&&(vrec.rec||vrec.saving))?tool('vrecgo',ICO.mic,'Inspreken'):''].join('');
     const tabs=[['info',ICO.info,'Gegevens',0],['stk',ICO.star,'Stickers',stkOf(w).length],['cmt',ICO.chat,'Reacties',cs.length]];
     let panel='';
     if(vtab==='stk')panel=`<p class="meta" style="margin:6px 0 12px">Tik een sticker aan om hem op de foto te plakken. Nog een keer tikken haalt hem weg.</p><div class="srow">${STK.map(([k,e])=>{const on=stkOf(w).includes(k);return `<button data-stk="${k}" class="${on?'on':''}" aria-pressed="${on}" aria-label="Sticker ${k}">${e}</button>`}).join('')}</div>`;
