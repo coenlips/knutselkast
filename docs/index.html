@@ -175,6 +175,7 @@ main{max-width:1240px;margin:auto;padding:8px max(5vw,16px) 80px}
 .crow{margin-top:4px}
 #perr:empty{display:none}
 .rotr input{flex:1;accent-color:#ffc93c;height:30px;margin:0}
+.enhk{display:flex;align-items:center;gap:10px;margin:14px auto 0;max-width:420px;font-size:13px;font-weight:700;color:var(--sink)}.enhk input{flex:1;accent-color:#ffc93c;height:30px;margin:0;touch-action:pan-x}.enhk output{min-width:44px;text-align:right;font-variant-numeric:tabular-nums}
 .rotr output{min-width:48px;text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
 .rotr button{display:grid;place-items:center;width:44px;height:44px;min-width:0;min-height:0;padding:0;box-shadow:none;border-radius:50%;border:0;background:var(--line);color:inherit;cursor:pointer;flex:none}
 .rotr button svg{width:22px;height:22px}
@@ -684,7 +685,7 @@ function cropTools(d,wait,cls=''){const ok=d.srcC&&!d.loading,t=ok?cTabOf(d):'',
     else if(t==='r')pn=rotUI(d);
     else pn=`<p class="meta">De hele foto wordt bewaard, zonder uitsnijden.</p>`}
   return `<div class="stage${cls}">${d.loading?`<p class="wait">${wait}</p>`:d.srcC?cropBox():`<p class="meta">De originele foto kon niet geladen worden.</p>`}</div>
-  <div class="ctabs" role="group" aria-label="Uitsnede">${tab('q',IC('<path d="M5 5.5l14-1.5 1.5 15L4 19.5z"/>'),'Hoeken')}${tab('r',IC('<rect x="3.5" y="6" width="17" height="12" rx="1.5"/>'),'Rechthoek')}${tab('w',ICO.full,'Hele foto')}<button id="cenh" class="ctog${ok&&d.enh?' act':''}" aria-pressed="${!!(ok&&d.enh)}" title="Papier weer wit, kleuren helderder"${dis}>${ICO.magic}<span>${d.enhBusy?'Bezig…':'Opfrissen'}</span></button></div>
+  <div class="ctabs" role="group" aria-label="Uitsnede">${tab('q',IC('<path d="M5 5.5l14-1.5 1.5 15L4 19.5z"/>'),'Hoeken')}${tab('r',IC('<rect x="3.5" y="6" width="17" height="12" rx="1.5"/>'),'Rechthoek')}${tab('w',ICO.full,'Hele foto')}<button id="cenh" class="ctog${ok&&d.enh?' act':''}" aria-pressed="${!!(ok&&d.enh)}" title="Papier weer wit, kleuren helderder"${dis}>${ICO.magic}<span>${d.enhBusy?'Bezig…':'Opfrissen'}</span></button></div>${ok&&d.enh&&!kidMode?enhSlider('cenhk',enhK(d),d.busy):''}
   <div class="cpanel">${pn}</div>`}
 const busyL=(d,l)=>d.busy&&!d.enhBusy?'Bezig…':l;
 function recropUI(d){const dis=d.srcC&&!d.loading?'':' disabled';
@@ -791,7 +792,7 @@ function drawAdd(){
       tool('denh',ICO.magic,d.enhBusy?'Bezig…':'Opfrissen',{cls:d.enh?'on':'',pressed:!!d.enh,disabled:d.enhBusy}),canRec()&&!d.rec&&!d.audio?tool('drec',ICO.mic,'Inspreken'):''].join('');
     h+=`<h2>Nieuw werkje</h2><div class="ppw"><img class="mini" src="${d.outUrl}" alt="Het werkje" style="${deckle(d.ar,'nieuw')}"></div>
     ${m.length||d.moreBusy?`<div class="morep">${m.map((x,i)=>`<div class="mp"><img src="${x.url}" alt="Foto ${i+2}"><button class="mpdel" data-mdel="${i}" aria-label="Foto weghalen">✕</button></div>`).join('')}${d.moreBusy?'<div class="mp wait">Even…</div>':''}</div>`:''}
-    <div class="vtools">${tools}</div>${d.rec||d.audio?recUI():''}${d.recErr?`<p class="meta" style="text-align:center">${esc(d.recErr)}</p>`:''}
+    <div class="vtools">${tools}</div>${d.enh&&d.usedQ?enhSlider('denhk',enhK(d),d.busy):''}${d.rec||d.audio?recUI():''}${d.recErr?`<p class="meta" style="text-align:center">${esc(d.recErr)}</p>`:''}
     <label for="tt">Titel</label><input class="f" id="tt" maxlength="60" value="${esc(d.title)}" placeholder="Geef het een naam">
     <div class="two"><div><label for="dd">Datum</label>${dateField('dd',d.date)}</div><div><label for="ks">Soort</label><select class="f" id="ks"><option value="" ${d.kind?'':'selected'}>Geen soort</option>${KINDS.map(([v,n])=>`<option value="${v}" ${d.kind===v?'selected':''}>${n}</option>`).join('')}</select></div></div>
     <label for="dn">Notitie</label><textarea class="f" id="dn" rows="2" maxlength="400" placeholder="Bijvoorbeeld wat je kind erover vertelde">${esc(d.note||'')}</textarea>
@@ -853,6 +854,12 @@ $('#add').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   else if(b.id==='more'){for(const x of d.more||[])URL.revokeObjectURL(x.url);if(d.outUrl)URL.revokeObjectURL(d.outUrl);if(d.audioUrl)URL.revokeObjectURL(d.audioUrl);draft={step:'photo',kid:d.kid,kids:d.kids,kind:'',title:'',date:today(),src:d.src}}
   drawAdd()});
 $('#add').addEventListener('input',e=>{if(e.target.id!=='rotr'||!draft?.rect)return;draft.rect.a=+e.target.value;updateCrop()});
+// Schuifje opfrissen bij een nieuw werkje: tijdens het schuiven een snel voorbeeld, bij loslaten echt toepassen.
+$('#add').addEventListener('input',e=>{const t=e.target,d=draft;if(!d||(t.id!=='denhk'&&t.id!=='cenhk'))return;const k=+t.value/100,o=t.parentNode.querySelector('output');if(o)o.textContent=t.value+'%';
+  if(t.id==='denhk'){if(!d.pv||d.pv.key!==d.usedQ){d.pv={key:d.usedQ,base:smallCanvas(warp(d.srcC,d.usedQ)),ep:enhParams(d.srcC,d.usedQ)}}enhPrev($('#add img.mini'),d.pv.base,d.pv.ep,k)}});
+$('#add').addEventListener('change',e=>{const t=e.target,d=draft;if(!d||(t.id!=='denhk'&&t.id!=='cenhk')||d.busy)return;d.enhK=+t.value/100;d.busy=d.enhBusy=true;
+  if(t.id==='cenhk'){drawAdd();setTimeout(()=>{try{srcOf(d)}catch(err){}d.busy=d.enhBusy=false;drawAdd()},30);return}
+  setTimeout(async()=>{try{d.quad=d.usedQ.map(p=>[...p]);const c=warp(srcOf(d),d.quad);d.ar=c.height/c.width;d.out=await toJpeg(c,.88);if(d.outUrl)URL.revokeObjectURL(d.outUrl);d.outUrl=URL.createObjectURL(d.out)}catch(err){}d.busy=d.enhBusy=false;drawAdd()},30)});
 $('#add').addEventListener('change',e=>{if(e.target.id!=='enh')return;const d=draft,on=e.target.checked;if(d.busy||!d.srcC){e.target.checked=!!d.enh;return}
   {const tt=$('#tt');if(tt)d.title=tt.value;const dd=$('#dd');if(dd&&dd.value)d.date=dd.value}
   d.enh=on;d.busy=true;setTimeout(async()=>{try{
@@ -961,16 +968,26 @@ function enhParams(c,q){
   const g=w.map(v=>Math.min(2,Math.max(.97,248/Math.max(1,v-bl))));
   const need=wl<226||cast>.06,safe=wl>90&&cast<.35&&sd/Math.max(1,mean)<.12&&pc(.5)>70;
   return {q:q.map(p=>[...p]),need,safe,g,bl}}
-// Geeft een opgefriste kopie van het hele canvas.
-function applyEnh(c,e){const o=document.createElement('canvas');o.width=c.width;o.height=c.height;const x=o.getContext('2d');x.drawImage(c,0,0);
-  const id=x.getImageData(0,0,o.width,o.height),d=id.data,L=[0,1,2].map(ch=>{const t=new Float32Array(256);for(let v=0;v<256;v++){let y=(v-e.bl)*e.g[ch];y=y<0?0:y;t[v]=y}return t});
-  const Lr=L[0],Lg=L[1],Lb=L[2],S=1.12;
+// Geeft een opgefriste kopie van het hele canvas. k is de sterkte: 1 = wat de app zelf kiest, 0 = niets, 1.5 = extra.
+function applyEnh(c,e,k=1){const o=document.createElement('canvas');o.width=c.width;o.height=c.height;const x=o.getContext('2d');x.drawImage(c,0,0);
+  const bl=e.bl*k,id=x.getImageData(0,0,o.width,o.height),d=id.data,L=[0,1,2].map(ch=>{const g=Math.max(.5,1+(e.g[ch]-1)*k),t=new Float32Array(256);for(let v=0;v<256;v++){let y=(v-bl)*g;y=y<0?0:y;t[v]=y}return t});
+  const Lr=L[0],Lg=L[1],Lb=L[2],S=1+.12*k;
   for(let i=0;i<d.length;i+=4){const R=Lr[d[i]],G=Lg[d[i+1]],B=Lb[d[i+2]],m=(R+G+B)/3;d[i]=m+(R-m)*S;d[i+1]=m+(G-m)*S;d[i+2]=m+(B-m)*S}
   x.putImageData(id,0,0);return o}
 // Het canvas waaruit uitgesneden wordt: opgefrist als dat aan staat (opnieuw gemeten als de uitsnede flink verschoven is).
 function srcOf(d){if(!d.enh||!d.srcC)return d.srcC;const c=d.srcC,tol=Math.max(c.width,c.height)*.02;
-  if(!d.ep||!d.enhC||d.ep.q.some((p,i)=>Math.abs(p[0]-d.quad[i][0])>tol||Math.abs(p[1]-d.quad[i][1])>tol)){d.ep=enhParams(c,d.quad);d.enhC=applyEnh(c,d.ep)}
+  const k=enhK(d),moved=!d.ep||d.ep.q.some((p,i)=>Math.abs(p[0]-d.quad[i][0])>tol||Math.abs(p[1]-d.quad[i][1])>tol);
+  if(moved)d.ep=enhParams(c,d.quad);if(moved||!d.enhC||d.enhCk!==k){d.enhC=applyEnh(c,d.ep,k);d.enhCk=k}
   return d.enhC}
+// Sterkte van het opfrissen (los in te stellen met een schuifje). Zonder waarde: 1, wat de app zelf kiest.
+const enhK=o=>{const k=+o?.enhK;return isFinite(k)&&o?.enhK!=null?Math.max(0,Math.min(1.5,k)):1};
+const enhSlider=(id,k,busy)=>`<div class="enhk"><span>Minder</span><input type="range" id="${id}" min="0" max="150" step="5" value="${Math.round(k*100)}" aria-label="Hoe sterk opfrissen"${busy?' disabled':''}><span>Meer</span><output>${Math.round(k*100)}%</output></div>`;
+// Live voorbeeld tijdens het schuiven: een kleine, niet-opgefriste uitsnede + de gemeten waarden; zet het resultaat in img.
+const EP={};
+function enhPrev(img,base,ep,k){if(!img||!base)return;EP.next=[img,base,ep,k];if(EP.run)return;EP.run=true;
+  requestAnimationFrame(function go(){const [im,b,e,kk]=EP.next;EP.next=null;try{const o=applyEnh(b,e,kk);if(im.isConnected){im.removeAttribute('srcset');im.src=o.toDataURL('image/jpeg',.85)}}catch(err){}
+    if(EP.next)requestAnimationFrame(go);else EP.run=false})}
+function smallCanvas(c,max=900){const k=Math.min(1,max/Math.max(c.width,c.height));if(k>=1)return c;const o=document.createElement('canvas');o.width=Math.round(c.width*k);o.height=Math.round(c.height*k);o.getContext('2d').drawImage(c,0,0,o.width,o.height);return o}
 // Wat de app zelf zou kiezen: alleen als er echt een vel papier gevonden is (geen knutsel als hele foto).
 function enhAuto(c,q,paper){if(!paper)return false;const e=enhParams(c,q);return e.need&&e.safe}
 const enhUI=d=>kidMode?'':`<label class="tgl"><input type="checkbox" id="enh" ${d.enh?'checked':''}><span><b>✨ Foto opfrissen</b><small>Papier weer wit, kleuren helderder</small></span></label>`;
@@ -1043,7 +1060,7 @@ async function saveDraft(){
     let audio=null;if(d.audio){try{$('#prog')&&($('#prog').textContent='Verhaal bewaren…');audio=(await assets.upload(d.audio)).id}catch(e){}}
     const photos=[];for(const [i,x] of (d.more||[]).entries()){$('#prog')&&($('#prog').textContent=`Foto ${i+2} bewaren…`);const pi=await assets.upload(x.blob),pt=await assets.upload(await shrink(x.blob,640,.8));photos.push({img:pi.id,thumb:pt.id,ar:+x.ar.toFixed(4)})}
     let orig=null;if(d.srcC){try{$('#prog')&&($('#prog').textContent='Originele foto bewaren…');orig=(await assets.upload(await toJpeg(d.srcC,.85))).id}catch(e){}}
-    const id=uid();await db.collection('works').doc(id).set({kid:(d.kids&&d.kids[0])||d.kid,kids:d.kids&&d.kids.length?d.kids:[d.kid],kind:d.kind,title:d.title.trim().slice(0,60),date:d.date,img:a.id,thumb:t.id,ar:+(d.ar||0).toFixed(4),...(orig?{orig,qhand:!kidMode,quad:normQ(d.usedQ||[[0,0],[d.srcC.width,0],[d.srcC.width,d.srcC.height],[0,d.srcC.height]],d.srcC)}:{}),...(audio?{audio,audioDur:d.audioDur||0}:{}),fav:false,note:(d.note||'').trim().slice(0,400),...(d.enh?{enh:true}:{}),...(photos.length?{photos}:{}),created:Date.now(),by:devId});
+    const id=uid();await db.collection('works').doc(id).set({kid:(d.kids&&d.kids[0])||d.kid,kids:d.kids&&d.kids.length?d.kids:[d.kid],kind:d.kind,title:d.title.trim().slice(0,60),date:d.date,img:a.id,thumb:t.id,ar:+(d.ar||0).toFixed(4),...(orig?{orig,qhand:!kidMode,quad:normQ(d.usedQ||[[0,0],[d.srcC.width,0],[d.srcC.width,d.srcC.height],[0,d.srcC.height]],d.srcC)}:{}),...(audio?{audio,audioDur:d.audioDur||0}:{}),fav:false,note:(d.note||'').trim().slice(0,400),...(d.enh?{enh:true,enhK:enhK(d)}:{}),...(photos.length?{photos}:{}),created:Date.now(),by:devId});
     if(!kidMode&&d.kids&&d.kids.length)localStorage.setItem('kk-lastkids',JSON.stringify(d.kids));d.srcC=null;d.step='done'}
   catch(e){d.step=kidMode?'kind':'det';drawAdd();$('#err').textContent='Ophangen lukte niet. Probeer het nog eens.';return}
   drawAdd()}
@@ -1057,12 +1074,12 @@ async function openRecrop(id){const w=works.find(x=>x.id===id);if(!w||!w.orig)re
     if(saved&&(w.qhand||isFull(saved,c)))d.quad=saved;     // door een ouder bekeken of hele foto: zo laten
     else{const res=detect(c);                             // automatisch gemaakt: opnieuw streng controleren
       if(res.ok)d.quad=saved&&!isFull(saved,c)?saved:res.q;else{d.quad=full;d.prevQ=saved&&!isFull(saved,c)?saved:res.q}}
-    d.whole=isFull(d.quad,c);d.enh=!!w.enh;cmInit(d)}catch(e){d.srcC=null}
+    d.whole=isFull(d.quad,c);d.enh=!!w.enh;d.enhK=enhK(w);cmInit(d)}catch(e){d.srcC=null}
   if(draft===d){d.loading=false;drawAdd()}}
 async function saveRecrop(){const d=draft,w=works.find(x=>x.id===d.work);if(d.busy||!w||!d.srcC)return;d.busy=true;drawAdd();
   try{await new Promise(r=>setTimeout(r,30));const c=warp(srcOf(d),d.quad),out=await toJpeg(c,.88),th=await shrink(out,640,.8);
     const a=await assets.upload(out),t=await assets.upload(th);
-    await db.collection('works').doc(w.id).update({img:a.id,thumb:t.id,ar:+(c.height/c.width).toFixed(4),quad:normQ(d.quad,d.srcC),qhand:true,enh:!!d.enh});
+    await db.collection('works').doc(w.id).update({img:a.id,thumb:t.id,ar:+(c.height/c.width).toFixed(4),quad:normQ(d.quad,d.srcC),qhand:true,enh:!!d.enh,enhK:enhK(d)});
     for(const old of [w.img,w.thumb])if(old&&old!==w.orig)assets.delete(old).catch(()=>{});
     d.srcC=null;close('ovAdd');openView(w.id)}
   catch(e){d.busy=false;drawAdd();$('#perr').textContent='Opslaan lukte niet. Probeer het nog eens.'}}
@@ -1134,7 +1151,7 @@ function drawView(){
       <label for="en">Notitie</label><textarea class="f" id="en" rows="2" maxlength="400" placeholder="Bijvoorbeeld wat je kind erover vertelde">${esc(w.note)}</textarea>
       <p class="saved${Date.now()-vsaved<1600?' flash':''}" id="vsaved">${ICO.check}${Date.now()-vsaved<1600?'Bewaard':'Wijzigingen worden vanzelf bewaard'}</p>`;
     h=`<button class="x" id="vx" aria-label="Sluiten">✕</button><h2 id="vtitle">${title}</h2>
-    ${galUI(w)}<div class="vtools">${tools}</div>${confirmDel?`<div class="delask"><p class="ask">Dit werkje weggooien?</p><p class="meta" style="margin:0">De foto's, het verhaaltje, de stickers en de reacties gaan ook weg.</p><div class="row" style="margin-top:12px"><button class="sec" id="vno">Nee, bewaren</button><button class="danger" id="vdel">Ja, weggooien</button></div></div>`:''}${venh.work===w.id&&venh.err?`<p class="meta" style="text-align:center">${esc(venh.err)}</p>`:''}
+    ${galUI(w)}<div class="vtools">${tools}</div>${!vidx&&(enhBusy?venh.on:w.enh)?enhSlider('venhk',enhBusy?venh.k:enhK(w),enhBusy):''}${confirmDel?`<div class="delask"><p class="ask">Dit werkje weggooien?</p><p class="meta" style="margin:0">De foto's, het verhaaltje, de stickers en de reacties gaan ook weg.</p><div class="row" style="margin-top:12px"><button class="sec" id="vno">Nee, bewaren</button><button class="danger" id="vdel">Ja, weggooien</button></div></div>`:''}${venh.work===w.id&&venh.err?`<p class="meta" style="text-align:center">${esc(venh.err)}</p>`:''}
     ${w.audio?`<div class="storyrow">${storyBtn}<button class="ibtn" id="vaudel" aria-label="Verhaaltje weghalen" title="Verhaaltje weghalen">${ICO.trash}</button></div>`:''}${viewRecUI(w)}${meta}
     <div class="vtabs" role="tablist">${tabs.map(([k,i,l,n])=>`<button role="tab" data-tab="${k}" class="${vtab===k?'on':''}" aria-selected="${vtab===k}" aria-label="${l}">${i}<span class="lbl">${l}</span>${n?`<span class="n">${n}</span>`:''}</button>`).join('')}</div>
     <div class="tabp" role="tabpanel">${panel}</div>`;
@@ -1148,12 +1165,18 @@ function drawView(){
 }
 // Opfrissen van een werkje dat al in de kast hangt. Zonder bewaard origineel wordt de huidige foto het origineel, zodat uitzetten altijd terug kan.
 let venh={};
-async function setEnh(w,on){if(venh.busy)return;const v=venh={work:w.id,busy:true,on};drawView();
-  try{const base=w.orig||w.img,r=await fetch(src(base),{cache:'no-store'});if(!r.ok)throw new Error('http');const c=await loadCanvas(await r.blob(),2400);
-    const full=[[0,0],[c.width,0],[c.width,c.height],[0,c.height]],q=w.orig&&Array.isArray(w.quad)&&w.quad.length===4?w.quad.map(([x,y])=>[x*c.width,y*c.height]):full;
-    await new Promise(r=>setTimeout(r,30));const sc=on?applyEnh(c,enhParams(c,q)):c,o=w.orig&&!isFull(q,c)?warp(sc,q):sc;
+// De niet-opgefriste basis (origineel, uitgesneden) en de gemeten waarden, onthouden zodat het schuifje snel is.
+let vbase=null;
+async function enhBase(w){const base=w.orig||w.img,key=base+'|'+JSON.stringify(w.orig?w.quad:0);if(vbase&&vbase.key===key)return vbase;
+  const r=await fetch(src(base),{cache:'no-store'});if(!r.ok)throw new Error('http');const c=await loadCanvas(await r.blob(),2400);
+  const full=[[0,0],[c.width,0],[c.width,c.height],[0,c.height]],q=w.orig&&Array.isArray(w.quad)&&w.quad.length===4?w.quad.map(([x,y])=>[x*c.width,y*c.height]):full;
+  await new Promise(r=>setTimeout(r,30));const ep=enhParams(c,q),o=w.orig&&!isFull(q,c)?warp(c,q):c;
+  return vbase={key,c,full,ep,o,small:smallCanvas(o)}}
+async function setEnh(w,on,k){if(venh.busy)return;k=k??enhK(w);const v=venh={work:w.id,busy:true,on,k};drawView();
+  try{const {c,full,ep,o:base}=await enhBase(w);
+    await new Promise(r=>setTimeout(r,30));const o=on?applyEnh(base,ep,k):base;
     const out=await toJpeg(o,.88),th=await shrink(out,640,.8),a=await assets.upload(out),t=await assets.upload(th);
-    const upd={img:a.id,thumb:t.id,ar:+(o.height/o.width).toFixed(4),enh:on};if(!w.orig){upd.orig=w.img;upd.quad=normQ(full,c);upd.qhand=true}
+    const upd={img:a.id,thumb:t.id,ar:+(o.height/o.width).toFixed(4),enh:on,...(on?{enhK:k}:{})};if(!w.orig){upd.orig=w.img;upd.quad=normQ(full,c);upd.qhand=true}
     await db.collection('works').doc(w.id).update(upd);const keep=upd.orig||w.orig;
     for(const old of [w.img,w.thumb])if(old&&old!==keep)assets.delete(old).catch(()=>{});
     v.busy=false}
@@ -1216,6 +1239,10 @@ async function saveField(id,val){const w=works.find(x=>x.id===viewing);if(!w)ret
   catch(e){const p=$('#verr');if(p)p.textContent='Bewaren lukte niet. Probeer het nog eens.'}}
 function flushView(){for(const id of ['et','en']){const e=$('#'+id);if(e)saveField(id,e.value)}}
 $('#view').addEventListener('click',boing);
+// Schuifje opfrissen bij een werkje in de kast: tijdens het schuiven een voorbeeld op de foto, bij loslaten opslaan.
+$('#view').addEventListener('input',async e=>{const t=e.target;if(t.id!=='venhk')return;const w=works.find(x=>x.id===viewing);if(!w)return;const k=+t.value/100,o=t.parentNode.querySelector('output');if(o)o.textContent=t.value+'%';
+  try{const b=await enhBase(w);enhPrev($('#vgal img'),b.small,b.ep,k)}catch(err){}});
+$('#view').addEventListener('change',e=>{const t=e.target;if(t.id!=='venhk')return;const w=works.find(x=>x.id===viewing);if(w)setEnh(w,true,+t.value/100)});
 $('#view').addEventListener('change',e=>{if(['et','ed','es','en'].includes(e.target.id))saveField(e.target.id,e.target.value)});
 $('#view').addEventListener('change',e=>{if(e.target.id!=='venh')return;const w=works.find(x=>x.id===viewing);if(!w){return}setEnh(w,e.target.checked)});
 $('#view').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const w=works.find(x=>x.id===viewing);if(!w)return;const ref=db.collection('works').doc(w.id);
