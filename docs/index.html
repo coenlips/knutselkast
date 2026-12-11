@@ -1174,6 +1174,23 @@ document.addEventListener('touchmove',e=>{if(!Z.on)return;e.preventDefault();con
   let s=Z.s0*d/Z.d0;s=s<1?1-(1-s)*.35:Math.min(6,s);
   const px=(Z.m0[0]-Z.ox-Z.tx0)/Z.s0,py=(Z.m0[1]-Z.oy-Z.ty0)/Z.s0;Z.s=s;Z.tx=m[0]-Z.ox-px*s;Z.ty=m[1]-Z.oy-py*s;zApply(false)},{passive:false,capture:true});
 ['touchend','touchcancel'].forEach(t=>document.addEventListener(t,e=>{if(!Z.on)return;e.preventDefault();if(e.touches.length<2)zRelease()},{passive:false,capture:true}));
+// Werkje-scherm naar beneden trekken (als het bovenaan staat) sluit het, net als een iOS-venster.
+{let P=null;const sh=()=>$('#ovView .sheet');
+  document.addEventListener('touchstart',e=>{P=null;const s=sh();if(!s||!$('#ovView').classList.contains('open')||e.touches.length!==1||Z.on)return;
+    if(!e.target.closest||!e.target.closest('#ovView .sheet')||e.target.closest('input[type=range],textarea,.crop'))return;
+    if(s.scrollTop>0)return;const t=e.touches[0];P={s,y0:t.clientY,x0:t.clientX,on:false,hist:[[t.clientY,e.timeStamp]]}},{passive:true,capture:true});
+  document.addEventListener('touchmove',e=>{if(!P)return;if(e.touches.length!==1||Z.on){if(P.on)back();P=null;return}
+    const t=e.touches[0],dy=t.clientY-P.y0,dx=t.clientX-P.x0;
+    if(!P.on){if(Math.abs(dy)<8&&Math.abs(dx)<8)return;if(dy<=0||Math.abs(dx)>Math.abs(dy)||P.s.scrollTop>0){P=null;return}P.on=true;P.y0=t.clientY;P.s.style.transition='none'}
+    e.preventDefault();const y=Math.max(0,t.clientY-P.y0);P.y=y;P.hist.push([t.clientY,e.timeStamp]);if(P.hist.length>5)P.hist.shift();
+    P.s.style.transform=`translateY(${y}px)`},{passive:false,capture:true});
+  const back=()=>{const s=P.s;s.style.transition='transform .3s cubic-bezier(.3,1.3,.5,1)';s.style.transform='';setTimeout(()=>{s.style.transition=''},320)};
+  const end=e=>{if(!P)return;const p=P;P=null;if(!p.on)return;e.preventDefault();
+    const h=p.hist,a=h[0],b=h[h.length-1],v=b[1]>a[1]?(b[0]-a[0])/(b[1]-a[1]):0;   // px per ms
+    if(p.y>Math.min(160,p.s.offsetHeight*.25)||v>.6){const s=p.s;s.style.transition='transform .22s ease-in';s.style.transform=`translateY(${s.offsetHeight+60}px)`;
+      setTimeout(()=>{close('ovView');s.style.transition='none';s.style.transform='';requestAnimationFrame(()=>{s.style.transition=''})},220)}
+    else{P=p;back();P=null}};
+  document.addEventListener('touchend',end,{passive:false,capture:true});document.addEventListener('touchcancel',end,{passive:false,capture:true})}
 // Gegevens worden vanzelf bewaard (bij verlaten van een veld, of bij sluiten van het venster).
 async function saveField(id,val){const w=works.find(x=>x.id===viewing);if(!w)return;
   const upd=id==='et'?{title:val.trim().slice(0,60)}:id==='ed'?(val?{date:val}:null):id==='es'?{kind:val}:id==='en'?{note:val.trim().slice(0,400)}:null;if(!upd)return;
