@@ -28,7 +28,7 @@ De server (`server/knutselkast-api/`) is gewone PHP zonder onderdelen van andere
 - Elke familie ziet alleen haar eigen werkjes, kinderen en foto's: elke vraag aan de database filtert op de familie van het token.
 - CORS alleen voor de eigen app (`origins` in `config.php`).
 - Uploads alleen als echte jpg, png of webp (`getimagesize`) of als geluid (m4a, webm, ogg, herkend aan de eerste bytes).
-- De map `uploads/` is niet rechtstreeks te openen. Foto's en geluid komen alleen via de API, met een geldig token.
+- De map `uploads/` is niet rechtstreeks te openen (`.htaccess`; de API zet die er zelf neer als hij ontbreekt, plus een lege `index.html` tegen het opsommen van bestanden). Foto's en geluid komen alleen via de API, met een geldig token. Bestanden hebben een willekeurige naam van 32 tekens.
 - `config.php` (met het databasewachtwoord en het beheerwachtwoord) staat niet in git en is via het web niet op te vragen (`.htaccess`). Dat geldt ook voor `push.php`.
 - Beheer: wachtwoord van minstens 12 tekens, een beheertoken is 12 uur geldig.
 - Een nieuwe sleutel voor een familie logt meteen alle toestellen van die familie uit.

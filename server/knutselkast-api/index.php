@@ -296,6 +296,14 @@ function audio_ext(string $path): string
     if (substr($h, 0, 4) === 'OggS') return 'ogg';
     return '';
 }
+/* De uploads-map afschermen, ook als de .htaccess daar ontbreekt (bijvoorbeeld niet mee-geüpload):
+   .htaccess sluit de map af op Apache, en een lege index.html voorkomt dat een server de bestanden in de map opsomt. */
+function guard_uploads(string $dir): void
+{
+    if (!is_dir($dir)) return;
+    if (!is_file("$dir/.htaccess")) @file_put_contents("$dir/.htaccess", "# Foto's alleen via de API (met inlog), nooit rechtstreeks\nRequire all denied\n");
+    if (!is_file("$dir/index.html")) @file_put_contents("$dir/index.html", '');
+}
 function delete_family_files(PDO $pdo, string $fam, string $dir): void
 {
     $st = $pdo->prepare('SELECT id, ext FROM kk_files WHERE family = ?');
@@ -369,6 +377,7 @@ if ($isAdmin) fail('log in als familie om de kast te gebruiken', 403);
 switch ($action) {
     case 'state': {
         purge_old($pdo); // ook opruimen als er lang niemand inlogt
+        guard_uploads($UPLOADS);
         $res = ['family' => ['name' => $me['name']], 'kids' => [], 'works' => [], 'settings' => []];
         $st = $pdo->prepare('SELECT col, id, data FROM kk_docs WHERE family = ?');
         $st->execute([$FAM]);
@@ -475,6 +484,7 @@ switch ($action) {
         $ext = ($info && isset($types[$info[2]])) ? $types[$info[2]] : audio_ext($f['tmp_name']);
         if (!$ext) fail('dit is geen foto of geluid');
         if (!is_dir($UPLOADS) && !mkdir($UPLOADS, 0750, true)) fail('uploads-map niet schrijfbaar', 500);
+        guard_uploads($UPLOADS);
         $id = bin2hex(random_bytes(16));
         if (!move_uploaded_file($f['tmp_name'], "$UPLOADS/$id.$ext")) fail('opslaan mislukt', 500);
         $pdo->prepare('INSERT INTO kk_files (id, family, ext, bytes, created) VALUES (?, ?, ?, ?, ?)')->execute([$id, $FAM, $ext, (int) $f['size'], now()]);
