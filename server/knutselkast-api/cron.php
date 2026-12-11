@@ -30,3 +30,9 @@ $pdo = new PDO($cfg['dsn'], $cfg['db_user'], $cfg['db_pass'], [
     PDO::ATTR_EMULATE_PREPARES => false,
 ]);
 foreach (push_process($pdo, $cfg) as $line) say($line);
+// Opruimen: IP-adressen van mislukte inlogpogingen na een dag, verlopen koppelcodes na 10 minuten.
+try {
+    $nu = (int) round(microtime(true) * 1000);
+    $pdo->prepare('DELETE FROM kk_fails WHERE last < ?')->execute([$nu - 24 * 3600 * 1000]);
+    $pdo->prepare('DELETE FROM kk_pair WHERE created < ?')->execute([$nu - 10 * 60000]);
+} catch (Throwable $e) { /* tabellen bestaan nog niet */ }

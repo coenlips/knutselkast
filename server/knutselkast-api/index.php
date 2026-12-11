@@ -199,8 +199,15 @@ $action = (string) ($_GET['a'] ?? '');
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 /* ---------- bescherming tegen raden ---------- */
+const FAIL_KEEP_MS = 24 * 3600 * 1000; // IP-adressen van mislukte pogingen: na een dag weg (zie de privacyverklaring)
+function purge_old(PDO $pdo): void
+{
+    $pdo->prepare('DELETE FROM kk_fails WHERE last < ?')->execute([now() - FAIL_KEEP_MS]);
+    $pdo->prepare('DELETE FROM kk_pair WHERE created < ?')->execute([now() - PAIR_MINUTES * 60000]);
+}
 function check_fails(PDO $pdo): void
 {
+    purge_old($pdo);
     $st = $pdo->prepare('SELECT n, last FROM kk_fails WHERE ip = ?');
     $st->execute([client_ip()]);
     $f = $st->fetch();
@@ -361,6 +368,7 @@ if ($isAdmin) fail('log in als familie om de kast te gebruiken', 403);
 /* ---------- de kast van deze familie ---------- */
 switch ($action) {
     case 'state': {
+        purge_old($pdo); // ook opruimen als er lang niemand inlogt
         $res = ['family' => ['name' => $me['name']], 'kids' => [], 'works' => [], 'settings' => []];
         $st = $pdo->prepare('SELECT col, id, data FROM kk_docs WHERE family = ?');
         $st->execute([$FAM]);

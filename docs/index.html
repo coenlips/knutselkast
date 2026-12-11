@@ -334,6 +334,14 @@ button.gr:active{background:color-mix(in srgb,var(--sink) 6%,transparent)}
 .gform{padding:12px 14px 14px}.gform label:first-child{margin-top:0}
 .grp .pairbox{border:0;border-top:1px solid color-mix(in srgb,var(--sink) 10%,transparent);border-radius:0;margin:0}
 .ver{text-align:center;font-size:12px;opacity:.45;margin:20px 0 0}
+/* privacyverklaring */
+.privacy{font-size:15px;line-height:1.55}
+.privacy h3{font-size:17px;margin:18px 0 4px}
+.privacy p{margin:0 0 8px}.privacy ul{margin:0 0 8px;padding-left:20px}.privacy li{margin-bottom:6px}
+.privacy a{color:var(--blue,#2446d6);font-weight:700}
+.privacy .pv-lead{font-size:16px}.privacy .pv-date{color:var(--muted);opacity:.8;font-size:13px;margin-top:16px}
+.privnote{margin:4px 0 0;font-size:14px;color:var(--muted)}
+.linkbtn{background:none;border:0;box-shadow:none;padding:0;min-height:0;color:#fff;font:inherit;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer;display:inline}
 .kl{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .kl b{flex:1}
 .cols{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -422,6 +430,7 @@ body.needlogin .acts,body.needlogin .fab{display:none!important}
 <div class="ov" id="ovView"><div class="sheet view" id="view"></div></div>
 <div class="ov" id="ovKids"><div class="sheet" id="kidsSheet"></div></div>
 <div class="ov" id="ovLock"><div class="sheet" id="lock"></div></div>
+<div class="ov" id="ovPriv"><div class="sheet privsheet" id="priv"></div></div>
 <input type="file" id="file" accept="image/*" hidden>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
 <input type="file" id="more" accept="image/*" hidden>
@@ -621,7 +630,7 @@ function render(){
   setHTML($('#bar'),`<button class="chip t favchip ${st.fav?'on':''}" data-f aria-label="Alleen favorieten" aria-pressed="${!!st.fav}">${heartSvg(st.fav)}</button>`+(kids.length?`<button class="chip t ${st.kid?'':'on'}" data-k="">Iedereen</button>`+kids.map(k=>`<button class="chip ${st.kid===k.id?'on':''}" data-k="${esc(k.id)}">${dot(k)}${esc(k.name)}</button>`).join(''):'')+
    `<span class="sep"></span>`+KINDS.map(([v,,p])=>`<button class="chip t ${st.kind===v?'on':''}" data-t="${v}">${p}</button>`).join(''));
   document.body.classList.toggle('needlogin',needLogin);
-  if(needLogin){$('#sub').textContent='Even inloggen';$('#bar').innerHTML='';$('#main').innerHTML=`<form class="empty login" id="login"><h2>Welkom in de knutselkast</h2><p>Log in met jullie familiesleutel of met de koppelcode van een ander toestel. Dit hoeft maar één keer per toestel.</p><input class="f" type="text" id="pw" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Familiesleutel" placeholder="XXXX-XXXX-XXXX-XXXX"><button class="big" type="submit">Inloggen</button><p id="lerr2"></p></form>`;
+  if(needLogin){$('#sub').textContent='Even inloggen';$('#bar').innerHTML='';$('#main').innerHTML=`<form class="empty login" id="login"><h2>Welkom in de knutselkast</h2><p>Log in met jullie familiesleutel of met de koppelcode van een ander toestel. Dit hoeft maar één keer per toestel.</p><input class="f" type="text" id="pw" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Familiesleutel" placeholder="XXXX-XXXX-XXXX-XXXX"><button class="big" type="submit">Inloggen</button><p id="lerr2"></p><p class="privnote">De knutselkast bewaart jullie werkjes en foto's alleen voor jullie eigen familie. <button type="button" class="linkbtn" data-privacy>Lees de privacyverklaring</button></p></form>`;
     if(pendingPair){const f=$('#login');$('#pw').value=pendingPair;pendingPair='';setTimeout(()=>f.requestSubmit(),0)}return}
   if(failed){$('#main').innerHTML=`<div class="empty"><h2>De kast zit op slot</h2><p>${API?'Er is nu geen verbinding met de opslag. Controleer je internet en probeer het straks opnieuw.':'Opslaan en foto\'s bewaren werkt alleen als je deze pagina op claude.ai opent terwijl je bent ingelogd.'}</p>${API?'<button class="big" id="retry">Opnieuw proberen</button>':''}</div>`;$('#retry')?.addEventListener('click',()=>location.reload());return}
   if(!ready)return;
@@ -752,6 +761,7 @@ const ICO={
   check:IC('<path d="M5 12.5l4.5 4.5L19 7.5"/>')};
 Object.assign(ICO,{
   plus:IC('<path d="M12 5v14M5 12h14"/>'),
+  shield:IC('<path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.3-7.5 9.5-4.3-1.2-7.5-4.9-7.5-9.5V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>'),
   key:IC('<circle cx="8" cy="15" r="4"/><path d="M11 12l8.5-8.5M16 7l2.5 2.5M14 9l2 2"/>'),
   bell:IC('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>'),
   qr:IC('<rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.2"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.2"/><path d="M14 14h2.5v2.5H14zM18 18h2.5v2.5H18zM14 18.5v2M18.5 14h2"/>'),
@@ -1084,7 +1094,9 @@ function fillTab(){const t=$('#view .vtabs'),p=$('#view .tabp'),s=t&&t.closest('
   p.style.minHeight=Math.max(0,s.clientHeight-top-(pr.top-tt)-tail)+'px';return [s,t,top]}
 function tabTop(){vfill=true;const r=fillTab();if(!r)return;const [s,t,top]=r;
   const y=s.scrollTop+t.getBoundingClientRect().top-s.getBoundingClientRect().top-top;
-  s.scrollTo({top:y,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+  s.scrollTo({top:y,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  // Wordt het schuiven onderbroken (bijvoorbeeld doordat de foto net klaar is met laden), dan alsnog op de goede plek zetten.
+  setTimeout(()=>{const r=vfill&&fillTab();if(!r)return;const [s2,t2,top2]=r,d=t2.getBoundingClientRect().top-s2.getBoundingClientRect().top-top2;if(Math.abs(d)>4)s2.scrollTo({top:s2.scrollTop+d})},600)}
 let vtab='info',vsaved=0;
 function cmtListUI(w){return cmtOf(w).map(c=>`<div class="cm">${kidMode&&'speechSynthesis' in window?`<button class="big csay" data-say="${esc(c.id)}" aria-label="Voorlezen">${SPK}</button>`:''}<b>${esc(c.n||'Iemand')}</b>${esc(c.t)}<small>${esc(fmt(new Date(c.at||0).toISOString().slice(0,10)))}</small>${kidMode?'':`<button class="cdel" data-cdel="${esc(c.id)}" aria-label="Reactie weghalen">✕</button>`}</div>`).join('')}
 function galUI(w){const ph=photosOf(w);if(vidx>=ph.length)vidx=0;const pp=ph[vidx],ar=vidx?+pp.ar||0:arOf(w);
@@ -1243,6 +1255,45 @@ let newColor=COLORS[0];
 const colsUI=()=>{const own=!COLORS.includes(newColor);return `<div class="cols">${COLORS.map(c=>`<button style="background:${c}" data-c="${c}" class="${c===newColor?'on':''}" aria-label="Kleur ${c}"></button>`).join('')}<label class="cpick${own?' on':''}" style="--cc:${own?esc(newColor):'#fff'}" title="Zelf een kleur kiezen"><span>${own?'':'+'}</span><input type="color" id="kcol" value="${esc(/^#[0-9a-f]{6}$/i.test(newColor)?newColor:'#ff5a5f')}" aria-label="Zelf een kleur kiezen"></label></div>`};
 let kidEdit='',kidForm=false,logoutSure=false,logoutT=0;
 function openKids(){logoutSure=false;kidEdit='';newColor=COLORS[kids.length%COLORS.length];kidForm=false;if(pair&&Date.now()>pair.until)pair=null;drawKids();open('ovKids');checkPush()}
+/* ---------- privacyverklaring (instellingen en inlogscherm) ---------- */
+const PRIVACY_DATE='11 december 2026';
+function privacyHtml(){return `<div class="privacy">
+  <p class="pv-lead">De knutselkast is een kleine, privé-app voor families die ik ken. We bewaren zo weinig mogelijk, tonen geen advertenties en volgen je niet.</p>
+  <h3>Wie is verantwoordelijk?</h3>
+  <p>De knutselkast wordt beheerd door een particulier: Coen Lips. Vragen over jullie gegevens stel je via <a href="mailto:info@coenlips.nl">info@coenlips.nl</a>.</p>
+  <h3>Wat bewaren we?</h3>
+  <p>Alles per familie apart. Elke familie ziet alleen haar eigen kast.</p>
+  <ul>
+    <li><b>Familie</b>: de familienaam. De familiesleutel en de ouder-code van de kindmodus bewaren we alleen versleuteld (gehasht).</li>
+    <li><b>Kinderen</b>: naam, kleur en, als je die invult, de geboortedatum.</li>
+    <li><b>Werkjes</b>: de foto's (ook de originele foto, zodat je de uitsnede later kunt aanpassen) en wat je erbij invult: titel, datum, soort, notitie, stickers, reacties en ingesproken verhaaltjes.</li>
+    <li><b>Gekoppelde toestellen</b>: per ingelogd toestel een inlogcode (alleen versleuteld) en het soort toestel en browser. Log je uit, dan wordt de inlogcode gewist.</li>
+    <li><b>Pushmeldingen</b>: zet je meldingen aan, dan bewaren we per toestel het adres bij de pushdienst van Apple, Google, Mozilla of Microsoft de sleutels van dat toestel en een willekeurig nummer van het toestel (zodat je geen melding krijgt van je eigen werkje). De melding gaat versleuteld via die pushdienst. Zet je meldingen uit, dan wordt dit verwijderd.</li>
+    <li><b>Inloggen beveiligen</b>: bij een mislukte inlogpoging bewaren we het IP-adres, om raden van sleutels tegen te gaan. Dat wordt na een dag gewist. Een koppelcode voor een nieuw toestel is 10 minuten geldig.</li>
+  </ul>
+  <p>We bewaren dit zolang de familie bestaat. Gooi je een werkje weg, dan verdwijnen ook de foto's en het verhaaltje van de server.</p>
+  <h3>Foto's</h3>
+  <p>Foto's zijn alleen te zien voor je eigen familie, in de app. Ze zijn niet rechtstreeks via internet op te vragen. Tip: fotografeer het werkje, niet je kind.</p>
+  <h3>Waar staan de gegevens?</h3>
+  <ul>
+    <li>De gegevens en foto's staan bij mijn hostingbedrijf in Nederland.</li>
+    <li>De app zelf (alleen de pagina's) komt van <b>GitHub Pages</b> (GitHub, VS). Daar staan geen werkjes of foto's. GitHub kan technische gegevens zoals je IP-adres kort bewaren.</li>
+    <li>Op je eigen toestel onthoudt de app alleen de inlogcode, het toestelnummer, je naam bij reacties en een paar instellingen, zoals de kindmodus. Dat zijn geen trackingcookies.</li>
+  </ul>
+  <h3>Wat we niet doen</h3>
+  <p>Geen advertenties, geen trackers en geen statistiekdiensten. We verkopen niets en geven niets door aan anderen.</p>
+  <h3>Wie kan erbij?</h3>
+  <p>Alleen je eigen familie, op de gekoppelde toestellen. De beheerder ziet per familie alleen de naam, aantallen (werkjes, kinderen, toestellen, opslag) en wanneer de kast voor het laatst is gebruikt. De beheerder kan technisch bij de database, maar kijkt niet in jullie werkjes zonder jullie vraag of een storing.</p>
+  <h3>Alles wissen</h3>
+  <p>Een familie kan vragen om alles te wissen. Dan verdwijnen de werkjes, foto's, verhaaltjes, kinderen, toestellen en pushabonnementen van de server.</p>
+  <h3>Jullie rechten</h3>
+  <p>Je mag vragen welke gegevens we hebben, ze laten aanpassen of laten verwijderen. Mail naar <a href="mailto:info@coenlips.nl">info@coenlips.nl</a>. Ben je het ergens niet mee eens, dan kun je een klacht indienen bij de <a href="https://autoriteitpersoonsgegevens.nl" target="_blank" rel="noopener">Autoriteit Persoonsgegevens</a>.</p>
+  <p class="pv-date">Laatst bijgewerkt: ${PRIVACY_DATE}</p>
+</div>`}
+function openPrivacy(){$('#priv').innerHTML=`<button class="x" id="privx" aria-label="Sluiten">✕</button><h2>Privacy</h2>${privacyHtml()}`;$('#priv').scrollTop=0;open('ovPriv')}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-privacy]');if(t){e.preventDefault();openPrivacy();return}
+  if(e.target.closest&&e.target.closest('#privx'))close('ovPriv')});
+$('#ovPriv').addEventListener('click',e=>{if(e.target.id==='ovPriv')close('ovPriv')});
 function drawKids(){const gi=(ico,bg)=>`<span class="gi" style="background:${bg}">${ico}</span>`;
   $('#kidsSheet').innerHTML=`<button class="x" id="kx" aria-label="Sluiten">✕</button><h2>Instellingen</h2>
   <p class="gh">Kinderen</p><div class="grp">
@@ -1260,6 +1311,7 @@ function drawKids(){const gi=(ico,bg)=>`<span class="gi" style="background:${bg}
   </div><p class="meta" id="kerr"></p>
   <p class="gh">Kindmodus</p><div class="grp"><button class="gr" id="kcode">${gi(ICO.key,'#7b5cff')}<span class="gt"><b>Ouder-code</b><small>${lock?'Terug naar oudermodus: houd de titel “Onze knutselkast” even ingedrukt.':'Nog geen code. Je kiest er een als je de kindmodus aanzet.'}</small></span><span class="gv">${lock?'Wijzigen':'Instellen'}</span><span class="gch">${ICO.chev}</span></button></div>
   ${API?`<p class="gh">Dit toestel</p><div class="grp">${pushUI()}${pairUI()}<button class="gr${logoutSure?' warn':''}" id="klogout">${gi(ICO.out,logoutSure?'#e5385a':'#8a90a6')}<span class="gt"><b>${logoutSure?'Zeker weten? Tik nog een keer':'Uitloggen'}</b><small>${familyName?'Ingelogd als '+esc(familyName)+'.':'Ingelogd.'}</small></span></button></div>`:''}
+  <p class="gh">Over</p><div class="grp"><button class="gr" data-privacy>${gi(ICO.shield,'#2a9d8f')}<span class="gt"><b>Privacy</b><small>Welke gegevens we bewaren en waarom.</small></span><span class="gch">${ICO.chev}</span></button></div>
   <p class="ver">Versie ${esc(BUILD)}</p>`;
 }
 $('#kidsSheet').addEventListener('input',e=>{if(e.target.id!=='kcol')return;newColor=e.target.value;
