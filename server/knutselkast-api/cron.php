@@ -8,6 +8,7 @@
  *   https://coenlips.nl/knutselkast-api/cron.php?key=JOUW_CRON_KEY
  */
 declare(strict_types=1);
+if (PHP_SAPI !== 'cli') { ini_set('display_errors', '0'); ini_set('log_errors', '1'); } // als webadres: fouten alleen in het log
 require __DIR__ . '/push.php';
 
 $cli = PHP_SAPI === 'cli';

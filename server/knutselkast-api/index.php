@@ -10,6 +10,11 @@
  */
 declare(strict_types=1);
 
+// Meldingen van PHP (zoals 'deprecated' bij een nieuwere PHP-versie) nooit in het antwoord: dat breekt de JSON voor de app.
+// Ze komen wel in het foutenlog van de hoster.
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+
 function early_fail(string $msg): void
 {
     if (!headers_sent()) {
@@ -20,9 +25,11 @@ function early_fail(string $msg): void
     exit;
 }
 // Elke fout als leesbare melding teruggeven (ook voor de app, dus met CORS-headers).
+// Details (bijvoorbeeld van de database) gaan naar het foutenlog van de hoster, niet naar de app.
 set_exception_handler(function (Throwable $e): void {
+    error_log('knutselkast: ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . basename($e->getFile()) . ':' . $e->getLine());
     $waar = $e instanceof ParseError ? ' (in ' . basename($e->getFile()) . ', regel ' . $e->getLine() . ')' : '';
-    early_fail('serverfout: ' . $e->getMessage() . $waar);
+    early_fail('serverfout' . $waar . '. Kijk in het foutenlog van de hosting voor details.');
 });
 if (!is_file(__DIR__ . '/config.php')) {
     $cfg = ['origins' => ['https://knutselkast.coenlips.nl']];
@@ -53,6 +60,7 @@ if (strlen($ADMIN_PW) < 12 || $ADMIN_PW === 'kies-hier-een-lang-beheerwachtwoord
 require __DIR__ . '/push.php';
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
+header('X-Frame-Options: DENY');
 
 function out($data, int $code = 200): void
 {
@@ -436,7 +444,7 @@ switch ($action) {
         $ep = (string) ($b['endpoint'] ?? '');
         $p = (string) ($b['p256dh'] ?? '');
         $a = (string) ($b['auth'] ?? '');
-        if (!preg_match('~^https://[^\s]{10,1000}$~', $ep) || !preg_match('/^[A-Za-z0-9_-]{80,100}$/', $p) || !preg_match('/^[A-Za-z0-9_-]{16,30}$/', $a)) fail('ongeldige gegevens');
+        if (!push_endpoint_ok($ep) || !preg_match('/^[A-Za-z0-9_-]{80,100}$/', $p) || !preg_match('/^[A-Za-z0-9_-]{16,30}$/', $a)) fail('ongeldige gegevens');
         $pdo->prepare('REPLACE INTO kk_push_subs (hash, family, endpoint, p256dh, auth, device, created) VALUES (?, ?, ?, ?, ?, ?, ?)')
             ->execute([hash('sha256', $ep), $FAM, $ep, $p, $a, substr((string) ($b['device'] ?? ''), 0, 40), now()]);
         out(['ok' => true]);

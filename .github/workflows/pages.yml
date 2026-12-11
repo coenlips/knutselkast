@@ -4,7 +4,7 @@ name: App online zetten
 on:
   push:
     branches: [main]
-    paths: ['docs/**', '.github/workflows/pages.yml']
+    paths: ['docs/**', 'tools/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -29,6 +29,8 @@ jobs:
           sed -i "s/const BUILD='dev'/const BUILD='$V'/" docs/index.html
           grep -q "const BUILD='$V'" docs/index.html
           echo "$V" > docs/version.txt
+      # Veiligheid: Content-Security-Policy met de vingerafdruk van de inline scripts (na het invullen van BUILD)
+      - run: python3 tools/csp.py docs/index.html docs/beheer.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs

@@ -95,9 +95,21 @@ function push_encrypt(string $payload, string $uaPub, string $authSecret): strin
     return $salt . pack('N', 4096) . chr(65) . $asPub . $ct . $tag;
 }
 
+/* Alleen de echte pushdiensten van Apple, Google, Mozilla en Microsoft: de server stuurt nooit iets naar een ander adres. */
+function push_endpoint_ok(string $endpoint): bool
+{
+    if (!preg_match('#^https://([a-z0-9.-]+)(:443)?/[^\s]{4,980}$#i', $endpoint, $m)) return false;
+    $host = strtolower($m[1]);
+    foreach (['push.apple.com', 'fcm.googleapis.com', 'android.googleapis.com', 'push.services.mozilla.com', 'notify.windows.com'] as $ok) {
+        if ($host === $ok || substr($host, -strlen('.' . $ok)) === '.' . $ok) return true;
+    }
+    return false;
+}
+
 /* Eén melding versturen. Geeft de HTTP-status terug (201 = gelukt, 404/410 = toestel bestaat niet meer). */
 function push_send(array $vapid, array $sub, array $msg, string $subject): int
 {
+    if (!push_endpoint_ok((string) $sub['endpoint'])) return 410; // geen echte pushdienst: aanmelding laten opruimen
     $body = push_encrypt(json_encode($msg, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), b64u_dec($sub['p256dh']), b64u_dec($sub['auth']));
     $ch = curl_init($sub['endpoint']);
     curl_setopt_array($ch, [
@@ -106,6 +118,8 @@ function push_send(array $vapid, array $sub, array $msg, string $subject): int
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_CONNECTTIMEOUT => 4,
         CURLOPT_TIMEOUT => 6,
+        CURLOPT_FOLLOWLOCATION => false,
+        CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
         CURLOPT_HTTPHEADER => [
             'Content-Type: application/octet-stream',
             'Content-Encoding: aes128gcm',
@@ -116,7 +130,6 @@ function push_send(array $vapid, array $sub, array $msg, string $subject): int
     ]);
     curl_exec($ch);
     $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
     return $code;
 }
 
