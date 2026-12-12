@@ -1,6 +1,6 @@
 # Veiligheid en onderhoud van de knutselkast
 
-Laatste controle: 11 december 2026
+Laatste controle: 12 december 2026 (PHP-versie). Onderdelen van anderen: 11 december 2026.
 
 ## Gebruikte onderdelen van anderen
 
@@ -16,7 +16,7 @@ Alle onderdelen staan op de eigen site. De app laadt niets van een CDN of een an
 
 De server (`server/knutselkast-api/`) is gewone PHP zonder onderdelen van anderen. Wel belangrijk:
 
-- **PHP-versie bij de hosting.** Kijk in het controlepaneel welke versie draait. PHP 8.2 krijgt na 31 december 2026 geen beveiligingsupdates meer. Kies PHP 8.3 of 8.4. De API werkt met PHP 7.4 en hoger.
+- **PHP-versie bij de hosting:** 8.6 (gecontroleerd op 12 december 2026). Kijk elke maand of die nog beveiligingsupdates krijgt. De API werkt met PHP 7.4 en hoger.
 - **MySQL/MariaDB** wordt door de hosting bijgehouden.
 
 ## Wat er al goed geregeld is
