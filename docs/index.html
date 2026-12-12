@@ -808,7 +808,7 @@ function drawAdd(){
   else if(d.step==='saving')h+=`<div class="yay"><h2>Even ophangen…</h2><p class="meta" id="prog">Foto wordt bewaard</p></div>`;
   else if(d.step==='done')h+=`<div class="yay">${dots(dk)}${kidMode?`<h2>Wat mooi, ${esc(namesOf(dk))}!</h2><p>${dk.length>1?'Jullie werkje':'Je werkje'} hangt nu in de kast.</p>`:`<h2>Opgehangen!</h2><p>Het werkje van ${esc(namesOf(dk))} hangt nu in de kast.</p>`}<div class="row" style="justify-content:center"><button class="sec" id="more">Nog een werkje</button><button class="big" id="ax2">Bekijk de muur</button></div></div>`;
   $('#add').innerHTML=h;
-  if((d.step==='photo'||d.step==='recrop')&&d.srcC&&!d.loading)setupCrop();syncStory();
+  if((d.step==='photo'||d.step==='recrop')&&d.srcC&&!d.loading){setupCrop();fitStage()}syncStory();
 }
 $('#add').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=draft;
   {const tt=$('#tt');if(tt)d.title=tt.value;const dn=$('#dn');if(dn)d.note=dn.value;const ks=$('#ks');if(ks)d.kind=ks.value;const dd=$('#dd');if(dd&&dd.value&&d.step==='det')d.date=dd.value}
@@ -1007,6 +1007,10 @@ function setupCrop(){const box=$('#crop'),c=srcOf(draft);if(!box||!c)return;box.
 function rot90(d){const c=d.srcC,W=c.width,H=c.height,o=document.createElement('canvas');o.width=H;o.height=W;const x=o.getContext('2d');x.translate(H,0);x.rotate(Math.PI/2);x.drawImage(c,0,0);
   const m=([px,py])=>[H-py,px],rq=q=>q&&[m(q[3]),m(q[0]),m(q[1]),m(q[2])];
   d.srcC=o;d.quad=rq(d.quad);d.prevQ=rq(d.prevQ);d.ep=d.enhC=d.pv=null;d.enhCk=null;d.rotated=true;if(d.cm==='r')qToR(d)}
+// Past het uitsnedescherm niet helemaal (bijv. met het schuifje of door de randen van de iPhone), dan wordt het fotovlak zoveel kleiner dat de knoppen in beeld blijven.
+function fitStage(){const st=$('#add .stage'),sh=st&&st.closest('.sheet');if(!st||!sh)return;st.style.removeProperty('--stg');
+  const over=sh.scrollHeight-sh.clientHeight;if(over>0)st.style.setProperty('--stg',Math.max(140,Math.floor(st.getBoundingClientRect().height-over))+'px')}
+addEventListener('resize',()=>{if($('#ovAdd.open'))fitStage()});
 // Staat de uitsnede op de hele foto? (dan geen bolletjes tonen)
 function isFull(q,c){const F=[[0,0],[c.width,0],[c.width,c.height],[0,c.height]];return q.every((p,i)=>Math.abs(p[0]-F[i][0])<2&&Math.abs(p[1]-F[i][1])<2)}
 // Rechthoek-modus: de foto draait (en zoomt net zo ver in dat er geen lege hoeken komen); de rechthoek blijft recht.
