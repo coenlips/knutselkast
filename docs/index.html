@@ -161,8 +161,8 @@ main{max-width:1240px;margin:auto;padding:8px max(5vw,16px) 80px}
 .wkids{margin-top:10px}.wkids.nudge{animation:nudge .45s}
 @keyframes nudge{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(4px)}}
 .stage .crop{margin:0}.stage .wait,.stage>.meta{margin:0}
-.ctabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--line);border-radius:16px;padding:4px;margin-top:16px}
-.ctabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;padding:4px 2px;border-radius:12px;background:none;color:var(--sink);font-size:13px;font-weight:800;box-shadow:none;opacity:.7}
+.ctabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:var(--line);border-radius:16px;padding:4px;margin-top:16px}
+.ctabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;padding:4px 2px;border-radius:12px;background:none;color:var(--sink);font-size:12px;font-weight:800;box-shadow:none;opacity:.7}
 .ctabs button svg{width:22px;height:22px}
 .ctabs button.on{background:var(--sheet);opacity:1;box-shadow:0 1px 4px rgba(5,10,50,.15)}
 .ctabs button:disabled{opacity:.35}
@@ -217,7 +217,7 @@ main{max-width:1240px;margin:auto;padding:8px max(5vw,16px) 80px}
 .saved.flash{opacity:1;color:#2a9d5c}
 .delask{background:color-mix(in srgb,#e5385a 12%,var(--sheet));border-radius:16px;padding:14px 16px;margin-top:14px}.delask .ask{margin:0 0 4px;font-weight:800}
 @media(max-width:600px){.vtabs button{font-size:14px;gap:5px}.vtabs button .lbl{display:inline}}
-@media(max-width:360px){.vtabs button svg{display:none}.vtabs button{font-size:13px}.tool{font-size:11px}.tool .ti{width:44px;height:44px}.tool .ti svg{width:22px;height:22px}}
+@media(max-width:360px){.ctabs button{font-size:11px}.vtabs button svg{display:none}.vtabs button{font-size:13px}.tool{font-size:11px}.tool .ti{width:44px;height:44px}.tool .ti svg{width:22px;height:22px}}
 @media(max-width:430px){.two{grid-template-columns:1fr}}
 .vacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 10px;margin-top:12px}
 .vacts>*{min-height:52px;padding:6px 10px;font-size:16px;font-weight:800;line-height:1.15;text-align:center;display:flex;align-items:center;justify-content:center;border-radius:14px;text-decoration:none}
@@ -685,7 +685,7 @@ function cropTools(d,wait,cls=''){const ok=d.srcC&&!d.loading,t=ok?cTabOf(d):'',
     else if(t==='r')pn=rotUI(d);
     else pn=`<p class="meta">De hele foto wordt bewaard, zonder uitsnijden.</p>`}
   return `<div class="stage${cls}">${d.loading?`<p class="wait">${wait}</p>`:d.srcC?cropBox():`<p class="meta">De originele foto kon niet geladen worden.</p>`}</div>
-  <div class="ctabs" role="group" aria-label="Uitsnede">${tab('q',IC('<path d="M5 5.5l14-1.5 1.5 15L4 19.5z"/>'),'Hoeken')}${tab('r',IC('<rect x="3.5" y="6" width="17" height="12" rx="1.5"/>'),'Rechthoek')}${tab('w',ICO.full,'Hele foto')}<button id="cenh" class="ctog${ok&&d.enh?' act':''}" aria-pressed="${!!(ok&&d.enh)}" title="Papier weer wit, kleuren helderder"${dis}>${ICO.magic}<span>${d.enhBusy?'Bezig…':'Opfrissen'}</span></button></div>${ok&&d.enh&&!kidMode?enhSlider('cenhk',enhK(d),d.busy):''}
+  <div class="ctabs" role="group" aria-label="Uitsnede">${tab('q',IC('<path d="M5 5.5l14-1.5 1.5 15L4 19.5z"/>'),'Hoeken')}${tab('r',IC('<rect x="3.5" y="6" width="17" height="12" rx="1.5"/>'),'Rechthoek')}${tab('w',ICO.full,'Hele foto')}<button id="crot" title="Kwartslag draaien" aria-label="Foto een kwartslag draaien"${dis}>${IC('<path d="M20 12.5a8 8 0 1 1-2.6-6.4"/><path d="M20 3.5v5h-5"/>')}<span>Draaien</span></button><button id="cenh" class="ctog${ok&&d.enh?' act':''}" aria-pressed="${!!(ok&&d.enh)}" title="Papier weer wit, kleuren helderder"${dis}>${ICO.magic}<span>${d.enhBusy?'Bezig…':'Opfrissen'}</span></button></div>${ok&&d.enh&&!kidMode?enhSlider('cenhk',enhK(d),d.busy):''}
   <div class="cpanel">${pn}</div>`}
 const busyL=(d,l)=>d.busy&&!d.enhBusy?'Bezig…':l;
 function recropUI(d){const dis=d.srcC&&!d.loading?'':' disabled';
@@ -842,6 +842,7 @@ $('#add').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
       else if(t==='r'){unwhole();d.cm='r';qToR(d);localStorage.setItem('kk-cm','r')}
       else if(t==='w'){d.cm='q';if(!isFull(d.quad,c))d.prevQ=d.quad.map(p=>[...p]);d.quad=[[0,0],[c.width,0],[c.width,c.height],[0,c.height]];d.whole=true}}
     drawAdd();return}
+  else if(b.id==='crot'){if(d.busy||!d.srcC)return;rot90(d);drawAdd();return}
   else if(b.id==='cenh'){if(d.busy||!d.srcC)return;d.enh=!d.enh;d.busy=d.enhBusy=true;drawAdd();setTimeout(()=>{try{srcOf(d)}catch(err){}d.busy=d.enhBusy=false;drawAdd()},30);return}
   else if(b.id==='rot0'){if(d.rect){d.rect.a=0;const r=$('#rotr');if(r)r.value=0;updateCrop()}return}
   else if(b.id==='whole'){const c=d.srcC;if(!d.whole){d.prevQ=d.quad;d.quad=[[0,0],[c.width,0],[c.width,c.height],[0,c.height]];d.whole=true}else{d.quad=d.prevQ&&!isFull(d.prevQ,c)?d.prevQ:detect(c).q;d.whole=false}drawAdd();updateCrop();return}
@@ -1002,6 +1003,10 @@ function warp(c,q){
   ox.putImageData(od,0,0);return o}
 function setupCrop(){const box=$('#crop'),c=srcOf(draft);if(!box||!c)return;box.querySelector('.cimg').append(c);c.removeAttribute('style');
   const ar=(c.width/c.height).toFixed(4);box.style.width=box.closest('.stage')?`min(100%, calc(var(--stg) * ${ar}))`:`min(100%, ${(48*ar).toFixed(2)}vh)`;$('#cropSvg').setAttribute('viewBox',`0 0 ${c.width} ${c.height}`);updateCrop()}
+// Foto een kwartslag met de klok mee draaien; de uitsnede draait mee. Bij opslaan wordt de gedraaide foto het nieuwe origineel.
+function rot90(d){const c=d.srcC,W=c.width,H=c.height,o=document.createElement('canvas');o.width=H;o.height=W;const x=o.getContext('2d');x.translate(H,0);x.rotate(Math.PI/2);x.drawImage(c,0,0);
+  const m=([px,py])=>[H-py,px],rq=q=>q&&[m(q[3]),m(q[0]),m(q[1]),m(q[2])];
+  d.srcC=o;d.quad=rq(d.quad);d.prevQ=rq(d.prevQ);d.ep=d.enhC=d.pv=null;d.enhCk=null;d.rotated=true;if(d.cm==='r')qToR(d)}
 // Staat de uitsnede op de hele foto? (dan geen bolletjes tonen)
 function isFull(q,c){const F=[[0,0],[c.width,0],[c.width,c.height],[0,c.height]];return q.every((p,i)=>Math.abs(p[0]-F[i][0])<2&&Math.abs(p[1]-F[i][1])<2)}
 // Rechthoek-modus: de foto draait (en zoomt net zo ver in dat er geen lege hoeken komen); de rechthoek blijft recht.
@@ -1076,9 +1081,9 @@ async function openRecrop(id){const w=works.find(x=>x.id===id);if(!w||!(w.orig||
   if(draft===d){d.loading=false;drawAdd()}}
 async function saveRecrop(){const d=draft,w=works.find(x=>x.id===d.work);if(d.busy||!w||!d.srcC)return;d.busy=true;drawAdd();
   try{await new Promise(r=>setTimeout(r,30));const c=warp(srcOf(d),d.quad),out=await toJpeg(c,.88),th=await shrink(out,640,.8);
-    const a=await assets.upload(out),t=await assets.upload(th);
-    await db.collection('works').doc(w.id).update({img:a.id,thumb:t.id,ar:+(c.height/c.width).toFixed(4),quad:normQ(d.quad,d.srcC),qhand:true,enh:!!d.enh,enhK:enhK(d),orig:w.orig||w.img});
-    for(const old of [w.img,w.thumb])if(old&&old!==(w.orig||w.img))assets.delete(old).catch(()=>{});
+    const a=await assets.upload(out),t=await assets.upload(th),orig=d.rotated?(await assets.upload(await toJpeg(d.srcC,.85))).id:(w.orig||w.img);
+    await db.collection('works').doc(w.id).update({img:a.id,thumb:t.id,ar:+(c.height/c.width).toFixed(4),quad:normQ(d.quad,d.srcC),qhand:true,enh:!!d.enh,enhK:enhK(d),orig});
+    for(const old of new Set([w.img,w.thumb,w.orig]))if(old&&old!==orig)assets.delete(old).catch(()=>{});
     d.srcC=null;close('ovAdd');openView(w.id)}
   catch(e){d.busy=false;drawAdd();$('#perr').textContent='Opslaan lukte niet. Probeer het nog eens.'}}
 
