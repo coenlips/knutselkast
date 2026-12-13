@@ -24,15 +24,37 @@ if (!$cli) {
     header('Content-Type: text/plain; charset=utf-8');
 }
 
-$pdo = new PDO($cfg['dsn'], $cfg['db_user'], $cfg['db_pass'], [
-    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-    PDO::ATTR_EMULATE_PREPARES => false,
-]);
-foreach (push_process($pdo, $cfg) as $line) say($line);
+// Gaat er iets mis, dan staat de reden in het antwoord (alleen te zien met de juiste cron_key, dus bijv. in de geschiedenis van cron-job.org)
+// en in het foutlog van de server. Zonder dit gaf de server alleen een kale "500".
+function fout(string $waar, Throwable $e): void
+{
+    $m = $waar . ': ' . get_class($e) . ': ' . $e->getMessage() . ' (' . basename($e->getFile()) . ':' . $e->getLine() . ')';
+    error_log('knutselkast cron ' . $m);
+    say('fout bij ' . $m);
+}
+$ok = true;
+try {
+    $pdo = new PDO($cfg['dsn'], $cfg['db_user'], $cfg['db_pass'], [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        PDO::ATTR_EMULATE_PREPARES => false,
+    ]);
+} catch (Throwable $e) {
+    if (!$cli) http_response_code(500);
+    fout('verbinden met de database', $e);
+    exit(1);
+}
+try {
+    foreach (push_process($pdo, $cfg) as $line) say($line);
+} catch (Throwable $e) {
+    $ok = false;
+    fout('meldingen versturen', $e);
+}
 // Opruimen: IP-adressen van mislukte inlogpogingen na een dag, verlopen koppelcodes na 10 minuten.
+// Ook als de meldingen hierboven misgingen.
 try {
     $nu = (int) round(microtime(true) * 1000);
     $pdo->prepare('DELETE FROM kk_fails WHERE last < ?')->execute([$nu - 24 * 3600 * 1000]);
     $pdo->prepare('DELETE FROM kk_pair WHERE created < ?')->execute([$nu - 10 * 60000]);
 } catch (Throwable $e) { /* tabellen bestaan nog niet */ }
+if (!$ok) { if (!$cli) http_response_code(500); exit(1); }
