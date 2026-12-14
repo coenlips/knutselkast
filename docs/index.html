@@ -315,6 +315,8 @@ img.stsvg{width:1em!important;height:1em!important;max-width:none!important;min-
 .vfav{position:absolute;top:10px;right:10px;width:54px;height:54px;min-height:0;padding:0;border-radius:50%;background:rgba(255,255,255,.93);color:#e5385a;font-size:32px;line-height:1;display:grid;place-items:center;box-shadow:0 3px 10px rgba(0,0,0,.3)}
 .vfav svg{width:30px;height:30px;display:block}
 .vfav.on{background:#e5385a;color:#fff}
+.view .ppw{--mh:max(180px,min(70vh,calc(100vh - 300px)));container-type:inline-size}@supports(height:100dvh){.view .ppw{--mh:max(180px,min(70vh,calc(100dvh - 300px)))}}
+.view .gbox{display:flex;align-items:center;justify-content:center;max-width:100%}
 .view .ppw img{display:block;max-width:100%;max-height:max(180px,min(70vh,calc(100vh - 300px)));max-height:max(180px,min(70vh,calc(100dvh - 300px)));width:auto;height:auto;background:var(--paper)}
 .meta{color:#7a809c;font-size:15px}
 .gh{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;opacity:.55;margin:22px 6px 8px}
@@ -391,6 +393,7 @@ body.kid .parent{display:none!important}
  .cam{min-height:160px;font-size:19px}.cam svg{width:52px;height:52px}
  .kinds button{min-height:96px;font-size:15px}.kinds svg{width:36px;height:36px}
  .row .big,.row .sec,.row .danger{flex:1 1 auto}.row .grow{display:none}
+ .view .ppw{--mh:max(180px,min(62vh,calc(100vh - 290px)))}@supports(height:100dvh){.view .ppw{--mh:max(180px,min(62vh,calc(100dvh - 290px)))}}
  .view .ppw img{max-height:max(180px,min(62vh,calc(100vh - 290px)));max-height:max(180px,min(62vh,calc(100dvh - 290px)))}
 }
 header.top{display:none}
@@ -1128,8 +1131,11 @@ function tabTop(){vfill=true;const r=fillTab();if(!r)return;const [s,t,top]=r;
   setTimeout(()=>{const r=vfill&&fillTab();if(!r)return;const [s2,t2,top2]=r,d=t2.getBoundingClientRect().top-s2.getBoundingClientRect().top-top2;if(Math.abs(d)>4)s2.scrollTo({top:s2.scrollTop+d})},600)}
 let vtab='info',vsaved=0;
 function cmtListUI(w){return cmtOf(w).map(c=>`<div class="cm">${kidMode&&'speechSynthesis' in window?`<button class="big csay" data-say="${esc(c.id)}" aria-label="Voorlezen">${SPK}</button>`:''}<b>${esc(c.n||'Iemand')}</b>${esc(c.t)}<small>${esc(fmt(new Date(c.at||0).toISOString().slice(0,10)))}</small>${kidMode?'':`<button class="cdel" data-cdel="${esc(c.id)}" aria-label="Reactie weghalen">✕</button>`}</div>`).join('')}
+// Extra foto's worden even hoog als de hoofdfoto; alleen een foto die daarvoor te breed is, wordt kleiner (zodat er niets wegvalt).
+function galH(a0,a){if(!(a0>0))return '';const h=[`var(--mh)`,`calc(100cqw * ${a0.toFixed(4)})`];if(a>0)h.push(`calc(100cqw * ${a.toFixed(4)})`);return `height:min(${h.join(',')});max-height:none;`}
 function galUI(w){const ph=photosOf(w);if(vidx>=ph.length)vidx=0;const pp=ph[vidx],ar=vidx?+pp.ar||0:arOf(w);
-  return `<div class="ppw"><div class="vimg hg${hangOf(w.id).cls}" id="vgal" style="--r:${rot(w.id)};--hc:${hangOf(w.id).color}"><img src="${src(pp.img)}" alt="${esc(w.title||kindName(w.kind))}${ph.length>1?` (foto ${vidx+1} van ${ph.length})`:''}" style="${ar?`aspect-ratio:1/${ar.toFixed(4)};`:''}${deckle(ar,w.id+(vidx||''))}">${ph.length>1?`${vidx>0?'<button class="gnav l" id="gprev" aria-label="Vorige foto">‹</button>':''}${vidx<ph.length-1?'<button class="gnav r" id="gnext" aria-label="Volgende foto">›</button>':''}`:''}<button class="vfav${w.fav?' on':''}" id="vfav" aria-pressed="${!!w.fav}" aria-label="${w.fav?'Geen favoriet meer':'Favoriet maken'}">${heartSvg(w.fav)}</button>${stkOf(w).length?`<div class="vstk">${stkHTML(w,8,stkPop)}</div>`:''}</div></div>${ph.length>1?`<div class="gdots" aria-hidden="true">${ph.map((_,i)=>`<i class="${i===vidx?'on':''}"></i>`).join('')}</div>`:''}`}
+  const a0=arOf(w),box=ph.length>1&&a0>0;
+  return `<div class="ppw">${box?`<div class="gbox" style="height:min(var(--mh),calc(100cqw * ${a0.toFixed(4)}))">`:''}<div class="vimg hg${hangOf(w.id).cls}" id="vgal" style="--r:${rot(w.id)};--hc:${hangOf(w.id).color}"><img src="${src(pp.img)}" alt="${esc(w.title||kindName(w.kind))}${ph.length>1?` (foto ${vidx+1} van ${ph.length})`:''}" style="${ar?`aspect-ratio:1/${ar.toFixed(4)};${galH(arOf(w),ar)}`:''}${deckle(ar,w.id+(vidx||''))}">${ph.length>1?`${vidx>0?'<button class="gnav l" id="gprev" aria-label="Vorige foto">‹</button>':''}${vidx<ph.length-1?'<button class="gnav r" id="gnext" aria-label="Volgende foto">›</button>':''}`:''}<button class="vfav${w.fav?' on':''}" id="vfav" aria-pressed="${!!w.fav}" aria-label="${w.fav?'Geen favoriet meer':'Favoriet maken'}">${heartSvg(w.fav)}</button>${stkOf(w).length?`<div class="vstk">${stkHTML(w,8,stkPop)}</div>`:''}</div>${box?'</div>':''}</div>${ph.length>1?`<div class="gdots" aria-hidden="true">${ph.map((_,i)=>`<i class="${i===vidx?'on':''}"></i>`).join('')}</div>`:''}`}
 const metaInner=w=>{const wk=kidsOf(w);return `${dots(wk)}${esc(namesOf(wk))} · ${esc(kindName(w.kind))} · ${esc(fmt(w.date))}`};
 const tool=(id,ico,lbl,o={})=>`<button class="tool${o.cls?' '+o.cls:''}" id="${id}"${o.pressed!==undefined?` aria-pressed="${o.pressed}"`:''}${o.disabled?' disabled':''}><span class="ti">${ico}</span>${lbl}</button>`;
 function drawView(){
