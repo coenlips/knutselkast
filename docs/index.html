@@ -726,10 +726,17 @@ const SPK='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path
 const STOP='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
 /* ---------- ingesproken verhaaltjes ---------- */
 const story=new Audio();let storyId=null;
-story.addEventListener('ended',()=>{storyId=null;syncStory()});
-story.addEventListener('pause',()=>{if(story.paused){storyId=null;syncStory()}});
-function playStory(id,url){if(storyId===id&&!story.paused){story.pause();return}storyId=id;story.src=url;story.play().catch(()=>{storyId=null;syncStory()});syncStory()}
-function stopStory(){if(!story.paused)story.pause();storyId=null;syncStory()}
+// Na het luisteren de speler loslaten (bron weg + load), anders blijft hij op het vergrendelscherm van de iPhone staan.
+let storyStarting=false;
+function releaseStory(){if(story.getAttribute('src')){story.removeAttribute('src');try{story.load()}catch(e){}}
+  if('mediaSession' in navigator){try{navigator.mediaSession.metadata=null;navigator.mediaSession.playbackState='none'}catch(e){}}}
+story.addEventListener('ended',()=>{storyId=null;releaseStory();syncStory()});
+story.addEventListener('pause',()=>{if(story.paused&&!storyStarting){storyId=null;releaseStory();syncStory()}});
+function playStory(id,url){if(storyId===id&&!story.paused){stopStory();return}storyId=id;storyStarting=true;story.src=url;
+  if('mediaSession' in navigator&&window.MediaMetadata){const w=works.find(x=>x.id===id);try{navigator.mediaSession.metadata=new MediaMetadata({title:w&&w.title?'Verhaaltje: '+w.title:'Verhaaltje',artist:'Onze knutselkast'})}catch(e){}}
+  story.play().then(()=>{storyStarting=false}).catch(()=>{storyStarting=false;storyId=null;releaseStory();syncStory()});syncStory()}
+addEventListener('pagehide',()=>{if(storyId)stopStory()});
+function stopStory(){storyStarting=false;if(!story.paused)story.pause();storyId=null;releaseStory();syncStory()}
 function syncStory(){for(const b of document.querySelectorAll('[data-story]')){const on=b.dataset.story===storyId;b.classList.toggle('on',on);const l=b.querySelector('.sl');if(l)l.textContent=on?b.dataset.on:b.dataset.off}}
 const canRec=()=>!!(window.MediaRecorder&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
 let recStream=null,recTimer=0;
