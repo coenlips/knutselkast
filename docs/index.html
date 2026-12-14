@@ -229,6 +229,19 @@ label{display:block;font-weight:800;margin:14px 0 6px}
 .danger{background:#e5385a;color:#fff}
 .rec{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
 .rec svg,.story svg{width:22px;height:22px;flex:none}
+.cdown{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:rgba(10,14,40,.82);opacity:0;transition:opacity .2s;-webkit-user-select:none;user-select:none;touch-action:none}
+.cdown.in{opacity:1}.cdown.out{opacity:0;transition:opacity .4s .15s}
+.cdb{position:relative;width:min(56vw,240px);aspect-ratio:1;border-radius:50%;background:#e5385a;box-shadow:0 8px 0 #b3203f,0 20px 50px rgba(0,0,0,.4);display:grid;place-items:center}
+.cdb svg{position:absolute;inset:-14px;width:calc(100% + 28px);height:calc(100% + 28px);transform:rotate(-90deg)}
+.cdb circle{fill:none;stroke-width:7;stroke-linecap:round}.cdt{stroke:rgba(255,255,255,.18)}
+.cdr{stroke:var(--sun);stroke-dasharray:339.3;stroke-dashoffset:calc(339.3 - 339.3 * var(--n,3) / 3);transition:stroke-dashoffset .85s linear}
+.cdb b{font:800 min(34vw,150px)/1 "Baloo 2",sans-serif;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.18)}
+.cdb b.pop{animation:cdpop .9s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes cdpop{0%{transform:scale(.2);opacity:0}35%{transform:scale(1.12);opacity:1}60%{transform:scale(1)}100%{transform:scale(.92);opacity:.85}}
+.cdown.go .cdb{animation:cdgo .45s ease-out both}@keyframes cdgo{to{transform:scale(1.25);opacity:0}}
+.cdown p{margin:0;color:#fff;font:800 26px "Baloo 2",sans-serif;text-align:center}
+.cdown .sec{min-height:48px;padding:0 26px;font-size:17px}
+@media(prefers-reduced-motion:reduce){.cdb b.pop,.cdown.go .cdb{animation:none}.cdr{transition:none}}
 .recbtn{background:#e5385a;color:#fff;min-height:56px;font-size:18px;display:inline-flex;align-items:center;gap:10px;padding:0 24px;border-radius:999px;box-shadow:0 4px 0 #b3203f}
 .recbtn.on{animation:pulse 1.1s ease-in-out infinite}
 @keyframes pulse{50%{transform:scale(1.05)}}
@@ -721,8 +734,19 @@ function syncStory(){for(const b of document.querySelectorAll('[data-story]')){c
 const canRec=()=>!!(window.MediaRecorder&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
 let recStream=null,recTimer=0;
 const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
-async function startRec(d=draft,redraw=drawAdd,done=null){d.recErr='';
+// Aftellen voor het opnemen: 3, 2, 1, praat maar! Eerst de microfoon vragen, zodat de toestemmingsvraag niet midden in het aftellen komt.
+// Geeft false als er op Stop getikt is.
+function countdown(){return new Promise(res=>{const o=document.createElement('div');o.className='cdown';o.setAttribute('role','status');o.setAttribute('aria-live','assertive');
+  o.innerHTML=`<div class="cdb"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="cdt" cx="60" cy="60" r="54"/><circle class="cdr" cx="60" cy="60" r="54"/></svg><b></b></div><p>Klaar voor je verhaal?</p><button class="sec" id="cdx">Stop</button>`;
+  document.body.append(o);const b=o.querySelector('b'),p=o.querySelector('p');let n=3,t=0,done=false;
+  const end=ok=>{if(done)return;done=true;clearTimeout(t);o.classList.add('out');setTimeout(()=>o.remove(),ok?450:200);res(ok)};
+  const tick=()=>{if(n>0){b.textContent=n;b.className='';void b.offsetWidth;b.className='pop';const k=n-1;requestAnimationFrame(()=>requestAnimationFrame(()=>o.style.setProperty('--n',k)));n--;t=setTimeout(tick,900)}
+    else{b.textContent='';b.className='';o.classList.add('go');p.textContent='Praat maar!';end(true)}};
+  o.querySelector('#cdx').onclick=()=>end(false);requestAnimationFrame(()=>o.classList.add('in'));tick()})}
+async function startRec(d=draft,redraw=drawAdd,done=null){if(d.counting)return;d.recErr='';
   try{recStream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){d.recErr='De microfoon mag niet gebruikt worden. Zet hem aan bij Instellingen.';redraw();return}
+  d.counting=true;const go=await countdown();d.counting=false;
+  if(!go||d.cancel){if(recStream)recStream.getTracks().forEach(t=>t.stop());recStream=null;redraw();return}
   const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));
   let r;try{r=new MediaRecorder(recStream,mt?{mimeType:mt,audioBitsPerSecond:64000}:undefined)}catch(e){r=new MediaRecorder(recStream)}
   const parts=[];r.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
