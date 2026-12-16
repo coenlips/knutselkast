@@ -54,3 +54,9 @@ Web-app om kleurplaten, tekeningen en knutselwerkjes van de kinderen als foto te
 - Alleen tekst of een kleur aangepast: testen is genoeg, de controleur mag je overslaan. Dit geldt niet voor energie-log.
 - Samenvoegen met main alleen als Coen in dit gesprek zegt dat het live mag, en alleen als de tests op GitHub groen zijn (als de repo die heeft).
 - Coen programmeert niet. Schrijf aan hem in eenvoudig Nederlands: wat er verandert, wat hij kan proberen en wat hij nog zelf moet doen.
+
+## Vragen en sparren
+- Stelt Coen een vraag of wil hij sparren over een idee: geef antwoord en verander niets. Geen branch, geen pull request.
+- Leg het uit in gewone taal, zonder code. Lees eerst de code als het antwoord daarvan afhangt. Weet je iets niet zeker, zeg dat.
+- Bij een idee: geef je eerlijke mening, ook als je het geen goed idee vindt. Zeg hoeveel werk het is en wat er mis kan gaan. Noem hooguit drie mogelijkheden, met je advies.
+- Ga pas bouwen als Coen zegt dat het moet gebeuren. Dan geldt de Werkwijze hierboven.
