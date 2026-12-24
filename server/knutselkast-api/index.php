@@ -402,11 +402,12 @@ $st = $pdo->prepare('SELECT t.family, t.created, f.name, f.disabled FROM kk_toke
 $st->execute([hash('sha256', $token)]);
 $me = $st->fetch();
 if (!$me) {
-    $st = $pdo->prepare('SELECT t.hash, t.guest, t.family, t.used, g.name AS gname, f.name FROM kk_guest_tokens t
-        JOIN kk_guests g ON g.id = t.guest AND g.family = t.family JOIN kk_families f ON f.id = t.family AND f.disabled = 0 WHERE t.hash = ?');
+    $st = $pdo->prepare('SELECT t.hash, t.guest, t.family, t.used, g.name AS gname, f.name, f.disabled FROM kk_guest_tokens t
+        JOIN kk_guests g ON g.id = t.guest AND g.family = t.family JOIN kk_families f ON f.id = t.family WHERE t.hash = ?');
     $st->execute([hash('sha256', $token)]);
     $gast = $st->fetch();
     if ($gast) {
+        if ((int) $gast['disabled']) fail('deze familie is geblokkeerd', 403); // tijdelijk: de toegang zelf blijft bestaan
         guest_action($pdo, $gast, $action, $method, $UPLOADS);
         fail('dat kan niet als gast', 403);
     }

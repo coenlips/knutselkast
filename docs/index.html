@@ -546,7 +546,7 @@ async function checkPush(){let st;
   else if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))st=isIOS&&!standalone?'install':'unsupported';
   else if(Notification.permission==='denied')st='denied';
   else{const reg=await swReg;const sub=reg&&await reg.pushManager.getSubscription().catch(()=>null);st=sub&&Notification.permission==='granted'?'on':'off'}
-  if(st!==pushState){pushState=st;if($('#ovKids').classList.contains('open'))drawKids()}}
+  if(st!==pushState){pushState=st;if($('#ovKids').classList.contains('open'))redrawKids()}}
 // Net gekoppeld via de QR-code in Safari op een iPhone/iPad: uitleggen hoe je hem op het beginscherm zet.
 addEventListener('load',()=>{let code='';try{code=sessionStorage.getItem('kk-paired')||'';sessionStorage.removeItem('kk-paired')}catch(e){}
   if(!code||standalone||!isIOS)return;const n=document.createElement('div');n.className='pairnote';
@@ -590,7 +590,7 @@ let needLogin=false,familyName='';
 /* ---------- gasten (opa en oma): kijken en reageren, soms bij meer families ---------- */
 // Per familie een eigen toegang: {t: inlogcode, id: familie, name: familienaam, n: naam van de gast}. De actieve staat ook in 'token'.
 let gfams=[];try{const a=JSON.parse(localStorage.getItem('kk-gast')||'[]');if(Array.isArray(a))gfams=a.filter(x=>x&&typeof x.t==='string')}catch(e){}
-let guest=!!token&&gfams.some(x=>x.t===token),canGuests=false;if(guest)kidMode=false;
+let guest=!!token&&gfams.some(x=>x.t===token),canGuests=false,dicht=false;if(guest)kidMode=false;
 const saveFams=()=>{try{localStorage.setItem('kk-gast',JSON.stringify(gfams))}catch(e){}};
 const setToken=t=>{token=t;try{if(t)localStorage.setItem('kk-token',t);else localStorage.removeItem('kk-token')}catch(e){}};
 const postAs=(t,a,body)=>fetch(API+'?a='+a,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body||{})});
@@ -721,7 +721,7 @@ function render(){
     setHTML($('#main'),`<form class="empty login" id="joinf"><h2>Kom je kijken?</h2><p>Je bent uitgenodigd om de werkjes van de kinderen te bekijken en er iets liefs bij te schrijven.</p><button class="big" type="submit">Kom binnen</button><p id="lerr2" role="alert"></p><p class="privnote">De foto's zijn alleen voor jou bedoeld. Deel ze niet zonder het te vragen. <button type="button" class="linkbtn" data-privacy>Lees de privacyverklaring</button></p></form>`);return}
   if(needLogin){$('#sub').textContent='Even inloggen';$('#bar').innerHTML='';$('#main').innerHTML=`<form class="empty login" id="login"><h2>Welkom in de knutselkast</h2><p>Log in met jullie familiesleutel of met de code van een ander toestel. Dit hoeft maar één keer per toestel.</p><input class="f" type="text" id="pw" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Familiesleutel" placeholder="XXXX-XXXX-XXXX-XXXX"><button class="big" type="submit">Inloggen</button><p id="lerr2"></p><p class="privnote">De knutselkast bewaart jullie werkjes en foto's alleen voor jullie eigen familie en wie jullie uitnodigen. <button type="button" class="linkbtn" data-privacy>Lees de privacyverklaring</button></p></form>`;
     if(pendingPair){const f=$('#login');$('#pw').value=pendingPair;pendingPair='';setTimeout(()=>f.requestSubmit(),0)}return}
-  if(failed){$('#main').innerHTML=`<div class="empty"><h2>De kast zit op slot</h2><p>${API?'Er is nu geen verbinding met de opslag. Controleer je internet en probeer het straks opnieuw.':'Opslaan en foto\'s bewaren werkt alleen als je deze pagina op claude.ai opent terwijl je bent ingelogd.'}</p>${API?'<button class="big" id="retry">Opnieuw proberen</button>':''}</div>`;$('#retry')?.addEventListener('click',()=>location.reload());return}
+  if(failed){$('#main').innerHTML=`<div class="empty"><h2>De kast zit op slot</h2><p>${dicht?'Deze kast is tijdelijk dicht. Probeer het later nog eens.':API?'Er is nu geen verbinding met de opslag. Controleer je internet en probeer het straks opnieuw.':'Opslaan en foto\'s bewaren werkt alleen als je deze pagina op claude.ai opent terwijl je bent ingelogd.'}</p>${API?'<button class="big" id="retry">Opnieuw proberen</button>':''}</div>`;$('#retry')?.addEventListener('click',()=>location.reload());return}
   if(!ready)return;
   const q=st.q.trim().toLowerCase();
   const list=works.filter(w=>(!st.kid||kidsOf(w).includes(st.kid))&&(!st.kind||w.kind===st.kind)&&(!st.fav||w.fav)&&(!q||String(w.title||'').toLowerCase().includes(q)||String(w.note||'').toLowerCase().includes(q)))
@@ -1471,7 +1471,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 $('#ovPriv').addEventListener('click',e=>{if(e.target.id==='ovPriv')close('ovPriv')});
 /* ---------- instellingen: opa en oma uitnodigen ---------- */
 let gl=null,gform=false,ginv=null,gopen='',gsure=false;   // lijst, naam invullen, getoonde uitnodiging, opengeklapte gast, zeker weten?
-async function loadGuests(){if(!canGuests||guest)return;try{gl=(await apiPost('guest_list',{})).guests||[]}catch(e){gl=gl||[]}if($('#ovKids').classList.contains('open')&&!kidForm&&!kidEdit&&!gform)drawKids()}
+async function loadGuests(){if(!canGuests||guest)return;try{gl=(await apiPost('guest_list',{})).guests||[]}catch(e){gl=gl||[]}if($('#ovKids').classList.contains('open'))redrawKids()}
 async function makeInvite(body){await loadQR();const j=await apiPost('guest_invite',body),url=location.origin+location.pathname+'#uitnodiging='+j.code;
   const q=qrcode(0,'M');q.addData(url);q.make();ginv={...j,url,svg:q.createSvgTag({cellSize:4,margin:2,scalable:true})};gform=false;gopen='';await loadGuests()}
 const inviteText=()=>`Hoi ${ginv.name}! Kijk je mee in onze knutselkast? Open deze link: ${ginv.url}\n\nDe link werkt ${ginv.days} dagen en is alleen voor jou.`;
@@ -1515,6 +1515,10 @@ async function guestSetClick(b){
   if(b.dataset.fstop){const f=gfams.find(x=>x.id===b.dataset.fstop);if(!f)return;if(fstop!==f.id){fstop=f.id;drawKids();return}
     b.disabled=true;try{const r=await postAs(f.t,'logout');if(!r.ok&&r.status!==401)throw 0}catch(e){b.disabled=false;$('#kerr').textContent='Dat lukte niet. Controleer je internet.';return}
     const next=dropFam(f.t);fstop='';if(f.t===token){setToken(next?next.t:'');location.replace(location.pathname)}else{drawKids();drawFams()}}}
+// Opnieuw tekenen terwijl iemand misschien net typt: tekst en cursor blijven staan.
+function redrawKids(){const ids=['kn','kb','gn','fc'],keep=ids.map(i=>$('#'+i)?.value),ae=document.activeElement,f=ae&&['kn','gn','fc'].includes(ae.id)?[ae.id,ae.selectionStart,ae.selectionEnd]:null;drawKids();
+  ids.forEach((i,n)=>{const e=$('#'+i);if(!e||keep[n]===undefined||e.value===keep[n])return;e.value=keep[n];if(i==='kb')e.dispatchEvent(new Event('input',{bubbles:true}))});
+  const e=f&&$('#'+f[0]);if(e){e.focus({preventScroll:true});try{e.setSelectionRange(f[1],f[2])}catch(err){}}}
 function drawKids(){if(guest){drawGuestSet();return}const gi=(ico,bg)=>`<span class="gi" style="background:${bg}">${ico}</span>`;
   $('#kidsSheet').innerHTML=`<button class="x" id="kx" aria-label="Sluiten">✕</button><h2>Instellingen</h2>
   <p class="gh">Kinderen</p><div class="grp">
@@ -1651,7 +1655,9 @@ $('#main').addEventListener('submit',async e=>{if(e.target.id!=='login')return;e
 function makeApi(){
   const COLS=['kids','works','settings'],data={kids:[],works:[],settings:[]},subs={kids:[],works:[],settings:[]};let loaded=false;
   async function call(a,opt={}){const used=token,r=await fetch(API+'?a='+a,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+token}});
-    if(r.status===401){if(used===token)goLogin();throw new Error('auth')}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'http '+r.status);return j}
+    if(r.status===401){if(used===token)goLogin();throw new Error('auth')}const j=await r.json().catch(()=>({}));
+    if(guest&&used===token&&r.status===403&&/geblokkeerd/.test(j.error||'')){dicht=true;ready=false;failed=true;for(const o of document.querySelectorAll('.ov.open'))close(o.id);render()}   // de beheerder heeft deze familie tijdelijk dichtgezet
+    if(!r.ok)throw new Error(j.error||'http '+r.status);return j}
   const post=(a,b)=>call(a,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
   const strip=d=>{const o={...d};delete o.id;return o};
   const snap=col=>({metadata:{fromCache:false},docs:data[col].map(d=>({id:d.id,exists:true,data:()=>strip(d)}))});
@@ -1683,7 +1689,7 @@ const timer=setTimeout(()=>{if(!ready){failed=true;render()}},10000);
   if(API){if(!token&&gfams.length)setToken(gfams[0].t),guest=true,applyMode();if(!token){clearTimeout(timer);needLogin=true;render();gastWeg();return}if(otherFam())return;const a=api=makeApi();db=a.db;assets=a.assets}
   else{try{db=await claude.use('db');assets=await claude.use('assets')}catch(e){}}
   if(!db){clearTimeout(timer);failed=true;render();return}
-  let gotK=false,gotW=false;const done=()=>{if(gotK&&gotW){clearTimeout(timer);ready=true;failed=false;render();if($('#ovView').classList.contains('open'))drawView();if($('#ovKids').classList.contains('open')){const n=$('#kn')?.value||'';drawKids();$('#kn').value=n}}};
+  let gotK=false,gotW=false;const done=()=>{if(gotK&&gotW){clearTimeout(timer);ready=true;failed=false;render();if($('#ovView').classList.contains('open'))drawView();if($('#ovKids').classList.contains('open'))redrawKids()}};
   gastWeg();showInvite();if(API)pushSync();if(!guest)fetchLock();
   db.collection('kids').onSnapshot(s=>{kids=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0));gotK=true;done()},()=>{clearTimeout(timer);failed=true;render()});
   db.collection('works').onSnapshot(s=>{works=s.docs.map(d=>({id:d.id,...d.data()}));gotW=true;done()},()=>{clearTimeout(timer);failed=true;render()});
