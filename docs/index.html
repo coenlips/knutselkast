@@ -560,6 +560,7 @@ async function pushOn(){const perm=await Notification.requestPermission();if(per
   let sub=await reg.pushManager.getSubscription();
   if(sub&&sub.options&&sub.options.applicationServerKey){const cur=new Uint8Array(sub.options.applicationServerKey),want=u8(j.key);if(cur.length!==want.length||cur.some((v,i)=>v!==want[i])){await sub.unsubscribe();sub=null}}
   if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(j.key)});
+  try{localStorage.removeItem('kk-pushvoor')}catch(e){}
   const js=sub.toJSON();await apiPost('push_sub',{endpoint:js.endpoint,p256dh:js.keys.p256dh,auth:js.keys.auth,device:devId});await pushSync(sub);await checkPush();return 'on'}
 // Meldingen horen bij de inlog. Na opnieuw inloggen (bijvoorbeeld met een nieuwe sleutel) of een extra familie meldt het toestel zich vanzelf weer aan.
 const pushTokens=()=>guest?gfams.map(x=>x.t):token?[token]:[];
@@ -593,7 +594,7 @@ let gfams=[];try{const a=JSON.parse(localStorage.getItem('kk-gast')||'[]');if(Ar
 let guest=!!token&&gfams.some(x=>x.t===token),canGuests=false,dicht=false;if(guest)kidMode=false;
 const saveFams=()=>{try{localStorage.setItem('kk-gast',JSON.stringify(gfams))}catch(e){}};
 const setToken=t=>{token=t;try{if(t)localStorage.setItem('kk-token',t);else localStorage.removeItem('kk-token')}catch(e){}};
-const postAs=(t,a,body)=>fetch(API+'?a='+a,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body||{})});
+const postAs=(t,a,body)=>fetch(API+'?a='+a,{method:'POST',keepalive:true,headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body||{})});
 // Een ingewisselde uitnodiging bewaren en die kast openen. Dezelfde familie nog een keer: de nieuwe toegang vervangt de oude.
 function addFam(j){const old=gfams.find(x=>x.id===j.family.id);if(old&&old.t!==j.token)postAs(old.t,'logout').catch(()=>{});
   gfams=[...gfams.filter(x=>x.id!==j.family.id),{t:j.token,id:j.family.id,name:j.family.name,n:j.guest.name}];saveFams();setToken(j.token);
@@ -713,7 +714,7 @@ function render(){
   {const t=$('#tl');if(t)t.hidden=true}
   if(pendingOpen&&ready){const id=pendingOpen;if(works.some(w=>w.id===id)){pendingOpen='';setTimeout(()=>openView(id),0)}}
   const n=works.length;
-  $('#sub').textContent=(familyName&&ready?familyName+' · ':'')+(failed?'Opslaan werkt hier niet':!ready?'Even laden…':n?`${n} ${n===1?'werkje':'werkjes'} van ${kids.length} ${kids.length===1?'kind':'kinderen'}`:guest?'Nog leeg':'Nog leeg – hang het eerste werkje op!');drawFams();
+  $('#sub').textContent=dicht?'Tijdelijk dicht':(familyName&&ready?familyName+' · ':'')+(failed?'Opslaan werkt hier niet':!ready?'Even laden…':n?`${n} ${n===1?'werkje':'werkjes'} van ${kids.length} ${kids.length===1?'kind':'kinderen'}`:guest?'Nog leeg':'Nog leeg – hang het eerste werkje op!');drawFams();
   setHTML($('#bar'),`<button class="chip t favchip ${st.fav?'on':''}" data-f aria-label="Alleen favorieten" aria-pressed="${!!st.fav}">${heartSvg(st.fav)}</button>`+(kids.length?`<button class="chip t ${st.kid?'':'on'}" data-k="">Iedereen</button>`+kids.map(k=>`<button class="chip ${st.kid===k.id?'on':''}" data-k="${esc(k.id)}">${dot(k)}${esc(k.name)}</button>`).join(''):'')+
    `<span class="sep"></span>`+KINDS.map(([v,,p])=>`<button class="chip t ${st.kind===v?'on':''}" data-t="${v}">${p}</button>`).join(''));
   document.body.classList.toggle('needlogin',needLogin);
@@ -721,6 +722,7 @@ function render(){
     setHTML($('#main'),`<form class="empty login" id="joinf"><h2>Kom je kijken?</h2><p>Je bent uitgenodigd om de werkjes van de kinderen te bekijken en er iets liefs bij te schrijven.</p><button class="big" type="submit">Kom binnen</button><p id="lerr2" role="alert"></p><p class="privnote">De foto's zijn alleen voor jou bedoeld. Deel ze niet zonder het te vragen. <button type="button" class="linkbtn" data-privacy>Lees de privacyverklaring</button></p></form>`);return}
   if(needLogin){$('#sub').textContent='Even inloggen';$('#bar').innerHTML='';$('#main').innerHTML=`<form class="empty login" id="login"><h2>Welkom in de knutselkast</h2><p>Log in met jullie familiesleutel of met de code van een ander toestel. Dit hoeft maar één keer per toestel.</p><input class="f" type="text" id="pw" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Familiesleutel" placeholder="XXXX-XXXX-XXXX-XXXX"><button class="big" type="submit">Inloggen</button><p id="lerr2"></p><p class="privnote">De knutselkast bewaart jullie werkjes en foto's alleen voor jullie eigen familie en wie jullie uitnodigen. <button type="button" class="linkbtn" data-privacy>Lees de privacyverklaring</button></p></form>`;
     if(pendingPair){const f=$('#login');$('#pw').value=pendingPair;pendingPair='';setTimeout(()=>f.requestSubmit(),0)}return}
+  if(dicht)$('#bar').innerHTML='';
   if(failed){$('#main').innerHTML=`<div class="empty"><h2>De kast zit op slot</h2><p>${dicht?'Deze kast is tijdelijk dicht. Probeer het later nog eens.':API?'Er is nu geen verbinding met de opslag. Controleer je internet en probeer het straks opnieuw.':'Opslaan en foto\'s bewaren werkt alleen als je deze pagina op claude.ai opent terwijl je bent ingelogd.'}</p>${API?'<button class="big" id="retry">Opnieuw proberen</button>':''}</div>`;$('#retry')?.addEventListener('click',()=>location.reload());return}
   if(!ready)return;
   const q=st.q.trim().toLowerCase();
@@ -1476,7 +1478,7 @@ async function makeInvite(body){await loadQR();const j=await apiPost('guest_invi
   const q=qrcode(0,'M');q.addData(url);q.make();ginv={...j,url,svg:q.createSvgTag({cellSize:4,margin:2,scalable:true})};gform=false;gopen='';await loadGuests()}
 const inviteText=()=>`Hoi ${ginv.name}! Kijk je mee in onze knutselkast? Open deze link: ${ginv.url}\n\nDe link werkt ${ginv.days} dagen en is alleen voor jou.`;
 function guestsUI(gi){if(!API||!canGuests)return '';
-  const inv=ginv?`<div class="pairbox" id="ginv"><p><b>Uitnodiging voor ${esc(ginv.name)}</b></p><div class="qr">${ginv.svg}</div><p>Laat de code scannen of stuur de link.</p><p class="plink">${esc(ginv.url)}</p><div class="row" style="justify-content:center">${navigator.share?'<button class="big" id="gshare">Link sturen</button>':''}<button class="${navigator.share?'sec':'big'}" id="gcopy">Kopieer bericht</button><button class="sec" id="gdone">Klaar</button></div><p class="meta">Werkt ${ginv.days} dagen, voor hooguit ${ginv.uses} toestellen. Stuur hem alleen naar ${esc(ginv.name)}: wie de link opent, ziet jullie kast.</p></div>`:'';
+  const inv=ginv?`<div class="pairbox" id="ginv"><p><b>Uitnodiging voor ${esc(ginv.name)}</b></p><div class="qr">${ginv.svg}</div><p>Laat de code scannen of stuur de link.</p><p class="plink">${esc(ginv.url)}</p><div class="row" style="justify-content:center">${navigator.share?'<button class="big" id="gshare">Link sturen</button>':''}<button class="${navigator.share?'sec':'big'}" id="gcopy">Kopieer bericht</button><button class="sec" id="gdone">Klaar</button></div><p class="meta">Werkt ${ginv.days} dagen en ${ginv.uses} keer. Stuur hem alleen naar ${esc(ginv.name)}: wie de link opent, ziet jullie kast.</p></div>`:'';
   const rows=(gl||[]).map(g=>{const s=g.devices?`${g.devices} ${g.devices===1?'toestel':'toestellen'} · laatst gezien ${fmtMs(g.seen)}`:g.invite?`Nog niet binnen. Uitnodiging werkt tot ${fmtMs(g.invite)}.`:'Geen toegang meer. Maak een nieuwe link.',o=gopen===g.id;
     return `<button class="gr" data-gopen="${esc(g.id)}" aria-expanded="${o}">${dot({name:g.name,color:'#2a9d8f'})}<span class="gt"><b>${esc(g.name)}</b><small>${s}</small></span><span class="gch" style="${o?'transform:rotate(90deg)':''}">${ICO.chev}</span></button>`+
      (o?`<div class="gform">${gsure?`<p style="margin:0 0 4px"><b>${esc(g.name)} verwijderen?</b></p><p class="meta" style="margin:0">Alle toestellen worden uitgelogd en de meldingen stoppen. Geplaatste reacties blijven hangen.</p><div class="row"><button class="sec" data-gno>Nee</button><span class="grow"></span><button class="danger" data-grm="${esc(g.id)}">Ja, verwijderen</button></div>`:`<div class="row" style="margin-top:0"><button class="danger" data-gsure>Verwijderen</button><span class="grow"></span><button class="sec" data-gnew="${esc(g.id)}">Nieuwe link</button></div>`}</div>`:'')}).join('');
@@ -1640,7 +1642,7 @@ applyMode();render();
 /* ---------- eigen opslag (PHP-API op je hosting) ---------- */
 function goLogin(){
   // Toegang van een gast is ingetrokken of verlopen: weg met wat er nog op het scherm staat, en door naar een volgende familie als die er is.
-  if(guest){const weg=gfams.find(x=>x.t===token),next=dropFam(token);try{sessionStorage.setItem('kk-gastweg',weg?weg.name:'')}catch(e){}setToken(next?next.t:'');location.replace(location.pathname+location.hash);return}
+  if(guest){const weg=gfams.find(x=>x.t===token),next=dropFam(token);try{sessionStorage.setItem('kk-gastweg',weg?weg.name:'')}catch(e){}setToken(next?next.t:'');location.reload();return}
   token='';try{localStorage.removeItem('kk-token')}catch(e){}needLogin=true;ready=false;clearTimeout(timer);render()}
 $('#main').addEventListener('submit',async e=>{if(e.target.id!=='joinf')return;e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;$('#lerr2').textContent='';
   try{await joinCode(invite);location.replace(location.pathname)}catch(err){$('#lerr2').textContent=err instanceof TypeError?'Geen verbinding. Controleer je internet.':err.message;b.disabled=false}});

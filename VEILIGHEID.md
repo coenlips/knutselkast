@@ -55,6 +55,7 @@ De server (`server/knutselkast-api/`) is gewone PHP zonder onderdelen van andere
 - Foto's worden geladen met het token in het adres (`?t=...`), omdat een `<img>` geen header kan meesturen. Dat adres kan in de toegangslogboeken van de hosting staan.
 - Een toestel blijft ingelogd tot je uitlogt of de familie een nieuwe sleutel krijgt. Dat is handig voor de iPad van de kinderen. Kwijtgeraakt toestel? Geef de familie een nieuwe sleutel via `beheer.html`.
 - Er is geen maximum aan de totale hoeveelheid foto's per familie (wel 15 MB per bestand). Op `beheer.html` zie je per familie hoeveel ruimte er gebruikt wordt.
+- Een gast kan met de korte code voor het beginscherm nog een toestel koppelen (samen hooguit 5) en die code dus ook aan een ander geven. De ouder ziet per gast het aantal toestellen en kan de gast verwijderen.
 - Wat een gast al heeft gezien, opgeslagen of als schermafdruk heeft bewaard, is niet terug te halen. Foto's kunnen nog hooguit 7 dagen in het geheugen van de browser van de gast staan.
 - De kindercode (kindermodus) is een kinderslot, geen echte beveiliging: iedereen in de familie kan hem omzeilen.
 - De API zegt of een sleutel klopt. Dat is nodig om in te loggen. Raden wordt beperkt door het maximum aantal pogingen.

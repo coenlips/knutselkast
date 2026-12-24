@@ -189,7 +189,11 @@ if ($ver < 4) { // koppelcodes (QR) voor een nieuw toestel
     $pdo->exec("REPLACE INTO kk_meta (k, v) VALUES ('schema', '4')");
 }
 if ($ver < 5) { // gasten (opa en oma): alleen nieuwe tabellen, bestaande gegevens blijven zoals ze zijn
-    push_tables($pdo);
+    // Staat ook in push.php, maar tijdens het uploaden kan daar nog even de oude versie van staan.
+    $pdo->exec("CREATE TABLE IF NOT EXISTS kk_guest_push (
+        hash CHAR(64) NOT NULL, guest VARCHAR(32) NOT NULL, family VARCHAR(32) NOT NULL, tok CHAR(64) NOT NULL, endpoint TEXT NOT NULL,
+        p256dh VARCHAR(128) NOT NULL, auth VARCHAR(64) NOT NULL, created BIGINT NOT NULL,
+        PRIMARY KEY (hash, guest), INDEX (family), INDEX (tok)) DEFAULT CHARSET=utf8mb4");
     $pdo->exec("CREATE TABLE IF NOT EXISTS kk_guests (
         id VARCHAR(32) NOT NULL PRIMARY KEY, family VARCHAR(32) NOT NULL, name VARCHAR(80) NOT NULL,
         created BIGINT NOT NULL, invited BIGINT NOT NULL, seen BIGINT NOT NULL DEFAULT 0, INDEX (family)) DEFAULT CHARSET=utf8mb4");
@@ -321,7 +325,7 @@ function purge_old(PDO $pdo): void
 {
     $pdo->prepare('DELETE FROM kk_fails WHERE last < ?')->execute([now() - FAIL_KEEP_MS]);
     $pdo->prepare('DELETE FROM kk_pair WHERE created < ?')->execute([now() - PAIR_MINUTES * 60000]);
-    guest_purge($pdo);
+    try { guest_purge($pdo); } catch (Throwable $e) { error_log('knutselkast opruimen: ' . $e->getMessage()); } // opruimen mag inloggen en kijken nooit tegenhouden
 }
 function check_fails(PDO $pdo): void
 {
@@ -407,7 +411,7 @@ if (!$me) {
     $st->execute([hash('sha256', $token)]);
     $gast = $st->fetch();
     if ($gast) {
-        if ((int) $gast['disabled']) fail('deze familie is geblokkeerd', 403); // tijdelijk: de toegang zelf blijft bestaan
+        if ((int) $gast['disabled'] && $action !== 'logout') fail('deze familie is geblokkeerd', 403); // tijdelijk: de toegang zelf blijft bestaan
         guest_action($pdo, $gast, $action, $method, $UPLOADS);
         fail('dat kan niet als gast', 403);
     }

@@ -212,11 +212,14 @@ function push_run(PDO $pdo, array $cfg): array
             $subs->execute([$fam]);
             $all = $subs->fetchAll();
             // Gasten (opa en oma), alleen met geldige toegang. Zij volgen soms meer families: zet erbij van wie het is.
-            $subs = $pdo->prepare("SELECT p.hash, p.endpoint, p.p256dh, p.auth, '' AS device, f.name AS fname FROM kk_guest_push p
-                JOIN kk_guest_tokens t ON t.hash = p.tok JOIN kk_guests g ON g.id = p.guest JOIN kk_families f ON f.id = p.family AND f.disabled = 0
-                WHERE p.family = ? GROUP BY p.hash, p.endpoint, p.p256dh, p.auth, f.name");
-            $subs->execute([$fam]);
-            foreach (array_merge($all, $subs->fetchAll()) as $sub) {
+            try {
+                $subs = $pdo->prepare("SELECT p.hash, p.endpoint, p.p256dh, p.auth, '' AS device, f.name AS fname FROM kk_guest_push p
+                    JOIN kk_guest_tokens t ON t.hash = p.tok JOIN kk_guests g ON g.id = p.guest JOIN kk_families f ON f.id = p.family AND f.disabled = 0
+                    WHERE p.family = ? GROUP BY p.hash, p.endpoint, p.p256dh, p.auth, f.name");
+                $subs->execute([$fam]);
+                $all = array_merge($all, $subs->fetchAll());
+            } catch (Throwable $e) { /* tabellen voor gasten bestaan nog niet: die maakt index.php */ }
+            foreach ($all as $sub) {
                 // Het toestel dat het werkje ophing hoeft er zelf geen melding van te krijgen.
                 $mine = array_values(array_filter($works, fn($w) => $w['device'] === '' || $w['device'] !== $sub['device']));
                 if (!$mine) continue;

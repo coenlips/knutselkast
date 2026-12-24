@@ -76,8 +76,9 @@ alleen haar eigen kinderen en werkjes.
 Een ouder nodigt opa of oma zelf uit: Instellingen → *Opa of oma uitnodigen* → naam invullen → link sturen of
 QR-code laten scannen. Opa en oma kunnen kijken, luisteren, reageren en meldingen krijgen, maar niets veranderen.
 
-- Een link werkt 7 dagen, voor hooguit 3 toestellen. Bij *Nieuwe link* vervalt de vorige.
+- Een link werkt 7 dagen en 3 keer. Bij *Nieuwe link* vervalt de vorige.
 - Op een iPhone of iPad krijgt de gast een korte code (10 minuten, 1 keer) om de app op het beginscherm in te loggen.
+- Een gast heeft hooguit 5 toestellen. In Instellingen zie je per gast hoeveel het er zijn.
 - Opa en oma kunnen meer families volgen: elke familie nodigt ze apart uit, en in de app wisselen ze bovenaan van kast.
 - *Verwijderen* logt alle toestellen van die gast uit en stopt de meldingen. Reacties blijven hangen.
 - Een jaar niet gekeken: de toegang vervalt vanzelf. Een nieuwe familiesleutel trekt ook alle gasttoegang in.
