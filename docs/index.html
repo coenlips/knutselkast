@@ -331,6 +331,13 @@ img.stsvg{width:1em!important;height:1em!important;max-width:none!important;min-
 .vfav.on{background:#e5385a;color:#fff}
 .view .ppw{--mh:max(180px,min(70vh,calc(100vh - 300px)));container-type:inline-size}@supports(height:100dvh){.view .ppw{--mh:max(180px,min(70vh,calc(100dvh - 300px)))}}
 .view .gbox{display:flex;align-items:center;justify-content:center;max-width:100%}
+/* meer foto's: ze liggen naast elkaar op een strook die met de vinger meeschuift; de buren zijn alleen tijdens het schuiven zichtbaar */
+.view .ppw.multi{--gp:24px;filter:none}
+.gtrack{position:relative;width:100%}.gtrack.moving{will-change:transform}
+.gpage{display:flex;align-items:center;justify-content:center;width:100%;filter:drop-shadow(0 6px 8px rgba(5,10,50,.3)) drop-shadow(0 1px 1px rgba(5,10,50,.25))}
+.gside{position:absolute;inset:0;visibility:hidden;pointer-events:none}.gside .vstk i{pointer-events:none}
+.gtrack.moving .gside{visibility:visible}
+.gtrack.moving .gside.l{transform:translateX(calc(-100% - var(--gp)))}.gtrack.moving .gside.r{transform:translateX(calc(100% + var(--gp)))}
 .view .ppw img{display:block;max-width:100%;max-height:max(180px,min(70vh,calc(100vh - 300px)));max-height:max(180px,min(70vh,calc(100dvh - 300px)));width:auto;height:auto;background:var(--paper)}
 .meta{color:#7a809c;font-size:15px}
 .gh{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;opacity:.55;margin:22px 6px 8px}
@@ -1145,7 +1152,7 @@ function viewRec(w){stopStory();const v=vrec={work:w.id};
   startRec(v,drawView,async(bl,dur)=>{v.saving=true;drawView();
     try{const id=(await assets.upload(bl)).id;const old=w.audio;await db.collection('works').doc(w.id).update({audio:id,audioDur:dur});if(old)assets.delete(old).catch(()=>{});v.saving=false;if(viewing===w.id){drawView();playStory(w.id,src(id))}}
     catch(e){v.saving=false;v.recErr='Bewaren lukte niet. Probeer het nog eens.';drawView()}})}
-function openView(id){viewing=id;pdelAsk=false;stkSeen=new Map();confirmDel=false;vidx=0;vtab='info';vfill=false;if(vrec.rec){vrec.cancel=true;stopRec(vrec)}vrec={};drawView();open('ovView')}
+function openView(id){viewing=id;G.on=false;G.t=null;G.redraw=false;pdelAsk=false;stkSeen=new Map();confirmDel=false;vidx=0;vtab='info';vfill=false;if(vrec.rec){vrec.cancel=true;stopRec(vrec)}vrec={};drawView();open('ovView')}
 let viewDrawn=null,vidx=0,vadd={},pdelAsk=false,pdelT=0;   // pdelAsk: bij welke foto het kruisje om bevestiging vraagt
 async function addPhotoToWork(w,f){vadd={work:w.id,busy:true};if(viewing===w.id)drawView();
   try{const x=await procExtra(f);URL.revokeObjectURL(x.url);const pi=await assets.upload(x.blob),pt=await assets.upload(await shrink(x.blob,640,.8));
@@ -1168,12 +1175,19 @@ let vtab='info',vsaved=0;
 function cmtListUI(w){return cmtOf(w).map(c=>`<div class="cm">${kidMode&&'speechSynthesis' in window?`<button class="big csay" data-say="${esc(c.id)}" aria-label="Voorlezen">${SPK}</button>`:''}<b>${esc(c.n||'Iemand')}</b>${esc(c.t)}<small>${esc(fmt(new Date(c.at||0).toISOString().slice(0,10)))}</small>${kidMode?'':`<button class="cdel" data-cdel="${esc(c.id)}" aria-label="Reactie weghalen">✕</button>`}</div>`).join('')}
 // Extra foto's worden even hoog als de hoofdfoto; alleen een foto die daarvoor te breed is, wordt kleiner (zodat er niets wegvalt).
 function galH(a0,a){if(!(a0>0))return '';const h=[`var(--mh)`,`calc(100cqw * ${a0.toFixed(4)})`];if(a>0)h.push(`calc(100cqw * ${a.toFixed(4)})`);return `height:min(${h.join(',')});max-height:none;`}
-function galUI(w){const ph=photosOf(w);if(vidx>=ph.length)vidx=0;const pp=ph[vidx],ar=vidx?+pp.ar||0:arOf(w);
-  const a0=arOf(w),box=ph.length>1&&a0>0;
-  return `<div class="ppw">${box?`<div class="gbox" style="height:min(var(--mh),calc(100cqw * ${a0.toFixed(4)}))">`:''}<div class="vimg hg${hangOf(w.id).cls}" id="vgal" style="--r:${rot(w.id)};--hc:${hangOf(w.id).color}"><img src="${src(pp.img)}" alt="${esc(w.title||kindName(w.kind))}${ph.length>1?` (foto ${vidx+1} van ${ph.length})`:''}" style="${ar?`aspect-ratio:1/${ar.toFixed(4)};${galH(arOf(w),ar)}`:''}${deckle(ar,w.id+(vidx||''))}">${ph.length>1?`${vidx>0?'<button class="gnav l" id="gprev" aria-label="Vorige foto">‹</button>':''}${vidx<ph.length-1?'<button class="gnav r" id="gnext" aria-label="Volgende foto">›</button>':''}`:''}${vidx>0&&!kidMode?`<button class="vpx${pdelAsk===vidx?' sure':''}" id="vpdel" aria-label="${pdelAsk===vidx?'Ja, deze foto weggooien':'Deze foto weggooien'}">${pdelAsk===vidx?'Foto weg?':'✕'}</button>`:''}<button class="vfav${w.fav?' on':''}" id="vfav" aria-pressed="${!!w.fav}" aria-label="${w.fav?'Geen favoriet meer':'Favoriet maken'}">${heartSvg(w.fav)}</button>${stkOf(w).length?`<div class="vstk">${stkHTML(w,8,stkPop)}</div>`:''}</div>${box?'</div>':''}</div>${ph.length>1?`<div class="gdots" aria-hidden="true">${ph.map((_,i)=>`<i class="${i===vidx?'on':''}"></i>`).join('')}</div>`:''}`}
+// Eén foto met alles wat erop zit. main: de foto die je bekijkt; anders een buurfoto (zelfde uiterlijk, maar zonder id's en niet te bedienen).
+function galFig(w,ph,i,main){const pp=ph[i],ar=i?+pp.ar||0:arOf(w),id=x=>main?` id="${x}"`:'',hg=hangOf(w.id),sure=pdelAsk===i;
+  return `<div class="vimg hg${hg.cls}"${id('vgal')} style="--r:${rot(w.id)};--hc:${hg.color}"><img src="${src(pp.img)}" alt="${esc(w.title||kindName(w.kind))}${ph.length>1?` (foto ${i+1} van ${ph.length})`:''}" style="${ar?`aspect-ratio:1/${ar.toFixed(4)};${galH(arOf(w),ar)}`:''}${deckle(ar,w.id+(i||''))}">${i>0?`<button class="gnav l"${id('gprev')} aria-label="Vorige foto">‹</button>`:''}${i<ph.length-1?`<button class="gnav r"${id('gnext')} aria-label="Volgende foto">›</button>`:''}${i>0&&!kidMode?`<button class="vpx${sure?' sure':''}"${id('vpdel')} aria-label="${sure?'Ja, deze foto weggooien':'Deze foto weggooien'}">${sure?'Foto weg?':'✕'}</button>`:''}<button class="vfav${w.fav?' on':''}"${id('vfav')} aria-pressed="${!!w.fav}" aria-label="${w.fav?'Geen favoriet meer':'Favoriet maken'}">${heartSvg(w.fav)}</button>${stkOf(w).length?`<div class="vstk">${stkHTML(w,8,main?stkPop:null)}</div>`:''}</div>`}
+function galUI(w){const ph=photosOf(w);if(vidx>=ph.length)vidx=0;
+  if(ph.length<2)return `<div class="ppw">${galFig(w,ph,0,true)}</div>`;
+  const a0=arOf(w),h=a0>0?` style="height:min(var(--mh),calc(100cqw * ${a0.toFixed(4)}))"`:'';
+  const side=(i,c)=>ph[i]?`<div class="gpage gside ${c}" aria-hidden="true">${galFig(w,ph,i,false)}</div>`:'';
+  return `<div class="ppw multi"><div class="gtrack" id="gtrack">${side(vidx-1,'l')}<div class="gpage"${h}>${galFig(w,ph,vidx,true)}</div>${side(vidx+1,'r')}</div></div><div class="gdots" aria-hidden="true">${ph.map((_,i)=>`<i class="${i===vidx?'on':''}"></i>`).join('')}</div>`}
 const metaInner=w=>{const wk=kidsOf(w);return `${dots(wk)}${esc(namesOf(wk))} · ${esc(kindName(w.kind))} · ${esc(fmt(w.date))}`};
 const tool=(id,ico,lbl,o={})=>`<button class="tool${o.cls?' '+o.cls:''}" id="${id}"${o.pressed!==undefined?` aria-pressed="${o.pressed}"`:''}${o.disabled?' disabled':''}><span class="ti">${ico}</span>${lbl}</button>`;
 function drawView(){
+  // Tijdens het vegen niet opnieuw tekenen: dan zou de foto onder de vinger verdwijnen. Het gebeurt meteen na het loslaten.
+  if(G.on&&viewDrawn===viewing){G.redraw=true;return}
   const w=works.find(x=>x.id===viewing);if(!w){close('ovView');return}const wk=kidsOf(w),cs=cmtOf(w),ph=photosOf(w);
   // getypte tekst en cursor bewaren bij opnieuw tekenen
   const vs=$('#view').closest('.sheet'),vst=viewDrawn===w.id&&vs?vs.scrollTop:0;
@@ -1207,7 +1221,11 @@ function drawView(){
     <div class="vtabs" role="tablist">${tabs.map(([k,i,l,n])=>`<button role="tab" data-tab="${k}" class="${vtab===k?'on':''}" aria-selected="${vtab===k}" aria-label="${l}">${i}<span class="lbl">${l}</span>${n?`<span class="n">${n}</span>`:''}</button>`).join('')}</div>
     <div class="tabp" role="tabpanel">${panel}</div>`;
   }
+  const oldImgs=[...$('#view').querySelectorAll('.gtrack img')];
   $('#view').innerHTML=h+'<p class="meta" id="verr"></p>';
+  // Al geladen foto's hergebruiken, zodat ze bij het bladeren niet even wit worden.
+  for(const im of $('#view').querySelectorAll('.gtrack img')){const k=oldImgs.findIndex(o=>o.complete&&o.naturalWidth&&o.getAttribute('src')===im.getAttribute('src'));
+    if(k<0)continue;const o=oldImgs.splice(k,1)[0];o.alt=im.alt;o.style.cssText=im.style.cssText;im.replaceWith(o)}
   for(const [id,v] of Object.entries(keep)){const e=$('#'+id);if(e)e.value=v}
   if(act&&$('#'+act)){const e=$('#'+act);e.focus({preventScroll:true});try{e.setSelectionRange(sel[0],sel[1])}catch(err){}}
   if(vfill)fillTab();
@@ -1215,10 +1233,41 @@ function drawView(){
   if(vst&&vs.scrollTop!==vst)vs.scrollTop=vst;
   syncStory()
 }
-// Vegen over de foto bladert door de foto's (touchend komt altijd door, ook met de veeg-blokkering).
-{let sx=null,sy=0;$('#view').addEventListener('touchstart',e=>{sx=e.target.closest('#vgal')&&e.touches.length===1?e.touches[0].clientX:null;sy=e.touches[0].clientY},{passive:true});
-  $('#view').addEventListener('touchend',e=>{if(sx===null)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;sx=null;
-    const w=works.find(x=>x.id===viewing);if(!w||Math.abs(dx)<40||Math.abs(dx)<Math.abs(dy))return;const n=photosOf(w).length,ni=Math.max(0,Math.min(n-1,vidx+(dx<0?1:-1)));if(ni!==vidx){vidx=ni;drawView()}},{passive:true})}
+// Vegen over de foto: de strook met foto's schuift met de vinger mee en de volgende foto komt al in beeld.
+// Bij loslaten schuift hij door naar de volgende foto, of veert terug.
+const G={on:false,t:null,redraw:false,timer:0};
+const gPage=t=>t.clientWidth+(parseFloat(getComputedStyle(t).getPropertyValue('--gp'))||0);   // afstand van foto tot foto
+const gPos=t=>new DOMMatrixReadOnly(getComputedStyle(t).transform).m41;
+function gHold(t,x){clearTimeout(G.timer);t.classList.add('moving');t.style.transition='none';t.style.transform=`translateX(${x}px)`}
+function gSettle(from){const t=$('#gtrack');if(!t)return;gHold(t,from);
+  const fin=()=>{t.classList.remove('moving');t.style.transition=t.style.transform=''};
+  if(!from||matchMedia('(prefers-reduced-motion: reduce)').matches){fin();return}
+  void t.offsetWidth;t.style.transition='transform .3s cubic-bezier(.2,.8,.25,1)';t.style.transform='translateX(0)';G.timer=setTimeout(fin,320)}
+// Naar foto ni, waarbij de strook nu x opzij staat: teken de nieuwe foto als middelste en schuif vanaf dezelfde plek door.
+function gGo(ni,x){const t=$('#gtrack'),d=ni-vidx,p=t?gPage(t):0;if(d||G.redraw){vidx=ni;G.redraw=false;drawView()}gSettle(x+d*p)}
+{const v=$('#view'),mine=e=>[...e.changedTouches].find(t=>t.identifier===G.t.id);
+  v.addEventListener('touchstart',e=>{if(G.on&&e.touches.length>1)return;G.on=false;G.t=null;
+    const t=$('#gtrack');if(!t||e.touches.length!==1||Z.on||!e.target.closest('.ppw'))return;
+    const p=e.touches[0];G.t={id:p.identifier,x0:p.clientX,y0:p.clientY,x:0,hist:[]}},{passive:true});
+  v.addEventListener('touchmove',e=>{if(!G.t)return;if(Z.on||(!G.on&&e.touches.length>1)){G.t=null;return}
+    const p=mine(e);if(!p){if(G.on)e.preventDefault();return}
+    const t=$('#gtrack');if(!t){G.on=false;G.t=null;return}
+    const g=G.t,dx=p.clientX-g.x0,dy=p.clientY-g.y0;
+    if(!G.on){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;if(Math.abs(dx)<=Math.abs(dy)||!e.cancelable){G.t=null;return}
+      G.on=true;g.base=gPos(t);g.x0=p.clientX}   // base: hij kan nog aan het doorschuiven zijn
+    e.preventDefault();
+    const w=works.find(x=>x.id===viewing),n=w?photosOf(w).length:0,max=gPage(t);let x=g.base+p.clientX-g.x0;
+    if((x>0&&vidx<=0)||(x<0&&vidx>=n-1))x*=.3;   // voorbij de eerste of laatste foto: rekt een beetje mee
+    g.x=Math.max(-max,Math.min(max,x));gHold(t,g.x);
+    g.hist.push([p.clientX,e.timeStamp]);if(g.hist.length>5)g.hist.shift()},{passive:false});
+  const end=e=>{if(!G.t)return;const p=mine(e);if(!p)return;const g=G.t,on=G.on;G.t=null;G.on=false;if(!on)return;
+    if(e.cancelable)e.preventDefault();   // geen tik op een knop onder de vinger
+    const t=$('#gtrack'),w=works.find(x=>x.id===viewing);if(!t||!w){if(G.redraw){G.redraw=false;drawView()}return}
+    const h=g.hist.filter(q=>e.timeStamp-q[1]<120),a=h[0],b=h[h.length-1],sp=a&&b[1]>a[1]?(b[0]-a[0])/(b[1]-a[1]):0;   // px per ms
+    let d=0;const far=Math.abs(g.x)/gPage(t),dir=g.x<0?1:-1,fl=Math.abs(sp)>.2?(sp<0?1:-1):0;   // fl: snelle veeg, 1 = volgende
+    if(e.type==='touchend')d=fl?(fl===dir||(g.base&&far<.5)?fl:0):far>.2?dir:0;   // base: snel achter elkaar vegen telt ook
+    const n=photosOf(w).length;gGo(Math.max(0,Math.min(n-1,vidx+d)),g.x)};
+  v.addEventListener('touchend',end,{passive:false});v.addEventListener('touchcancel',end,{passive:false})}
 // Inzoomen op de foto van een open werkje: knijp met twee vingers en de foto (met kartelrand en stickers) groeit mee.
 // Bij loslaten veert hij meteen terug naar zijn plek.
 const Z={on:false};
@@ -1233,9 +1282,10 @@ function zBase(p){const r=Z.el.getBoundingClientRect();Z.ox=r.left-Z.tx;Z.oy=r.t
 function zRelease(){if(!Z.on)return;Z.on=false;const z=Z.el,g=Z.src;Z.s=1;Z.tx=0;Z.ty=0;zApply(true);
   let done=false;const fin=()=>{if(done)return;done=true;z.remove();if(!Z.on)g.classList.remove('zsrc');if(!Z.on&&g.classList.contains('nohang')){g.classList.remove('nohang');g.classList.add('restick')}repaintPpw()};z.addEventListener('transitionend',fin);setTimeout(fin,400)}
 // iOS laat soms oude stukjes schaduw staan rond de foto; filter even uit en aan dwingt een nette hertekening.
-function repaintPpw(){const pp=$('#view .ppw');if(!pp)return;pp.style.filter='none';void pp.offsetWidth;requestAnimationFrame(()=>{pp.style.filter=''})}
+function repaintPpw(){const pp=$('#view .gpage:not(.gside)')||$('#view .ppw');if(!pp)return;pp.style.filter='none';void pp.offsetWidth;requestAnimationFrame(()=>{pp.style.filter=''})}
 const zPts=e=>[...e.touches].map(t=>[t.clientX,t.clientY]);
 document.addEventListener('touchstart',e=>{const p=zPts(e);if(p.length<2)return;
+  if(G.on)return;   // al aan het bladeren
   if(!Z.on){if(!(viewing&&$('#ovView').classList.contains('open')&&e.target.closest&&e.target.closest('#vgal')))return;if(!zOpen())return}
   e.preventDefault();zBase(p)},{passive:false,capture:true});
 document.addEventListener('touchmove',e=>{if(!Z.on)return;e.preventDefault();const p=zPts(e);if(p.length<2)return;
@@ -1284,7 +1334,7 @@ $('#view').addEventListener('click',async e=>{const b=e.target.closest('button')
   else if(b.id==='vfav'){await ref.update({fav:!w.fav})}
   else if(b.dataset.tab){vtab=b.dataset.tab;drawView();tabTop()}
   else if(b.id==='vtrash'){confirmDel=!confirmDel;drawView();const a=$('#view .delask');if(a)a.scrollIntoView({block:'nearest',behavior:'smooth'})}
-  else if(b.id==='gprev'||b.id==='gnext'){vidx=Math.max(0,Math.min(photosOf(w).length-1,vidx+(b.id==='gnext'?1:-1)));drawView()}
+  else if(b.id==='gprev'||b.id==='gnext'){const t=$('#gtrack');gGo(Math.max(0,Math.min(photosOf(w).length-1,vidx+(b.id==='gnext'?1:-1))),t?gPos(t):0)}
   else if(b.id==='vadd'){moreFor='view';const i=$('#more');i.value='';i.click()}
   else if(b.id==='vpdel'){if(vidx<1)return;if(pdelAsk!==vidx){pdelAsk=vidx;drawView();clearTimeout(pdelT);pdelT=setTimeout(()=>{if(pdelAsk!==false){pdelAsk=false;if(viewing)drawView()}},4000);return}pdelAsk=false;const ph=(Array.isArray(w.photos)?w.photos:[]).slice(),x=ph.splice(vidx-1,1)[0];await ref.update({photos:ph});
     if(x)for(const a of [x.img,x.thumb,x.orig])if(a)assets.delete(a).catch(()=>{});vidx=Math.max(0,vidx-1);drawView()}
