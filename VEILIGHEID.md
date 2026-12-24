@@ -30,7 +30,8 @@ De server (`server/knutselkast-api/`) is gewone PHP zonder onderdelen van andere
 - Uploads alleen als echte jpg, png of webp (`getimagesize`) of als geluid (m4a, webm, ogg, herkend aan de eerste bytes).
 - De map `uploads/` is niet rechtstreeks te openen (`.htaccess`; de API zet die er zelf neer als hij ontbreekt, plus een lege `index.html` tegen het opsommen van bestanden). Foto's en geluid komen alleen via de API, met een geldig token. Bestanden hebben een willekeurige naam van 32 tekens.
 - `config.php` (met het databasewachtwoord en het beheerwachtwoord) staat niet in git en is via het web niet op te vragen (`.htaccess`). Dat geldt ook voor `push.php`.
-- Beheer: wachtwoord van minstens 12 tekens, een beheertoken is 12 uur geldig.
+- Beheer: wachtwoord van minstens 12 tekens, een beheertoken is 12 uur geldig. De beheerpagina bewaart het niet: wie de pagina verlaat of herlaadt, is uitgelogd.
+- De knop naar de beheerpagina in de app is alleen een wegwijzer: de familie uit `admin_family` in `config.php` ziet hem, gasten en andere families niet. Rechten geeft hij niet.
 - Een nieuwe sleutel voor een familie logt meteen alle toestellen van die familie uit.
 - Opa en oma (gasten) hebben een eigen soort inlog in aparte tabellen. De server laat ze alleen doen wat in `guest_action()` staat: kijken, reageren, een eigen reactie weghalen, meldingen en uitloggen. Al het andere wordt geweigerd, ook als de app het zou vragen.
 - Gasten krijgen van de server geen notities, geboortedatums, ouder-code of originele foto's (`guest_work()` heeft een lijst van velden die wel mogen; een nieuw veld blijft dus vanzelf verborgen).

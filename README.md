@@ -112,7 +112,7 @@ je kiest dan een ouder-code van 4 cijfers waarmee je hem weer uitzet.
 - Zonder familiesleutel is niets te zien of te wijzigen; foto's zijn alleen via
   de API op te vragen met een geldige inlog, en alleen door de eigen familie.
 - Sleutels en inlogtokens worden alleen als hash (sha256) bewaard.
-- Een beheer-inlog verloopt na 12 uur en kan geen familiegegevens lezen.
+- Een beheer-inlog stopt zodra je de beheerpagina verlaat (en altijd na 12 uur) en kan geen familiegegevens lezen.
 - Na 5 foute inlogpogingen wacht de API 10 minuten.
 - Alleen https://knutselkast.coenlips.nl mag de API gebruiken (instelling `origins`).
 - Toestel kwijt? Geef die familie op de beheerpagina een *Nieuwe sleutel*; alle

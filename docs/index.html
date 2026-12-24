@@ -1550,7 +1550,7 @@ $('#kidsSheet').addEventListener('click',async e=>{const b=e.target.closest('but
   if(['gnewbtn','gcancel','gdone','gshare','gcopy','gmake'].includes(b.id)||['gopen','gsure','gno','gnew','grm'].some(k=>k in b.dataset)){guestClick(b);return}
   if(['fnew','fcancel','fhome','fok'].includes(b.id)||b.dataset.fstop){guestSetClick(b);return}
   if(b.id==='kcode'){openLock('set1');return}
-  if(b.id==='kbeheer'){location.href='beheer.html';return}
+  if(b.id==='kbeheer'){if(!navigator.onLine){b.querySelector('small').textContent='Geen internet. Probeer het straks opnieuw.';return}location.href='beheer.html';return}
   if(b.id==='kpair'){b.disabled=true;try{await makePair()}catch(err){const p=$('#kerr');if(p)p.textContent='Koppelcode maken lukte niet: '+err.message}drawKids();const pb=$('.pairbox');if(pb)pb.scrollIntoView({block:'center',behavior:'smooth'});return}
   if(b.id==='kpairx'){pair=null;clearInterval(pairTimer);drawKids();return}
   if(b.id==='kpush'){b.disabled=true;const was=b.dataset.on;try{if(was)await pushOff();else await pushOn()}catch(err){const p=$('#kerr');if(p)p.textContent='Meldingen aanzetten lukte niet: '+err.message}drawKids();return}

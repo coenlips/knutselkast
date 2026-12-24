@@ -75,7 +75,7 @@ const $=s=>document.querySelector(s);
 const API=window.KK_API||'';
 const APP=location.origin+location.pathname.replace(/beheer\.html$/,'');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let token='';try{token=sessionStorage.getItem('kk-admin')||''}catch(e){}
+let token='';try{sessionStorage.removeItem('kk-admin')}catch(e){}   // alleen in het geheugen: wie de pagina verlaat, moet opnieuw inloggen
 let fams=[],ask={};
 
 async function call(a,b){
@@ -84,7 +84,11 @@ async function call(a,b){
   if(r.status===401){logout();throw new Error('Je bent uitgelogd.')}
   if(!r.ok)throw new Error(j.error||'Er ging iets mis.');return j}
 function show(){const on=!!token;$('#loginCard').hidden=on;$('#newCard').hidden=!on;$('#listCard').hidden=!on;$('#out').hidden=!on;if(on)load()}
-function logout(){if(token)fetch(API+'?a=logout',{method:'POST',headers:{Authorization:'Bearer '+token}}).catch(()=>{});token='';try{sessionStorage.removeItem('kk-admin')}catch(e){}show()}
+function logout(){if(token)fetch(API+'?a=logout',{method:'POST',keepalive:true,headers:{Authorization:'Bearer '+token}}).catch(()=>{});
+  token='';fams=[];ask={};$('#list').innerHTML='<p class="note">Laden…</p>';$('#result').innerHTML='';$('#result').hidden=true;$('#pw').value='';show()}
+// De app wordt ook op de iPad van de kinderen gebruikt: weg van deze pagina (teruglink, terugvegen, sluiten) is uitgelogd.
+addEventListener('pagehide',logout);
+addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 
 const mb=b=>b>=1e9?(b/1e9).toFixed(1)+' GB':(b/1e6).toFixed(b<1e7?1:0)+' MB';
 const day=t=>t?new Date(t).toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'}):'nog niet';
@@ -109,7 +113,7 @@ function render(){
 $('#login').addEventListener('submit',async e=>{e.preventDefault();const pw=$('#pw').value;if(!pw)return;$('#lmsg').textContent='';
   try{const r=await fetch(API+'?a=admin_login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});const j=await r.json().catch(()=>({}));
     if(!r.ok||!j.token){$('#lmsg').textContent=r.status===429?'Te vaak geprobeerd. Wacht 10 minuten.':r.status>=500?'Probleem op de server: '+(j.error||'fout '+r.status):'Dat wachtwoord klopt niet.';return}
-    token=j.token;try{sessionStorage.setItem('kk-admin',token)}catch(err){}$('#pw').value='';show()}
+    token=j.token;$('#pw').value='';show()}
   catch(err){$('#lmsg').textContent='Geen verbinding met de API. Open '+API+'?a=state in Safari om de foutmelding te zien.'}});
 $('#out').addEventListener('click',logout);
 $('#create').addEventListener('submit',async e=>{e.preventDefault();const name=$('#fname').value.trim();if(!name){$('#fname').focus();return}$('#cmsg').textContent='';
