@@ -61,6 +61,9 @@ Elke familie heeft een eigen **familiesleutel** (bv. `K7QM-3XRT-P2HD-9WNE`) en z
 alleen haar eigen kinderen en werkjes.
 
 - **Beheerpagina:** https://knutselkast.coenlips.nl/beheer.html
+- **Knop in de app:** zet in `config.php` bij `admin_family` de naam van je eigen familie, precies zoals op de
+  beheerpagina. Alleen die familie ziet dan bij Instellingen de knop *Families en sleutels*. Het beheerwachtwoord
+  blijft nodig. Wijzig je de familienaam, pas dan ook deze regel aan.
 - **Nieuwe familie:** vul een naam in → *Sleutel maken*. De sleutel staat maar één keer
   in beeld (hij wordt alleen versleuteld bewaard). Kopieer de sleutel of de complete
   uitnodiging en stuur die naar de familie.
