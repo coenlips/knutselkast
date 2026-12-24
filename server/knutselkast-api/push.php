@@ -26,7 +26,23 @@ function push_tables(PDO $pdo): void
     $pdo->exec("CREATE TABLE IF NOT EXISTS kk_push_queue (
         n INT NOT NULL AUTO_INCREMENT PRIMARY KEY, family VARCHAR(32) NOT NULL, work VARCHAR(64) NOT NULL,
         device VARCHAR(40) NOT NULL DEFAULT '', created BIGINT NOT NULL) DEFAULT CHARSET=utf8mb4");
+    // Toestellen van gasten (opa en oma). Eén toestel kan meerdere families volgen, dus de gast hoort bij de sleutel.
+    $pdo->exec("CREATE TABLE IF NOT EXISTS kk_guest_push (
+        hash CHAR(64) NOT NULL, guest VARCHAR(32) NOT NULL, family VARCHAR(32) NOT NULL, tok CHAR(64) NOT NULL, endpoint TEXT NOT NULL,
+        p256dh VARCHAR(128) NOT NULL, auth VARCHAR(64) NOT NULL, created BIGINT NOT NULL,
+        PRIMARY KEY (hash, guest), INDEX (family), INDEX (tok)) DEFAULT CHARSET=utf8mb4");
     $pdo->exec("CREATE TABLE IF NOT EXISTS kk_push_meta (k VARCHAR(32) NOT NULL PRIMARY KEY, v TEXT NOT NULL) DEFAULT CHARSET=utf8mb4");
+}
+
+/* Gasten die een jaar niets meer met de knutselkast deden: toegang vervalt vanzelf. Verlopen uitnodigingen ook opruimen. */
+function guest_purge(PDO $pdo): void
+{
+    $nu = (int) round(microtime(true) * 1000);
+    $jaar = $nu - 365 * 86400000;
+    $pdo->prepare('DELETE FROM kk_guest_invites WHERE expires < ?')->execute([$nu]);
+    $pdo->prepare('DELETE FROM kk_guest_tokens WHERE used < ?')->execute([$jaar]);
+    $pdo->prepare('DELETE FROM kk_guests WHERE seen < ? AND invited < ?')->execute([$jaar, $jaar]);
+    $pdo->exec('DELETE FROM kk_guest_push WHERE NOT EXISTS (SELECT 1 FROM kk_guest_tokens t WHERE t.hash = kk_guest_push.tok)');
 }
 
 /* De VAPID-sleutels van deze server: worden de eerste keer gemaakt en daarna bewaard. */
@@ -104,6 +120,14 @@ function push_endpoint_ok(string $endpoint): bool
         if ($host === $ok || substr($host, -strlen('.' . $ok)) === '.' . $ok) return true;
     }
     return false;
+}
+
+/* Een aanmelding voor meldingen controleren (van de familie of van een gast). Geeft null als er iets niet klopt. */
+function push_sub_check(array $b): ?array
+{
+    foreach (['endpoint', 'p256dh', 'auth'] as $k) if (!is_string($b[$k] ?? null)) return null;
+    if (!push_endpoint_ok($b['endpoint']) || !preg_match('/^[A-Za-z0-9_-]{80,100}$/', $b['p256dh']) || !preg_match('/^[A-Za-z0-9_-]{16,30}$/', $b['auth'])) return null;
+    return ['hash' => hash('sha256', $b['endpoint']), 'endpoint' => $b['endpoint'], 'p256dh' => $b['p256dh'], 'auth' => $b['auth']];
 }
 
 /* Eén melding versturen. Geeft de HTTP-status terug (201 = gelukt, 404/410 = toestel bestaat niet meer). */
@@ -184,9 +208,18 @@ function push_run(PDO $pdo, array $cfg): array
             $st->execute([$fam]);
             foreach ($st->fetchAll() as $k) { $kd = json_decode($k['data'], true); $kidNames[$k['id']] = (string) ($kd['name'] ?? ''); }
 
-            $subs = $pdo->prepare('SELECT hash, endpoint, p256dh, auth, device FROM kk_push_subs WHERE family = ?');
+            $subs = $pdo->prepare("SELECT hash, endpoint, p256dh, auth, device, '' AS fname FROM kk_push_subs WHERE family = ?");
             $subs->execute([$fam]);
-            foreach ($subs->fetchAll() as $sub) {
+            $all = $subs->fetchAll();
+            // Gasten (opa en oma), alleen met geldige toegang. Zij volgen soms meer families: zet erbij van wie het is.
+            try {
+                $subs = $pdo->prepare("SELECT p.hash, p.endpoint, p.p256dh, p.auth, '' AS device, f.name AS fname FROM kk_guest_push p
+                    JOIN kk_guest_tokens t ON t.hash = p.tok JOIN kk_guests g ON g.id = p.guest JOIN kk_families f ON f.id = p.family AND f.disabled = 0
+                    WHERE p.family = ? GROUP BY p.hash, p.endpoint, p.p256dh, p.auth, f.name");
+                $subs->execute([$fam]);
+                $all = array_merge($all, $subs->fetchAll());
+            } catch (Throwable $e) { /* tabellen voor gasten bestaan nog niet: die maakt index.php */ }
+            foreach ($all as $sub) {
                 // Het toestel dat het werkje ophing hoeft er zelf geen melding van te krijgen.
                 $mine = array_values(array_filter($works, fn($w) => $w['device'] === '' || $w['device'] !== $sub['device']));
                 if (!$mine) continue;
@@ -206,6 +239,11 @@ function push_run(PDO $pdo, array $cfg): array
                     $body = ($who !== '' ? "Van $who. " : '') . 'Tik om ze in de kast te bekijken.';
                 }
                 $msg = ['title' => $title, 'body' => $body, 'tag' => 'kk-nieuw', 'work' => $n === 1 ? $mine[0]['id'] : ''];
+                if ($sub['fname'] !== '') { // gast
+                    $msg['body'] = 'In de kast van ' . $sub['fname'] . '. ' . str_replace(' in de kast te', ' te', $msg['body']);
+                    $msg['tag'] = 'kk-nieuw-' . $fam;
+                    $msg['fam'] = (string) $fam;
+                }
                 try {
                     $code = push_send($vapid, $sub, $msg, $subject);
                 } catch (Throwable $e) {
@@ -213,7 +251,7 @@ function push_run(PDO $pdo, array $cfg): array
                     continue;
                 }
                 if ($code === 404 || $code === 410) {
-                    $pdo->prepare('DELETE FROM kk_push_subs WHERE hash = ?')->execute([$sub['hash']]);
+                    foreach (['kk_push_subs', 'kk_guest_push'] as $t) $pdo->prepare("DELETE FROM `$t` WHERE hash = ?")->execute([$sub['hash']]);
                     $gone++;
                 } elseif ($code >= 200 && $code < 300) {
                     $sent++;

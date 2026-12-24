@@ -32,6 +32,11 @@ De server (`server/knutselkast-api/`) is gewone PHP zonder onderdelen van andere
 - `config.php` (met het databasewachtwoord en het beheerwachtwoord) staat niet in git en is via het web niet op te vragen (`.htaccess`). Dat geldt ook voor `push.php`.
 - Beheer: wachtwoord van minstens 12 tekens, een beheertoken is 12 uur geldig.
 - Een nieuwe sleutel voor een familie logt meteen alle toestellen van die familie uit.
+- Opa en oma (gasten) hebben een eigen soort inlog in aparte tabellen. De server laat ze alleen doen wat in `guest_action()` staat: kijken, reageren, een eigen reactie weghalen, meldingen en uitloggen. Al het andere wordt geweigerd, ook als de app het zou vragen.
+- Gasten krijgen van de server geen notities, geboortedatums, ouder-code of originele foto's (`guest_work()` heeft een lijst van velden die wel mogen; een nieuw veld blijft dus vanzelf verborgen).
+- Een uitnodiging is een willekeurige code van 32 tekens achter het `#` in de link (komt niet in logboeken), werkt 7 dagen en 3 keer, en wordt alleen gehasht bewaard.
+- Volgt een gast meer families, dan heeft hij per familie een losse inlog. De server koppelt families nooit aan elkaar.
+- Een nieuwe familiesleutel stopt ook de meldingen op alle oude toestellen en trekt alle gasttoegang in.
 - Koppelcodes (QR) zijn 10 minuten geldig en maximaal 3 keer te gebruiken.
 - De cronjob via een webadres werkt alleen met de geheime `cron_key`.
 - Teksten van gebruikers (titels, notities, namen, reacties) worden altijd ge-escaped voordat ze in de pagina komen.
@@ -50,6 +55,8 @@ De server (`server/knutselkast-api/`) is gewone PHP zonder onderdelen van andere
 - Foto's worden geladen met het token in het adres (`?t=...`), omdat een `<img>` geen header kan meesturen. Dat adres kan in de toegangslogboeken van de hosting staan.
 - Een toestel blijft ingelogd tot je uitlogt of de familie een nieuwe sleutel krijgt. Dat is handig voor de iPad van de kinderen. Kwijtgeraakt toestel? Geef de familie een nieuwe sleutel via `beheer.html`.
 - Er is geen maximum aan de totale hoeveelheid foto's per familie (wel 15 MB per bestand). Op `beheer.html` zie je per familie hoeveel ruimte er gebruikt wordt.
+- Een gast kan met de korte code voor het beginscherm nog een toestel koppelen (samen hooguit 5) en die code dus ook aan een ander geven. De ouder ziet per gast het aantal toestellen en kan de gast verwijderen.
+- Wat een gast al heeft gezien, opgeslagen of als schermafdruk heeft bewaard, is niet terug te halen. Foto's kunnen nog hooguit 7 dagen in het geheugen van de browser van de gast staan.
 - De kindercode (kindermodus) is een kinderslot, geen echte beveiliging: iedereen in de familie kan hem omzeilen.
 - De API zegt of een sleutel klopt. Dat is nodig om in te loggen. Raden wordt beperkt door het maximum aantal pogingen.
 

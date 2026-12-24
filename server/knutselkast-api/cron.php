@@ -56,5 +56,6 @@ try {
     $nu = (int) round(microtime(true) * 1000);
     $pdo->prepare('DELETE FROM kk_fails WHERE last < ?')->execute([$nu - 24 * 3600 * 1000]);
     $pdo->prepare('DELETE FROM kk_pair WHERE created < ?')->execute([$nu - 10 * 60000]);
+    guest_purge($pdo); // gasten die een jaar niet kwamen
 } catch (Throwable $e) { /* tabellen bestaan nog niet */ }
 if (!$ok) { if (!$cli) http_response_code(500); exit(1); }

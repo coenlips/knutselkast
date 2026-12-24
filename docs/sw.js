@@ -11,20 +11,22 @@ self.addEventListener('push', e => {
     badge: 'icon-192.png',
     tag: m.tag || 'kk-nieuw',
     renotify: true,
-    data: { work: m.work || '' }
+    data: { work: m.work || '', fam: m.fam || '' }
   }));
 });
 
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   const work = (e.notification.data && e.notification.data.work) || '';
-  const url = new URL(work ? './?w=' + encodeURIComponent(work) : './', self.registration.scope).href;
+  const fam = (e.notification.data && e.notification.data.fam) || ''; // opa en oma volgen soms meer families
+  const q = [work && 'w=' + encodeURIComponent(work), fam && 'f=' + encodeURIComponent(fam)].filter(Boolean).join('&');
+  const url = new URL(q ? './?' + q : './', self.registration.scope).href;
   e.waitUntil((async () => {
     const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const c of list) {
       if (c.url.startsWith(self.registration.scope)) {
         await c.focus();
-        if (work) c.postMessage({ open: work });
+        if (work || fam) c.postMessage({ open: work, fam });
         return;
       }
     }
