@@ -1664,7 +1664,7 @@ function makeApi(){
   const strip=d=>{const o={...d};delete o.id;return o};
   const snap=col=>({metadata:{fromCache:false},docs:data[col].map(d=>({id:d.id,exists:true,data:()=>strip(d)}))});
   const emit=col=>subs[col].forEach(s=>s.f(snap(col)));
-  async function refresh(){if(!token)return;const j=await call('state');canGuests=!!j.guests;
+  async function refresh(){if(!token)return;const j=await call('state');if(dicht){location.reload();return}canGuests=!!j.guests;
     if(!!j.guest!==guest){if(j.guest){gfams=[...gfams.filter(x=>x.id!==j.family.id),{t:token,id:j.family.id,name:j.family.name,n:j.guest.name}];saveFams()}guest=!!j.guest;if(guest)kidMode=false;applyMode();render()}
     if(guest){const f=gfams.find(x=>x.t===token);if(f&&(f.name!==j.family.name||f.n!==j.guest.name)){f.name=j.family.name;f.n=j.guest.name;saveFams();drawFams()}}
     if(j.family&&j.family.name!==familyName){familyName=j.family.name;render()}const first=!loaded,ch=[];for(const c of COLS){const nv=Array.isArray(j[c])?j[c]:[];if(first||JSON.stringify(nv)!==JSON.stringify(data[c])){data[c]=nv;ch.push(c)}}loaded=true;ch.forEach(emit)}
