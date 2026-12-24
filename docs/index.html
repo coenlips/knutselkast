@@ -1190,7 +1190,7 @@ function drawView(){
   if(G.on&&viewDrawn===viewing){G.redraw=true;return}
   const w=works.find(x=>x.id===viewing);if(!w){close('ovView');return}const wk=kidsOf(w),cs=cmtOf(w),ph=photosOf(w);
   // getypte tekst en cursor bewaren bij opnieuw tekenen
-  const vs=$('#view').closest('.sheet'),vst=viewDrawn===w.id&&vs?vs.scrollTop:0;
+  const same=viewDrawn===w.id,vs=$('#view').closest('.sheet'),vst=same&&vs?vs.scrollTop:0;
   const keep={};if(viewDrawn===w.id)for(const id of ['et','en','ct','cn']){const e=$('#'+id);if(e)keep[id]=e.value}
   const ae=document.activeElement,act=ae&&['et','en','ct','cn'].includes(ae.id)?ae.id:null,sel=act?[ae.selectionStart,ae.selectionEnd]:null;viewDrawn=w.id;
   const title=esc(w.title||kindName(w.kind));
@@ -1221,11 +1221,12 @@ function drawView(){
     <div class="vtabs" role="tablist">${tabs.map(([k,i,l,n])=>`<button role="tab" data-tab="${k}" class="${vtab===k?'on':''}" aria-selected="${vtab===k}" aria-label="${l}">${i}<span class="lbl">${l}</span>${n?`<span class="n">${n}</span>`:''}</button>`).join('')}</div>
     <div class="tabp" role="tabpanel">${panel}</div>`;
   }
-  const oldImgs=[...$('#view').querySelectorAll('.gtrack img')];
+  const oldImgs=[...$('#view').querySelectorAll('.gtrack img')],ot=$('#gtrack'),ox=same&&ot&&ot.classList.contains('moving')?gPos(ot):0;
   $('#view').innerHTML=h+'<p class="meta" id="verr"></p>';
   // Al geladen foto's hergebruiken, zodat ze bij het bladeren niet even wit worden.
   for(const im of $('#view').querySelectorAll('.gtrack img')){const k=oldImgs.findIndex(o=>o.complete&&o.naturalWidth&&o.getAttribute('src')===im.getAttribute('src'));
     if(k<0)continue;const o=oldImgs.splice(k,1)[0];o.alt=im.alt;o.style.cssText=im.style.cssText;im.replaceWith(o)}
+  if(ox)gSettle(ox);   // was hij nog aan het doorschuiven: ga verder waar hij was
   for(const [id,v] of Object.entries(keep)){const e=$('#'+id);if(e)e.value=v}
   if(act&&$('#'+act)){const e=$('#'+act);e.focus({preventScroll:true});try{e.setSelectionRange(sel[0],sel[1])}catch(err){}}
   if(vfill)fillTab();
