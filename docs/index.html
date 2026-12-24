@@ -587,7 +587,7 @@ function pushUI(){if(!API)return '';
   const t={'?':'Even kijken…',install:'Zet de knutselkast eerst op je beginscherm (Deel → Zet op beginscherm) en open hem van daaruit.',unsupported:'Dit toestel kan geen meldingen ontvangen.',denied:'Geblokkeerd. Zet ze aan bij Instellingen → Meldingen → Knutselkast.',on:'Bij een nieuw werkje in de kast.',off:guest?'Krijg een melding als er een nieuw werkje hangt.':'Krijg een melding als er op een ander toestel iets wordt opgehangen.'}[pushState];
   const sw=pushState==='on'||pushState==='off'?`<button class="sw" id="kpush" role="switch" aria-checked="${pushState==='on'}" aria-label="Meldingen" ${pushState==='on'?'data-on="1"':''}></button>`:'';
   return `<div class="gr"><span class="gi" style="background:#ff5a4e">${ICO.bell}</span><span class="gt"><b>Meldingen</b><small>${t}</small></span>${sw}</div>`}
-let needLogin=false,familyName='';
+let needLogin=false,familyName='',beheer=false;   // beheer: de server zegt dat dit de familie van de beheerder is
 /* ---------- gasten (opa en oma): kijken en reageren, soms bij meer families ---------- */
 // Per familie een eigen toegang: {t: inlogcode, id: familie, name: familienaam, n: naam van de gast}. De actieve staat ook in 'token'.
 let gfams=[];try{const a=JSON.parse(localStorage.getItem('kk-gast')||'[]');if(Array.isArray(a))gfams=a.filter(x=>x&&typeof x.t==='string')}catch(e){}
@@ -1539,6 +1539,7 @@ function drawKids(){if(guest){drawGuestSet();return}const gi=(ico,bg)=>`<span cl
   ${guestsUI(gi)}
   <p class="gh">Kindmodus</p><div class="grp"><button class="gr" id="kcode">${gi(ICO.key,'#7b5cff')}<span class="gt"><b>Ouder-code</b><small>${lock?'Terug naar oudermodus: houd de titel “Onze knutselkast” even ingedrukt.':'Nog geen code. Je kiest er een als je de kindmodus aanzet.'}</small></span><span class="gv">${lock?'Wijzigen':'Instellen'}</span><span class="gch">${ICO.chev}</span></button></div>
   ${API?`<p class="gh">Dit toestel</p><div class="grp">${pushUI()}${pairUI()}<button class="gr${logoutSure?' warn':''}" id="klogout">${gi(ICO.out,logoutSure?'#e5385a':'#8a90a6')}<span class="gt"><b>${logoutSure?'Zeker weten? Tik nog een keer':'Uitloggen'}</b><small>${familyName?'Ingelogd als '+esc(familyName)+'.':'Ingelogd.'}</small></span></button></div>`:''}
+  ${beheer?`<p class="gh">Beheer</p><div class="grp"><button class="gr" id="kbeheer">${gi(ICO.kids,'#2446d6')}<span class="gt"><b>Families en sleutels</b><small>Alleen met het beheerwachtwoord.</small></span><span class="gch">${ICO.chev}</span></button></div>`:''}
   <p class="gh">Over</p><div class="grp"><button class="gr" data-privacy>${gi(ICO.shield,'#2a9d8f')}<span class="gt"><b>Privacy</b><small>Welke gegevens we bewaren en waarom.</small></span><span class="gch">${ICO.chev}</span></button></div>
   <p class="ver">Versie ${esc(BUILD)}</p>`;
 }
@@ -1549,6 +1550,7 @@ $('#kidsSheet').addEventListener('click',async e=>{const b=e.target.closest('but
   if(['gnewbtn','gcancel','gdone','gshare','gcopy','gmake'].includes(b.id)||['gopen','gsure','gno','gnew','grm'].some(k=>k in b.dataset)){guestClick(b);return}
   if(['fnew','fcancel','fhome','fok'].includes(b.id)||b.dataset.fstop){guestSetClick(b);return}
   if(b.id==='kcode'){openLock('set1');return}
+  if(b.id==='kbeheer'){if(!navigator.onLine){b.querySelector('small').textContent='Geen internet. Probeer het straks opnieuw.';return}location.href='beheer.html';return}
   if(b.id==='kpair'){b.disabled=true;try{await makePair()}catch(err){const p=$('#kerr');if(p)p.textContent='Koppelcode maken lukte niet: '+err.message}drawKids();const pb=$('.pairbox');if(pb)pb.scrollIntoView({block:'center',behavior:'smooth'});return}
   if(b.id==='kpairx'){pair=null;clearInterval(pairTimer);drawKids();return}
   if(b.id==='kpush'){b.disabled=true;const was=b.dataset.on;try{if(was)await pushOff();else await pushOn()}catch(err){const p=$('#kerr');if(p)p.textContent='Meldingen aanzetten lukte niet: '+err.message}drawKids();return}
@@ -1568,6 +1570,8 @@ $('#kidsSheet').addEventListener('click',async e=>{const b=e.target.closest('but
   }catch(err){$('#kerr').textContent=db?'Opslaan lukte niet.':'Opslaan werkt hier niet.'}});
 
 /* ---------- kindmodus & ouder-code ---------- */
+// Terugvegen kan een bewaarde pagina van vóór de kindmodus terughalen: dan meteen verbergen en opnieuw laden, zodat de kindmodus klopt.
+addEventListener('pageshow',e=>{if(e.persisted){document.documentElement.style.display='none';location.reload()}});
 let lock=null;try{lock=JSON.parse(localStorage.getItem('kk-lock')||'null')}catch(e){}
 let lk={mode:'unlock',pin:'',first:'',msg:'',after:''},fails=0,blockUntil=0;
 async function sha(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
@@ -1664,7 +1668,7 @@ function makeApi(){
   const strip=d=>{const o={...d};delete o.id;return o};
   const snap=col=>({metadata:{fromCache:false},docs:data[col].map(d=>({id:d.id,exists:true,data:()=>strip(d)}))});
   const emit=col=>subs[col].forEach(s=>s.f(snap(col)));
-  async function refresh(){if(!token)return;const j=await call('state');if(dicht){location.reload();return}canGuests=!!j.guests;
+  async function refresh(){if(!token)return;const j=await call('state');if(dicht){location.reload();return}canGuests=!!j.guests;const wasB=beheer;beheer=j.beheer===true&&!guest;if(beheer!==wasB&&$('#ovKids').classList.contains('open'))redrawKids();
     if(!!j.guest!==guest){if(j.guest){gfams=[...gfams.filter(x=>x.id!==j.family.id),{t:token,id:j.family.id,name:j.family.name,n:j.guest.name}];saveFams()}guest=!!j.guest;if(guest)kidMode=false;applyMode();render()}
     if(guest){const f=gfams.find(x=>x.t===token);if(f&&(f.name!==j.family.name||f.n!==j.guest.name)){f.name=j.family.name;f.n=j.guest.name;saveFams();drawFams()}}
     if(j.family&&j.family.name!==familyName){familyName=j.family.name;render()}const first=!loaded,ch=[];for(const c of COLS){const nv=Array.isArray(j[c])?j[c]:[];if(first||JSON.stringify(nv)!==JSON.stringify(data[c])){data[c]=nv;ch.push(c)}}loaded=true;ch.forEach(emit)}

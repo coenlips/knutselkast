@@ -634,6 +634,9 @@ switch ($action) {
         guard_uploads($UPLOADS);
         // 'guests' vertelt de app dat deze server gasten kent
         $res = ['family' => ['name' => $me['name']], 'guests' => true, 'kids' => [], 'works' => [], 'settings' => []];
+        // Alleen de familie van de beheerder krijgt in de app een knop naar beheer.html. Het is een wegwijzer, geen recht: inloggen blijft nodig.
+        $own = trim((string) ($cfg['admin_family'] ?? ''));
+        if ($own !== '' && strcasecmp($own, trim((string) $me['name'])) === 0) $res['beheer'] = true;
         $extra = guest_comments($pdo, $FAM);
         $st = $pdo->prepare('SELECT col, id, data FROM kk_docs WHERE family = ?');
         $st->execute([$FAM]);

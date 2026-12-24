@@ -61,6 +61,9 @@ Elke familie heeft een eigen **familiesleutel** (bv. `K7QM-3XRT-P2HD-9WNE`) en z
 alleen haar eigen kinderen en werkjes.
 
 - **Beheerpagina:** https://knutselkast.coenlips.nl/beheer.html
+- **Knop in de app:** zet in `config.php` bij `admin_family` de naam van je eigen familie, precies zoals op de
+  beheerpagina. Alleen die familie ziet dan bij Instellingen de knop *Families en sleutels*. Het beheerwachtwoord
+  blijft nodig. Wijzig je de familienaam, pas dan ook deze regel aan.
 - **Nieuwe familie:** vul een naam in → *Sleutel maken*. De sleutel staat maar één keer
   in beeld (hij wordt alleen versleuteld bewaard). Kopieer de sleutel of de complete
   uitnodiging en stuur die naar de familie.
@@ -109,7 +112,7 @@ je kiest dan een ouder-code van 4 cijfers waarmee je hem weer uitzet.
 - Zonder familiesleutel is niets te zien of te wijzigen; foto's zijn alleen via
   de API op te vragen met een geldige inlog, en alleen door de eigen familie.
 - Sleutels en inlogtokens worden alleen als hash (sha256) bewaard.
-- Een beheer-inlog verloopt na 12 uur en kan geen familiegegevens lezen.
+- Een beheer-inlog stopt zodra je de beheerpagina verlaat (en altijd na 12 uur) en kan geen familiegegevens lezen.
 - Na 5 foute inlogpogingen wacht de API 10 minuten.
 - Alleen https://knutselkast.coenlips.nl mag de API gebruiken (instelling `origins`).
 - Toestel kwijt? Geef die familie op de beheerpagina een *Nieuwe sleutel*; alle

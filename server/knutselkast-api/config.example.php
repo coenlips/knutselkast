@@ -11,6 +11,11 @@ return [
     // om families aan te maken en sleutels uit te geven. Alleen voor jou.
     'admin_password' => 'kies-hier-een-lang-beheerwachtwoord',
 
+    // De naam van je eigen familie, precies zoals op de beheerpagina. Alleen die familie
+    // ziet in de app bij Instellingen een knop naar de beheerpagina. Leeg = niemand.
+    // Het beheerwachtwoord blijft altijd nodig.
+    'admin_family' => '',
+
     // Alleen nodig als je de knutselkast al gebruikte vóór er meerdere families waren:
     // je bestaande werkjes komen dan bij een familie met deze naam, en het oude
     // familie-wachtwoord blijft daarvoor werken als sleutel.
