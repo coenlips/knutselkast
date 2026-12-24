@@ -435,13 +435,21 @@ body:not(.kid) .fab:active{transform:translateY(4px);box-shadow:0 1px 0 #c99412,
 .pad{display:grid;grid-template-columns:repeat(3,76px);gap:14px;justify-content:center}
 .pad button{height:76px;border-radius:50%;font-size:30px;background:var(--line);color:var(--sink);padding:0;touch-action:none;-webkit-user-select:none;user-select:none;transition:transform .08s,filter .08s}.pad button.down{transform:scale(.92);filter:brightness(1.25)}
 .pad .t{background:none;font-size:15px}.pad #ldel{font-size:26px}
+/* opa en oma: alleen kijken en reageren */
+body.guest .fab,body.guest .acts,body.guest #kidModeBtn{display:none!important}body.guest main{padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+.fams{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;max-width:1240px;margin:10px auto 0}.fams::-webkit-scrollbar{display:none}
+.fams button{flex:none;min-height:40px;padding:0 16px;border-radius:20px;font-size:15px;background:rgba(255,255,255,.16);color:#fff}.fams button.on{background:#fff;color:#1b1d2a}
+.fams[hidden]{display:none}body.needlogin .fams{display:none}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 4px}.quick button{min-height:44px;padding:0 14px;border-radius:22px;font-size:15px;background:var(--line);color:var(--sink)}
+.vheart{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:50%;background:#e5385a;color:#fff;display:grid;place-items:center}.vheart svg{width:22px;height:22px}
+.pairbox .plink{font-size:13px;overflow-wrap:anywhere;opacity:.75;-webkit-user-select:all;user-select:all}
 .lmsg{text-align:center;min-height:1.5em}
 body.needlogin .acts,body.needlogin .fab{display:none!important}
 .login{max-width:420px;margin:0 auto;display:grid;gap:12px}.login .f{background:#fff;color:#1b1d2a;border:0}#lerr2{color:#fff;font-weight:700;min-height:1.5em;margin:0}
 </style>
 </head>
 <body><div class="sbar" aria-hidden="true"></div>
-<div class="head"><div class="headin"><div class="htxt"><h1>Onze knutselkast</h1><p id="sub">Even laden…</p></div><button class="hbtn parent" id="kidsBtn" aria-label="Instellingen" title="Instellingen"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M19.26 9.75 L22.00 9.97 L22.00 14.03 L19.26 14.25 L18.72 15.55 L20.50 17.64 L17.64 20.50 L15.55 18.72 L14.25 19.26 L14.03 22.00 L9.97 22.00 L9.75 19.26 L8.45 18.72 L6.36 20.50 L3.50 17.64 L5.28 15.55 L4.74 14.25 L2.00 14.03 L2.00 9.97 L4.74 9.75 L5.28 8.45 L3.50 6.36 L6.36 3.50 L8.45 5.28 L9.75 4.74 L9.97 2.00 L14.03 2.00 L14.25 4.74 L15.55 5.28 L17.64 3.50 L20.50 6.36 L18.72 8.45Z M15.2 12a3.2 3.2 0 1 0-6.4 0a3.2 3.2 0 1 0 6.4 0Z"/></svg></button><button class="hbtn parent" id="kidModeBtn" aria-label="Kindmodus aan" title="Kindmodus aan"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="7.5" r="3.5"/><path d="M2.5 20.5a6 6 0 0 1 12 0"/><circle cx="17.5" cy="11" r="2.5"/><path d="M14.5 20.5a3.5 3.5 0 0 1 7 0"/></svg></button><button class="kidonly hbtn" id="unlockBtn" aria-label="Ouders" title="Ouders"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="3" fill="currentColor"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="15" r="1.7" fill="var(--bg)"/><path d="M12 15.5v2.2" stroke="var(--bg)" stroke-width="1.8" stroke-linecap="round"/></svg></button></div><div class="tl" id="tl" hidden><span class="tle" id="tlA"></span><div class="tlt" id="tlT"><div class="tlr"></div><div class="tlk" id="tlK"></div><div class="tlh" id="tlH" role="slider" tabindex="0" aria-label="Tijdlijn"></div><div class="tlb" id="tlB" aria-live="polite"></div></div><span class="tle" id="tlZ"></span></div></div>
+<div class="head"><div class="headin"><div class="htxt"><h1>Onze knutselkast</h1><p id="sub">Even laden…</p></div><button class="hbtn parent" id="kidsBtn" aria-label="Instellingen" title="Instellingen"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M19.26 9.75 L22.00 9.97 L22.00 14.03 L19.26 14.25 L18.72 15.55 L20.50 17.64 L17.64 20.50 L15.55 18.72 L14.25 19.26 L14.03 22.00 L9.97 22.00 L9.75 19.26 L8.45 18.72 L6.36 20.50 L3.50 17.64 L5.28 15.55 L4.74 14.25 L2.00 14.03 L2.00 9.97 L4.74 9.75 L5.28 8.45 L3.50 6.36 L6.36 3.50 L8.45 5.28 L9.75 4.74 L9.97 2.00 L14.03 2.00 L14.25 4.74 L15.55 5.28 L17.64 3.50 L20.50 6.36 L18.72 8.45Z M15.2 12a3.2 3.2 0 1 0-6.4 0a3.2 3.2 0 1 0 6.4 0Z"/></svg></button><button class="hbtn parent" id="kidModeBtn" aria-label="Kindmodus aan" title="Kindmodus aan"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="7.5" r="3.5"/><path d="M2.5 20.5a6 6 0 0 1 12 0"/><circle cx="17.5" cy="11" r="2.5"/><path d="M14.5 20.5a3.5 3.5 0 0 1 7 0"/></svg></button><button class="kidonly hbtn" id="unlockBtn" aria-label="Ouders" title="Ouders"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10.5" rx="3" fill="currentColor"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="15" r="1.7" fill="var(--bg)"/><path d="M12 15.5v2.2" stroke="var(--bg)" stroke-width="1.8" stroke-linecap="round"/></svg></button></div><div class="tl" id="tl" hidden><span class="tle" id="tlA"></span><div class="tlt" id="tlT"><div class="tlr"></div><div class="tlk" id="tlK"></div><div class="tlh" id="tlH" role="slider" tabindex="0" aria-label="Tijdlijn"></div><div class="tlb" id="tlB" aria-live="polite"></div></div><span class="tle" id="tlZ"></span></div><div class="fams" id="fams" role="group" aria-label="Welke kast" hidden></div></div>
 <header class="band top">
   <div class="acts">
     <button class="big" id="addBtn">+ Werkje toevoegen</button>
@@ -523,10 +531,13 @@ const API=window.KK_API||'';let token='';try{token=localStorage.getItem('kk-toke
 // Eigen nummer per toestel, zodat het toestel dat een werkje ophangt daar zelf geen melding van krijgt.
 let devId='';try{devId=localStorage.getItem('kk-dev')||'';if(!devId){devId=Math.random().toString(36).slice(2,12)+Date.now().toString(36);localStorage.setItem('kk-dev',devId)}}catch(e){}
 let pendingOpen=new URLSearchParams(location.search).get('w')||'';
+let pendingFam=new URLSearchParams(location.search).get('f')||'';
 let pendingPair=new URLSearchParams(location.search).get('koppel')||'';
-if(pendingOpen||pendingPair)history.replaceState(null,'',location.pathname);
+if(pendingOpen||pendingPair||pendingFam)history.replaceState(null,'',location.pathname);
 const swReg=API&&'serviceWorker' in navigator?navigator.serviceWorker.register('sw.js').catch(()=>null):Promise.resolve(null);
-if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.open){pendingOpen=e.data.open;render()}});
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.open){pendingOpen=e.data.open;pendingFam=e.data.fam||'';if(!otherFam())render()}else if(e.data&&e.data.fam){pendingFam=e.data.fam;otherFam()}});
+// Melding uit een andere kast dan de open kast: eerst naar die familie wisselen.
+function otherFam(){const f=pendingFam;pendingFam='';const x=guest&&f&&gfams.find(y=>y.id===f);return !!x&&x.t!==token&&openFam(x.id,pendingOpen)}
 const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 let pushState='?';
@@ -549,8 +560,14 @@ async function pushOn(){const perm=await Notification.requestPermission();if(per
   let sub=await reg.pushManager.getSubscription();
   if(sub&&sub.options&&sub.options.applicationServerKey){const cur=new Uint8Array(sub.options.applicationServerKey),want=u8(j.key);if(cur.length!==want.length||cur.some((v,i)=>v!==want[i])){await sub.unsubscribe();sub=null}}
   if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(j.key)});
-  const js=sub.toJSON();await apiPost('push_sub',{endpoint:js.endpoint,p256dh:js.keys.p256dh,auth:js.keys.auth,device:devId});await checkPush();return 'on'}
-async function pushOff(){const reg=await swReg;const sub=reg&&await reg.pushManager.getSubscription();if(sub){await apiPost('push_unsub',{endpoint:sub.endpoint}).catch(()=>{});await sub.unsubscribe()}await checkPush()}
+  const js=sub.toJSON();await apiPost('push_sub',{endpoint:js.endpoint,p256dh:js.keys.p256dh,auth:js.keys.auth,device:devId});await pushSync(sub);await checkPush();return 'on'}
+// Meldingen horen bij de inlog. Na opnieuw inloggen (bijvoorbeeld met een nieuwe sleutel) of een extra familie meldt het toestel zich vanzelf weer aan.
+const pushTokens=()=>guest?gfams.map(x=>x.t):token?[token]:[];
+async function pushSync(sub){try{const want=pushTokens().map(t=>t.slice(0,8)).sort().join();if(!want||localStorage.getItem('kk-pushvoor')===want)return;
+    if(!sub){if(!('Notification' in window)||Notification.permission!=='granted')return;const reg=await swReg;sub=reg&&reg.pushManager&&await reg.pushManager.getSubscription();if(!sub)return}
+    const js=sub.toJSON();let ok=true;for(const t of pushTokens()){const r=await postAs(t,'push_sub',{endpoint:js.endpoint,p256dh:js.keys.p256dh,auth:js.keys.auth,device:devId});if(!r.ok&&r.status!==401)ok=false}
+    if(ok)localStorage.setItem('kk-pushvoor',want)}catch(e){}}
+async function pushOff(){const reg=await swReg;const sub=reg&&await reg.pushManager.getSubscription();if(sub){for(const t of pushTokens())await postAs(t,'push_unsub',{endpoint:sub.endpoint}).catch(()=>{});await sub.unsubscribe()}try{localStorage.removeItem('kk-pushvoor')}catch(e){}await checkPush()}
 /* ---------- ander toestel koppelen met een QR-code ---------- */
 let pair=null,pairTimer=0;
 const loadQR=()=>window.qrcode?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='qrcode.js';sc.onload=ok;sc.onerror=()=>no(new Error('QR-code laden lukte niet'));document.head.appendChild(sc)});
@@ -566,10 +583,50 @@ function pairUI(){if(!API)return '';
   if(pair.expired)return row+`<div class="pairbox"><p>Deze code is verlopen.</p><div class="row" style="justify-content:center"><button class="big" id="kpair">Nieuwe code</button></div></div>`;
   return row+`<div class="pairbox"><div class="qr">${pair.svg}</div><p>Scan met de camera van het andere toestel.<br>Of typ daar bij het inloggen deze code:</p><p class="pcode">${esc(pair.code)}</p><p class="meta" id="pleft">Nog ${mmss(Math.max(0,Math.round((pair.until-Date.now())/1000)))} geldig</p><div class="row" style="justify-content:center"><button class="sec" id="kpairx">Klaar</button></div></div>`}
 function pushUI(){if(!API)return '';
-  const t={'?':'Even kijken…',install:'Zet de knutselkast eerst op je beginscherm (Deel → Zet op beginscherm) en open hem van daaruit.',unsupported:'Dit toestel kan geen meldingen ontvangen.',denied:'Geblokkeerd. Zet ze aan bij Instellingen → Meldingen → Knutselkast.',on:'Bij een nieuw werkje in de kast.',off:'Krijg een melding als er op een ander toestel iets wordt opgehangen.'}[pushState];
+  const t={'?':'Even kijken…',install:'Zet de knutselkast eerst op je beginscherm (Deel → Zet op beginscherm) en open hem van daaruit.',unsupported:'Dit toestel kan geen meldingen ontvangen.',denied:'Geblokkeerd. Zet ze aan bij Instellingen → Meldingen → Knutselkast.',on:'Bij een nieuw werkje in de kast.',off:guest?'Krijg een melding als er een nieuw werkje hangt.':'Krijg een melding als er op een ander toestel iets wordt opgehangen.'}[pushState];
   const sw=pushState==='on'||pushState==='off'?`<button class="sw" id="kpush" role="switch" aria-checked="${pushState==='on'}" aria-label="Meldingen" ${pushState==='on'?'data-on="1"':''}></button>`:'';
   return `<div class="gr"><span class="gi" style="background:#ff5a4e">${ICO.bell}</span><span class="gt"><b>Meldingen</b><small>${t}</small></span>${sw}</div>`}
 let needLogin=false,familyName='';
+/* ---------- gasten (opa en oma): kijken en reageren, soms bij meer families ---------- */
+// Per familie een eigen toegang: {t: inlogcode, id: familie, name: familienaam, n: naam van de gast}. De actieve staat ook in 'token'.
+let gfams=[];try{const a=JSON.parse(localStorage.getItem('kk-gast')||'[]');if(Array.isArray(a))gfams=a.filter(x=>x&&typeof x.t==='string')}catch(e){}
+let guest=!!token&&gfams.some(x=>x.t===token),canGuests=false;if(guest)kidMode=false;
+const saveFams=()=>{try{localStorage.setItem('kk-gast',JSON.stringify(gfams))}catch(e){}};
+const setToken=t=>{token=t;try{if(t)localStorage.setItem('kk-token',t);else localStorage.removeItem('kk-token')}catch(e){}};
+const postAs=(t,a,body)=>fetch(API+'?a='+a,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body||{})});
+// Een ingewisselde uitnodiging bewaren en die kast openen. Dezelfde familie nog een keer: de nieuwe toegang vervangt de oude.
+function addFam(j){const old=gfams.find(x=>x.id===j.family.id);if(old&&old.t!==j.token)postAs(old.t,'logout').catch(()=>{});
+  gfams=[...gfams.filter(x=>x.id!==j.family.id),{t:j.token,id:j.family.id,name:j.family.name,n:j.guest.name}];saveFams();setToken(j.token);
+  try{localStorage.removeItem('kk-lock');localStorage.removeItem('kk-kidmode');sessionStorage.setItem('kk-gastnieuw','1')}catch(e){}}
+function openFam(id,work){const f=gfams.find(x=>x.id===id);if(!f)return false;setToken(f.t);location.href=location.pathname+(work?'?w='+encodeURIComponent(work):'');return true}
+// Toegang van één familie weg (zelf gestopt, ingetrokken of verlopen). Geeft de volgende familie, als die er is.
+function dropFam(t){gfams=gfams.filter(x=>x.t!==t);saveFams();return gfams[0]||null}
+function drawFams(){const el=$('#fams'),show=guest&&gfams.length>1;el.hidden=!show;
+  setHTML(el,show?gfams.map(f=>`<button data-fam="${esc(f.id)}" class="${f.t===token?'on':''}" aria-pressed="${f.t===token}">${esc(f.name)}</button>`).join(''):'')}
+$('#fams').addEventListener('click',e=>{const b=e.target.closest('[data-fam]');if(b&&!b.classList.contains('on'))openFam(b.dataset.fam)});
+// De code staat achter het #-teken: zo komt hij nooit in logboeken van een server. Hij blijft in het adres staan tot er op 'Kom binnen' is getikt.
+const inviteOf=s=>{const m=/(?:^|[#&])uitnodiging=([A-Fa-f0-9]{32})(?![A-Fa-f0-9])/.exec(String(s||''));return m?m[1]:''};
+let invite=inviteOf(location.hash);
+const clearInvite=()=>{invite='';history.replaceState(null,'',location.pathname)};
+addEventListener('hashchange',()=>{const c=inviteOf(location.hash);if(c){invite=c;render();showInvite()}});
+async function joinCode(code){const r=await fetch(API+'?a=guest_join',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,device:navigator.userAgent.slice(0,90)})});
+  const j=await r.json().catch(()=>({}));if(r.ok&&j.token){addFam(j);return}
+  throw new Error(r.status===429?'Te vaak geprobeerd. Wacht tien minuten.':/geblokkeerd/.test(j.error||'')?'Deze familie is geblokkeerd.':r.status>=500?'Probleem op de server. Probeer het later nog eens.':'Deze uitnodiging klopt niet of is verlopen. Vraag om een nieuwe.')}
+// Uitnodiging openen terwijl dit toestel al is ingelogd.
+function showInvite(){if(!invite||needLogin||!token)return;const n=document.createElement('div');n.className='pairnote';$('.pairnote')?.remove();
+  n.innerHTML=guest?`<p><b>Nog een familie volgen?</b> Je houdt ook de kasten die je al volgt.</p><p class="meta" id="inverr" role="alert"></p><div class="row" style="margin-top:0"><button class="sec" type="button" data-no>Nee</button><span class="grow"></span><button class="big" type="button" data-yes>Kom binnen</button></div>`
+   :`<p><b>Dit is een uitnodiging voor opa of oma.</b> Dit toestel is al ingelogd bij ${esc(familyName||'een familie')}. Open de link op het toestel van opa of oma.</p><div class="row" style="margin-top:0;justify-content:flex-end"><button class="big" type="button" data-no>Oké</button></div>`;
+  n.querySelector('[data-no]').onclick=()=>{n.remove();clearInvite()};
+  const y=n.querySelector('[data-yes]');if(y)y.onclick=async()=>{y.disabled=true;try{await joinCode(invite);location.replace(location.pathname)}catch(e){y.disabled=false;$('#inverr').textContent=e.message||'Geen verbinding.'}};
+  document.body.appendChild(n)}
+// Op een iPhone of iPad onthoudt de app op het beginscherm zijn eigen inlog: daarvoor is een korte code nodig.
+async function homeNote(){const box=document.createElement('div');box.className='pairnote';$('.pairnote')?.remove();
+  try{const j=await apiPost('guest_code',{});
+    box.innerHTML=`<p><b>Zet de knutselkast op je beginscherm.</b> Tik op <b>Deel</b> en dan op <b>Zet op beginscherm</b>. Open hem daar en typ deze code:</p><p class="pcode" style="text-align:center">${esc(j.code)}</p><p class="meta">Staat hij er al op? Kies daar bij Instellingen “Nog een familie volgen” en typ de code. Hij werkt ${j.minutes} minuten.</p><div class="row" style="margin-top:0;justify-content:flex-end"><button class="big" type="button">Oké</button></div>`;
+    box.querySelector('button').onclick=()=>box.remove();document.body.appendChild(box)}
+  catch(e){toast('Een code maken lukte niet. Probeer het nog eens bij Instellingen.')}}
+addEventListener('load',()=>{let nieuw='';try{nieuw=sessionStorage.getItem('kk-gastnieuw')||'';sessionStorage.removeItem('kk-gastnieuw')}catch(e){}
+  if(nieuw&&guest&&isIOS&&!standalone)homeNote()});
 const src=id=>API?API+'?a=img&id='+encodeURIComponent(id)+'&t='+encodeURIComponent(token):'/_blob/'+encodeURIComponent(id);
 
 // Pagina op slot zolang er een venster open is (anders schuift de pagina eronder mee op iPhone/iPad).
@@ -607,7 +664,7 @@ function guardMove(e){if(e.touches.length>1){e.preventDefault();return}
 for(const o of document.querySelectorAll('.ov'))o.addEventListener('click',e=>{if(e.target===o&&o.id!=='ovAdd')close(o.id)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')for(const o of document.querySelectorAll('.ov.open'))close(o.id)});
 
-function applyMode(){document.body.classList.toggle('kid',kidMode);try{localStorage.setItem('kk-kidmode',kidMode?'1':'0')}catch(e){}}
+function applyMode(){document.body.classList.toggle('kid',kidMode);document.body.classList.toggle('guest',guest);try{localStorage.setItem('kk-kidmode',kidMode?'1':'0')}catch(e){}}
 
 // Alleen vervangen als de inhoud echt anders is (anders worden alle foto's steeds opnieuw getekend)
 function setHTML(el,h){if(el._kkH===h&&el._kkN&&el._kkN===el.firstElementChild)return;el.innerHTML=h;el._kkH=h;el._kkN=el.firstElementChild}
@@ -632,7 +689,7 @@ const tlFrac=t=>tl.max>tl.min?Math.min(1,Math.max(0,(t-tl.min)/(tl.max-tl.min)))
 function setTL(t,bubble){tl.t=t;const f=tlFrac(t),h=$('#tlH');if(!h)return;h.style.left=(f*100)+'%';
   const d=new Date(t);h.setAttribute('aria-valuetext',fmt(d.toISOString().slice(0,10)));
   if(bubble){const b=$('#tlB'),ag=agesAt(d),w=$('#tlT').clientWidth;
-    b.innerHTML=`<b>${esc(d.toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'}))}</b>${ag.length?ag.join('<br>'):(kids.some(k=>k.birth)?'':'<span style="opacity:.6">Vul geboortedatums in bij Instellingen</span>')}`;
+    b.innerHTML=`<b>${esc(d.toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'}))}</b>${ag.length?ag.join('<br>'):(guest||kids.some(k=>k.birth)?'':'<span style="opacity:.6">Vul geboortedatums in bij Instellingen</span>')}`;
     const bw=b.offsetWidth||180,x=Math.min(Math.max(f*w,bw/2-24),w-bw/2+24);b.style.left=x+'px'}}
 // naar de werkjes van die tijd: de maand op of vóór de gekozen datum
 function goTL(t){const ym=new Date(t).toISOString().slice(0,7),hs=[...document.querySelectorAll('h2.month[data-m]')];if(!hs.length)return;
@@ -656,11 +713,13 @@ function render(){
   {const t=$('#tl');if(t)t.hidden=true}
   if(pendingOpen&&ready){const id=pendingOpen;if(works.some(w=>w.id===id)){pendingOpen='';setTimeout(()=>openView(id),0)}}
   const n=works.length;
-  $('#sub').textContent=(familyName&&ready?familyName+' · ':'')+(failed?'Opslaan werkt hier niet':!ready?'Even laden…':n?`${n} ${n===1?'werkje':'werkjes'} van ${kids.length} ${kids.length===1?'kind':'kinderen'}`:'Nog leeg – hang het eerste werkje op!');
+  $('#sub').textContent=(familyName&&ready?familyName+' · ':'')+(failed?'Opslaan werkt hier niet':!ready?'Even laden…':n?`${n} ${n===1?'werkje':'werkjes'} van ${kids.length} ${kids.length===1?'kind':'kinderen'}`:guest?'Nog leeg':'Nog leeg – hang het eerste werkje op!');drawFams();
   setHTML($('#bar'),`<button class="chip t favchip ${st.fav?'on':''}" data-f aria-label="Alleen favorieten" aria-pressed="${!!st.fav}">${heartSvg(st.fav)}</button>`+(kids.length?`<button class="chip t ${st.kid?'':'on'}" data-k="">Iedereen</button>`+kids.map(k=>`<button class="chip ${st.kid===k.id?'on':''}" data-k="${esc(k.id)}">${dot(k)}${esc(k.name)}</button>`).join(''):'')+
    `<span class="sep"></span>`+KINDS.map(([v,,p])=>`<button class="chip t ${st.kind===v?'on':''}" data-t="${v}">${p}</button>`).join(''));
   document.body.classList.toggle('needlogin',needLogin);
-  if(needLogin){$('#sub').textContent='Even inloggen';$('#bar').innerHTML='';$('#main').innerHTML=`<form class="empty login" id="login"><h2>Welkom in de knutselkast</h2><p>Log in met jullie familiesleutel of met de koppelcode van een ander toestel. Dit hoeft maar één keer per toestel.</p><input class="f" type="text" id="pw" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Familiesleutel" placeholder="XXXX-XXXX-XXXX-XXXX"><button class="big" type="submit">Inloggen</button><p id="lerr2"></p><p class="privnote">De knutselkast bewaart jullie werkjes en foto's alleen voor jullie eigen familie. <button type="button" class="linkbtn" data-privacy>Lees de privacyverklaring</button></p></form>`;
+  if(needLogin&&invite){$('#sub').textContent='Je bent uitgenodigd';$('#bar').innerHTML='';
+    setHTML($('#main'),`<form class="empty login" id="joinf"><h2>Kom je kijken?</h2><p>Je bent uitgenodigd om de werkjes van de kinderen te bekijken en er iets liefs bij te schrijven.</p><button class="big" type="submit">Kom binnen</button><p id="lerr2" role="alert"></p><p class="privnote">De foto's zijn alleen voor jou bedoeld. Deel ze niet zonder het te vragen. <button type="button" class="linkbtn" data-privacy>Lees de privacyverklaring</button></p></form>`);return}
+  if(needLogin){$('#sub').textContent='Even inloggen';$('#bar').innerHTML='';$('#main').innerHTML=`<form class="empty login" id="login"><h2>Welkom in de knutselkast</h2><p>Log in met jullie familiesleutel of met de code van een ander toestel. Dit hoeft maar één keer per toestel.</p><input class="f" type="text" id="pw" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Familiesleutel" placeholder="XXXX-XXXX-XXXX-XXXX"><button class="big" type="submit">Inloggen</button><p id="lerr2"></p><p class="privnote">De knutselkast bewaart jullie werkjes en foto's alleen voor jullie eigen familie en wie jullie uitnodigen. <button type="button" class="linkbtn" data-privacy>Lees de privacyverklaring</button></p></form>`;
     if(pendingPair){const f=$('#login');$('#pw').value=pendingPair;pendingPair='';setTimeout(()=>f.requestSubmit(),0)}return}
   if(failed){$('#main').innerHTML=`<div class="empty"><h2>De kast zit op slot</h2><p>${API?'Er is nu geen verbinding met de opslag. Controleer je internet en probeer het straks opnieuw.':'Opslaan en foto\'s bewaren werkt alleen als je deze pagina op claude.ai opent terwijl je bent ingelogd.'}</p>${API?'<button class="big" id="retry">Opnieuw proberen</button>':''}</div>`;$('#retry')?.addEventListener('click',()=>location.reload());return}
   if(!ready)return;
@@ -669,7 +728,7 @@ function render(){
     .sort((a,b)=>String(b.date).localeCompare(String(a.date))||(b.created||0)-(a.created||0));
   if(!list.length){
     $('#main').innerHTML=n?`<div class="empty"><h2>Niets gevonden</h2><p>Probeer een ander filter.</p></div>`:
-     `<div class="empty"><h2>${kids.length?'De muur is nog leeg':'Welkom!'}</h2><p>${kids.length?'Tik op de gele plus en maak een foto van een kleurplaat of knutsel.':'Voeg eerst de namen van je kinderen toe. Daarna kunnen ze zelf hun werkjes ophangen.'}</p>${kids.length?'':'<button class="big parent" id="firstKids">Kinderen toevoegen</button>'}</div>`;
+     guest?'<div class="empty"><h2>De muur is nog leeg</h2><p>Zodra er een werkje hangt, zie je het hier.</p></div>':`<div class="empty"><h2>${kids.length?'De muur is nog leeg':'Welkom!'}</h2><p>${kids.length?'Tik op de gele plus en maak een foto van een kleurplaat of knutsel.':'Voeg eerst de namen van je kinderen toe. Daarna kunnen ze zelf hun werkjes ophangen.'}</p>${kids.length?'':'<button class="big parent" id="firstKids">Kinderen toevoegen</button>'}</div>`;
     $('#firstKids')?.addEventListener('click',openKids);return}
   const groups={};for(const w of list){const d=pd(w.date);const key=d.toLocaleDateString('nl-NL',{month:'long',year:'numeric'});(groups[key]=groups[key]||[]).push(w)}
   const mw=$('#main').clientWidth||window.innerWidth,NC=mw<640?2:Math.max(2,Math.floor((mw-32+26)/(230+26)));lastCols=NC;
@@ -696,7 +755,7 @@ $('#main').addEventListener('click',e=>{if(boing(e))return;const c=e.target.clos
 let draft=null;
 // Oudermodus: meteen een foto kiezen (de iPhone vraagt zelf: foto maken of uit de bibliotheek); het venster opent pas als er een foto is.
 const lastKids=()=>{let a=[];try{a=JSON.parse(localStorage.getItem('kk-lastkids')||'[]')}catch(e){}a=a.filter(id=>kids.some(k=>k.id===id));return a.length?a:kids.length===1?[kids[0].id]:[]};
-function openAdd(){
+function openAdd(){if(guest)return;
   if(!kidMode&&db&&assets&&kids.length){const ks=lastKids();draft={step:'photo',kid:ks[0]||'',kids:ks,kind:'',title:'',note:'',date:today(),src:'file'};const i=$('#file');i.value='';i.click();return}
   if(!db||!assets){draft={step:'off'}}else draft={step:kids.length?'who':'nokids',kid:'',kids:[],kind:'',title:'',date:today(),file:null,url:''};
   if(draft.step==='who'&&draft.kid&&kids.length===1)draft.step='photo';
@@ -780,7 +839,7 @@ const CHEETA='<svg viewBox="0 0 64 64" width="1em" height="1em" aria-hidden="tru
 const VLAM='<img src="data:image/webp;base64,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" alt="" class="stsvg" draggable="false">';
 const STK=[['ster','⭐'],['klap','👏'],['liefde','😍'],['beker','🏆'],['regenboog','🌈'],['eenhoorn','🦄'],['feest','🎉'],['raket','🚀'],['cheeta',CHEETA],['race',VLAM]],STKE=Object.fromEntries(STK);
 const stkOf=w=>(Array.isArray(w.stickers)?w.stickers:[]).filter(k=>STKE[k]);
-const cmtOf=w=>Array.isArray(w.comments)?w.comments.filter(c=>c&&c.t):[];
+const cmtOf=w=>Array.isArray(w.comments)?w.comments.filter(c=>c&&c.t).sort((a,b)=>(a.at||0)-(b.at||0)):[];
 const stkRot=(id,i)=>{let h=11;for(const c of String(id)+i)h=(h*31+c.charCodeAt(0))|0;return (Math.abs(h)%31)-15};
 const stkHTML=(w,max,pop)=>{let n=0;return stkOf(w).slice(0,max).map(k=>{const p=pop?pop(k):false;return `<i${p?' class="pop"':''} style="--sr:${stkRot(w.id,k)}deg;--n:${p?n++:0}">${STKE[k]}</i>`}).join('')};
 // Stickers die in dit venster al eens getoond zijn springen niet opnieuw (bv. bij wisselen van tabblad).
@@ -1172,12 +1231,13 @@ function tabTop(){vfill=true;const r=fillTab();if(!r)return;const [s,t,top]=r;
   // Wordt het schuiven onderbroken (bijvoorbeeld doordat de foto net klaar is met laden), dan alsnog op de goede plek zetten.
   setTimeout(()=>{const r=vfill&&fillTab();if(!r)return;const [s2,t2,top2]=r,d=t2.getBoundingClientRect().top-s2.getBoundingClientRect().top-top2;if(Math.abs(d)>4)s2.scrollTo({top:s2.scrollTop+d})},600)}
 let vtab='info',vsaved=0;
-function cmtListUI(w){return cmtOf(w).map(c=>`<div class="cm">${kidMode&&'speechSynthesis' in window?`<button class="big csay" data-say="${esc(c.id)}" aria-label="Voorlezen">${SPK}</button>`:''}<b>${esc(c.n||'Iemand')}</b>${esc(c.t)}<small>${esc(fmt(new Date(c.at||0).toISOString().slice(0,10)))}</small>${kidMode?'':`<button class="cdel" data-cdel="${esc(c.id)}" aria-label="Reactie weghalen">✕</button>`}</div>`).join('')}
+const QUICK=['Prachtig!','Wat knap!','Mooie kleuren!','Ik ben trots op je!'];
+function cmtListUI(w){return cmtOf(w).map(c=>`<div class="cm">${kidMode&&'speechSynthesis' in window?`<button class="big csay" data-say="${esc(c.id)}" aria-label="Voorlezen">${SPK}</button>`:''}<b>${esc(c.n||'Iemand')}</b>${esc(c.t)}<small>${esc(fmt(new Date(c.at||0).toISOString().slice(0,10)))}</small>${kidMode||(guest&&!c.mine)?'':`<button class="cdel" data-cdel="${esc(c.id)}" aria-label="Reactie weghalen">✕</button>`}</div>`).join('')}
 // Extra foto's worden even hoog als de hoofdfoto; alleen een foto die daarvoor te breed is, wordt kleiner (zodat er niets wegvalt).
 function galH(a0,a){if(!(a0>0))return '';const h=[`var(--mh)`,`calc(100cqw * ${a0.toFixed(4)})`];if(a>0)h.push(`calc(100cqw * ${a.toFixed(4)})`);return `height:min(${h.join(',')});max-height:none;`}
 // Eén foto met alles wat erop zit. main: de foto die je bekijkt; anders een buurfoto (zelfde uiterlijk, maar zonder id's en niet te bedienen).
 function galFig(w,ph,i,main){const pp=ph[i],ar=i?+pp.ar||0:arOf(w),id=x=>main?` id="${x}"`:'',hg=hangOf(w.id),sure=pdelAsk===i;
-  return `<div class="vimg hg${hg.cls}"${id('vgal')} style="--r:${rot(w.id)};--hc:${hg.color}"><img src="${src(pp.img)}" alt="${esc(w.title||kindName(w.kind))}${ph.length>1?` (foto ${i+1} van ${ph.length})`:''}" style="${ar?`aspect-ratio:1/${ar.toFixed(4)};${galH(arOf(w),ar)}`:''}${deckle(ar,w.id+(i||''))}">${i>0?`<button class="gnav l"${id('gprev')} aria-label="Vorige foto">‹</button>`:''}${i<ph.length-1?`<button class="gnav r"${id('gnext')} aria-label="Volgende foto">›</button>`:''}${i>0&&!kidMode?`<button class="vpx${sure?' sure':''}"${id('vpdel')} aria-label="${sure?'Ja, deze foto weggooien':'Deze foto weggooien'}">${sure?'Foto weg?':'✕'}</button>`:''}<button class="vfav${w.fav?' on':''}"${id('vfav')} aria-pressed="${!!w.fav}" aria-label="${w.fav?'Geen favoriet meer':'Favoriet maken'}">${heartSvg(w.fav)}</button>${stkOf(w).length?`<div class="vstk">${stkHTML(w,8,main?stkPop:null)}</div>`:''}</div>`}
+  return `<div class="vimg hg${hg.cls}"${id('vgal')} style="--r:${rot(w.id)};--hc:${hg.color}"><img src="${src(pp.img)}" alt="${esc(w.title||kindName(w.kind))}${ph.length>1?` (foto ${i+1} van ${ph.length})`:''}" style="${ar?`aspect-ratio:1/${ar.toFixed(4)};${galH(arOf(w),ar)}`:''}${deckle(ar,w.id+(i||''))}">${i>0?`<button class="gnav l"${id('gprev')} aria-label="Vorige foto">‹</button>`:''}${i<ph.length-1?`<button class="gnav r"${id('gnext')} aria-label="Volgende foto">›</button>`:''}${i>0&&!kidMode&&!guest?`<button class="vpx${sure?' sure':''}"${id('vpdel')} aria-label="${sure?'Ja, deze foto weggooien':'Deze foto weggooien'}">${sure?'Foto weg?':'✕'}</button>`:''}${guest?(w.fav?`<span class="vheart" role="img" aria-label="Favoriet">${heartSvg(true)}</span>`:''):`<button class="vfav${w.fav?' on':''}"${id('vfav')} aria-pressed="${!!w.fav}" aria-label="${w.fav?'Geen favoriet meer':'Favoriet maken'}">${heartSvg(w.fav)}</button>`}${stkOf(w).length?`<div class="vstk">${stkHTML(w,8,main?stkPop:null)}</div>`:''}</div>`}
 function galUI(w){const ph=photosOf(w);if(vidx>=ph.length)vidx=0;
   if(ph.length<2)return `<div class="ppw">${galFig(w,ph,0,true)}</div>`;
   const a0=arOf(w),h=a0>0?` style="height:min(var(--mh),calc(100cqw * ${a0.toFixed(4)}))"`:'';
@@ -1199,6 +1259,11 @@ function drawView(){
   let h;
   if(kidMode){
     h=`<button class="x" id="vx" aria-label="Sluiten">✕</button><h2>${title}</h2>${galUI(w)}${storyBtn}${viewRecUI(w)}${meta}${cs.length?`<div class="cmts"><h3>Wat vinden ze ervan?</h3>${cmtListUI(w)}</div>`:''}`;
+  }else if(guest){
+    h=`<button class="x" id="vx" aria-label="Sluiten">✕</button><h2>${title}</h2>${galUI(w)}${storyBtn}${meta}
+    <div class="cmts"><h3>Reacties</h3>${cs.length?cmtListUI(w):'<p class="meta" style="margin:0 0 10px">Nog geen reacties. Schrijf iets liefs, de kinderen zien het in de kast.</p>'}
+    <div class="quick" role="group" aria-label="Snel reageren">${QUICK.map((q,i)=>`<button data-quick="${i}">${q}</button>`).join('')}</div>
+    <div class="cform"><textarea class="f" id="ct" rows="2" maxlength="200" aria-label="Je reactie" placeholder="Schrijf een reactie…"></textarea><div class="row"><span class="grow"></span><button class="big" id="cadd">Plaatsen</button></div></div></div>`;
   }else{
     const busyAdd=vadd.busy&&vadd.work===w.id;
     const tools=[
@@ -1340,10 +1405,14 @@ $('#view').addEventListener('click',async e=>{const b=e.target.closest('button')
   else if(b.id==='vpdel'){if(vidx<1)return;if(pdelAsk!==vidx){pdelAsk=vidx;drawView();clearTimeout(pdelT);pdelT=setTimeout(()=>{if(pdelAsk!==false){pdelAsk=false;if(viewing)drawView()}},4000);return}pdelAsk=false;const ph=(Array.isArray(w.photos)?w.photos:[]).slice(),x=ph.splice(vidx-1,1)[0];await ref.update({photos:ph});
     if(x)for(const a of [x.img,x.thumb,x.orig])if(a)assets.delete(a).catch(()=>{});vidx=Math.max(0,vidx-1);drawView()}
   else if(b.dataset.stk){const k=b.dataset.stk,cur=stkOf(w);await ref.update({stickers:cur.includes(k)?cur.filter(x=>x!==k):[...cur,k]});drawView()}
+  else if(guest&&(b.id==='cadd'||b.dataset.quick)){const t=b.dataset.quick?QUICK[b.dataset.quick]:$('#ct').value.trim().slice(0,200);if(!t){$('#ct').focus();return}
+    b.disabled=true;try{await api.post('comment_add',{work:w.id,text:t});if(!b.dataset.quick&&$('#ct'))$('#ct').value='';await api.refresh().catch(()=>{});if(viewing===w.id)drawView()}
+    catch(err){b.disabled=false;const p=$('#verr');if(p)p.textContent=/genoeg/.test(err.message)?'Je hebt hier al veel reacties geplaatst.':'Plaatsen lukte niet. Probeer het nog eens.'}}
+  else if(b.dataset.cdel&&(guest||String(b.dataset.cdel).startsWith('g-'))){b.disabled=true;await api.post(guest?'comment_delete':'guest_comment_delete',{id:b.dataset.cdel});await api.refresh().catch(()=>{});if(viewing===w.id)drawView()}
   else if(b.id==='cadd'){const n=$('#cn').value.trim().slice(0,20),t=$('#ct').value.trim().slice(0,200);
     if(!t){$('#ct').focus();return}if(!n){$('#cn').focus();$('#verr').textContent='Vul je naam in.';return}
     try{localStorage.setItem('kk-me',n)}catch(e){}
-    $('#ct').value='';await ref.update({comments:[...cmtOf(w),{id:uid(),n,t,at:Date.now()}].slice(-30)});drawView()}
+    $('#ct').value='';await ref.update({comments:[...cmtOf(w).filter(c=>c.g),...[...cmtOf(w).filter(c=>!c.g),{id:uid(),n,t,at:Date.now()}].slice(-30)]});drawView()}
   else if(b.dataset.say){const c=cmtOf(w).find(x=>x.id===b.dataset.say);if(!c)return;stopStory();speechSynthesis.cancel();
     const u=new SpeechSynthesisUtterance(`${c.n||'Iemand'} zegt: ${c.t}`);u.lang='nl-NL';const v=speechSynthesis.getVoices().find(x=>/^nl/i.test(x.lang));if(v)u.voice=v;u.rate=.95;speechSynthesis.speak(u)}
   else if(b.dataset.cdel){await ref.update({comments:cmtOf(w).filter(c=>c.id!==b.dataset.cdel)});drawView()}
@@ -1359,26 +1428,27 @@ let newColor=COLORS[0];
 // Vaste kleuren plus een regenboogrondje waarmee je zelf elke kleur kunt kiezen.
 const colsUI=()=>{const own=!COLORS.includes(newColor);return `<div class="cols">${COLORS.map(c=>`<button style="background:${c}" data-c="${c}" class="${c===newColor?'on':''}" aria-label="Kleur ${c}"></button>`).join('')}<label class="cpick${own?' on':''}" style="--cc:${own?esc(newColor):'#fff'}" title="Zelf een kleur kiezen"><span>${own?'':'+'}</span><input type="color" id="kcol" value="${esc(/^#[0-9a-f]{6}$/i.test(newColor)?newColor:'#ff5a5f')}" aria-label="Zelf een kleur kiezen"></label></div>`};
 let kidEdit='',kidForm=false,logoutSure=false,logoutT=0;
-function openKids(){logoutSure=false;kidEdit='';newColor=COLORS[kids.length%COLORS.length];kidForm=false;if(pair&&Date.now()>pair.until)pair=null;drawKids();open('ovKids');checkPush()}
+function openKids(){logoutSure=false;kidEdit='';newColor=COLORS[kids.length%COLORS.length];kidForm=false;if(pair&&Date.now()>pair.until)pair=null;gform=false;ginv=null;gopen='';gsure=false;fstop='';fadd=false;drawKids();open('ovKids');checkPush();loadGuests()}
 /* ---------- privacyverklaring (instellingen en inlogscherm) ---------- */
-const PRIVACY_DATE='11 december 2026';
+const PRIVACY_DATE='24 december 2026';
 function privacyHtml(){return `<div class="privacy">
   <p class="pv-lead">De knutselkast is een kleine, privé-app voor families die ik ken. We bewaren zo weinig mogelijk, tonen geen advertenties en volgen je niet.</p>
   <h3>Wie is verantwoordelijk?</h3>
   <p>De knutselkast wordt beheerd door een particulier: Coen Lips. Vragen over jullie gegevens stel je via <a href="mailto:info@coenlips.nl">info@coenlips.nl</a>.</p>
   <h3>Wat bewaren we?</h3>
-  <p>Alles per familie apart. Elke familie ziet alleen haar eigen kast.</p>
+  <p>Alles per familie apart. Elke familie ziet alleen haar eigen kast, samen met de opa's en oma's die ze zelf uitnodigt.</p>
   <ul>
     <li><b>Familie</b>: de familienaam. De familiesleutel en de ouder-code van de kindmodus bewaren we alleen versleuteld (gehasht).</li>
     <li><b>Kinderen</b>: naam, kleur en, als je die invult, de geboortedatum.</li>
     <li><b>Werkjes</b>: de foto's (ook de originele foto, zodat je de uitsnede later kunt aanpassen) en wat je erbij invult: titel, datum, soort, notitie, stickers, reacties en ingesproken verhaaltjes.</li>
     <li><b>Gekoppelde toestellen</b>: per ingelogd toestel een inlogcode (alleen versleuteld) en het soort toestel en browser. Log je uit, dan wordt de inlogcode gewist.</li>
+    <li><b>Opa en oma</b>: van wie je uitnodigt de naam die jij invult, per toestel een inlogcode (alleen versleuteld) en het soort toestel en browser, wanneer die persoon voor het laatst keek, en geplaatste reacties. Een uitnodiging werkt 7 dagen. Verwijder je iemand, dan stopt de toegang meteen; de reacties blijven bij het werkje tot jij ze weghaalt. Wie een jaar niet kijkt, verliest de toegang vanzelf.</li>
     <li><b>Pushmeldingen</b>: zet je meldingen aan, dan bewaren we per toestel het adres bij de pushdienst van Apple, Google, Mozilla of Microsoft de sleutels van dat toestel en een willekeurig nummer van het toestel (zodat je geen melding krijgt van je eigen werkje). De melding gaat versleuteld via die pushdienst. Zet je meldingen uit, dan wordt dit verwijderd.</li>
     <li><b>Inloggen beveiligen</b>: bij een mislukte inlogpoging bewaren we het IP-adres, om raden van sleutels tegen te gaan. Dat wordt na een dag gewist. Een koppelcode voor een nieuw toestel is 10 minuten geldig.</li>
   </ul>
   <p>We bewaren dit zolang de familie bestaat. Gooi je een werkje weg, dan verdwijnen ook de foto's en het verhaaltje van de server.</p>
   <h3>Foto's</h3>
-  <p>Foto's zijn alleen te zien voor je eigen familie, in de app. Ze zijn niet rechtstreeks via internet op te vragen. Tip: fotografeer het werkje, niet je kind.</p>
+  <p>Foto's zijn alleen te zien voor je eigen familie en de opa's en oma's die je uitnodigt, in de app. Ze zijn niet rechtstreeks via internet op te vragen. Tip: fotografeer het werkje, niet je kind.</p>
   <h3>Waar staan de gegevens?</h3>
   <ul>
     <li>De gegevens en foto's staan bij mijn hostingbedrijf in Nederland.</li>
@@ -1388,7 +1458,7 @@ function privacyHtml(){return `<div class="privacy">
   <h3>Wat we niet doen</h3>
   <p>Geen advertenties, geen trackers en geen statistiekdiensten. We verkopen niets en geven niets door aan anderen.</p>
   <h3>Wie kan erbij?</h3>
-  <p>Alleen je eigen familie, op de gekoppelde toestellen. De beheerder ziet per familie alleen de naam, aantallen (werkjes, kinderen, toestellen, opslag) en wanneer de kast voor het laatst is gebruikt. De beheerder kan technisch bij de database, maar kijkt niet in jullie werkjes zonder jullie vraag of een storing.</p>
+  <p>Je eigen familie, op de gekoppelde toestellen, en de opa's en oma's die je zelf uitnodigt. Zij zien de werkjes, stickers, verhaaltjes en reacties en de namen van de kinderen. Ze zien geen notities, geboortedatums of originele foto's en kunnen niets veranderen. Wat iemand al heeft gezien of bewaard, kunnen we niet terughalen. De beheerder ziet per familie alleen de naam, aantallen (werkjes, kinderen, toestellen, opslag) en wanneer de kast voor het laatst is gebruikt. De beheerder kan technisch bij de database, maar kijkt niet in jullie werkjes zonder jullie vraag of een storing.</p>
   <h3>Alles wissen</h3>
   <p>Een familie kan vragen om alles te wissen. Dan verdwijnen de werkjes, foto's, verhaaltjes, kinderen, toestellen en pushabonnementen van de server.</p>
   <h3>Jullie rechten</h3>
@@ -1399,7 +1469,53 @@ function openPrivacy(){$('#priv').innerHTML=`<button class="x" id="privx" aria-l
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-privacy]');if(t){e.preventDefault();openPrivacy();return}
   if(e.target.closest&&e.target.closest('#privx'))close('ovPriv')});
 $('#ovPriv').addEventListener('click',e=>{if(e.target.id==='ovPriv')close('ovPriv')});
-function drawKids(){const gi=(ico,bg)=>`<span class="gi" style="background:${bg}">${ico}</span>`;
+/* ---------- instellingen: opa en oma uitnodigen ---------- */
+let gl=null,gform=false,ginv=null,gopen='',gsure=false;   // lijst, naam invullen, getoonde uitnodiging, opengeklapte gast, zeker weten?
+async function loadGuests(){if(!canGuests||guest)return;try{gl=(await apiPost('guest_list',{})).guests||[]}catch(e){gl=gl||[]}if($('#ovKids').classList.contains('open')&&!kidForm&&!kidEdit&&!gform)drawKids()}
+async function makeInvite(body){await loadQR();const j=await apiPost('guest_invite',body),url=location.origin+location.pathname+'#uitnodiging='+j.code;
+  const q=qrcode(0,'M');q.addData(url);q.make();ginv={...j,url,svg:q.createSvgTag({cellSize:4,margin:2,scalable:true})};gform=false;gopen='';await loadGuests()}
+const inviteText=()=>`Hoi ${ginv.name}! Kijk je mee in onze knutselkast? Open deze link: ${ginv.url}\n\nDe link werkt ${ginv.days} dagen en is alleen voor jou.`;
+function guestsUI(gi){if(!API||!canGuests)return '';
+  const inv=ginv?`<div class="pairbox" id="ginv"><p><b>Uitnodiging voor ${esc(ginv.name)}</b></p><div class="qr">${ginv.svg}</div><p>Laat de code scannen of stuur de link.</p><p class="plink">${esc(ginv.url)}</p><div class="row" style="justify-content:center">${navigator.share?'<button class="big" id="gshare">Link sturen</button>':''}<button class="${navigator.share?'sec':'big'}" id="gcopy">Kopieer bericht</button><button class="sec" id="gdone">Klaar</button></div><p class="meta">Werkt ${ginv.days} dagen, voor hooguit ${ginv.uses} toestellen. Stuur hem alleen naar ${esc(ginv.name)}: wie de link opent, ziet jullie kast.</p></div>`:'';
+  const rows=(gl||[]).map(g=>{const s=g.devices?`${g.devices} ${g.devices===1?'toestel':'toestellen'} · laatst gezien ${fmtMs(g.seen)}`:g.invite?`Nog niet binnen. Uitnodiging werkt tot ${fmtMs(g.invite)}.`:'Geen toegang meer. Maak een nieuwe link.',o=gopen===g.id;
+    return `<button class="gr" data-gopen="${esc(g.id)}" aria-expanded="${o}">${dot({name:g.name,color:'#2a9d8f'})}<span class="gt"><b>${esc(g.name)}</b><small>${s}</small></span><span class="gch" style="${o?'transform:rotate(90deg)':''}">${ICO.chev}</span></button>`+
+     (o?`<div class="gform">${gsure?`<p style="margin:0 0 4px"><b>${esc(g.name)} verwijderen?</b></p><p class="meta" style="margin:0">Alle toestellen worden uitgelogd en de meldingen stoppen. Geplaatste reacties blijven hangen.</p><div class="row"><button class="sec" data-gno>Nee</button><span class="grow"></span><button class="danger" data-grm="${esc(g.id)}">Ja, verwijderen</button></div>`:`<div class="row" style="margin-top:0"><button class="danger" data-gsure>Verwijderen</button><span class="grow"></span><button class="sec" data-gnew="${esc(g.id)}">Nieuwe link</button></div>`}</div>`:'')}).join('');
+  return `<p class="gh">Opa en oma</p><div class="grp">${gl?rows:''}${inv}${gform?`<div class="gform"><label for="gn">Hoe noemen de kinderen hem of haar?</label><input class="f" id="gn" maxlength="20" placeholder="Bijvoorbeeld Oma Riet" autocomplete="off"><div class="row"><button class="sec" id="gcancel">Annuleren</button><span class="grow"></span><button class="big" id="gmake">Uitnodiging maken</button></div></div>`
+    :`<button class="gr" id="gnewbtn">${gi(ICO.plus,'#2a9d8f')}<span class="gt"><b>Opa of oma uitnodigen</b><small>Ze kunnen kijken en reageren, maar niets veranderen.</small></span><span class="gch">${ICO.chev}</span></button>`}</div><p class="meta" id="gerr" role="alert"></p>`}
+const fmtMs=ms=>{const d=new Date(ms);return d.toLocaleDateString('nl-NL',{day:'numeric',month:'long',...(d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})})};
+async function guestClick(b){const err=t=>{const p=$('#gerr');if(p)p.textContent=t},show=()=>{const x=$('#ginv');if(x)x.scrollIntoView({block:'center',behavior:'smooth'})};
+  if(b.id==='gnewbtn'){gform=true;ginv=null;gopen='';kidForm=false;kidEdit='';drawKids();$('#gn')?.focus();return}
+  if(b.id==='gcancel'){gform=false;drawKids();return}
+  if(b.id==='gdone'){ginv=null;drawKids();return}
+  if('gopen' in b.dataset){gopen=gopen===b.dataset.gopen?'':b.dataset.gopen;gsure=false;ginv=null;drawKids();return}
+  if('gsure' in b.dataset||'gno' in b.dataset){gsure='gsure' in b.dataset;drawKids();return}
+  if(b.id==='gshare'){try{await navigator.share({text:inviteText()})}catch(e){if(e.name!=='AbortError')err('Delen lukte niet. Gebruik “Kopieer bericht”.')}return}
+  if(b.id==='gcopy'){try{await navigator.clipboard.writeText(inviteText());b.textContent='Gekopieerd'}catch(e){err('Kopiëren lukte niet. Houd de link ingedrukt om hem te kopiëren.')}return}
+  b.disabled=true;
+  try{if(b.id==='gmake'){const n=$('#gn').value.trim();if(!n){b.disabled=false;$('#gn').focus();return}await makeInvite({name:n});drawKids();show()}
+    else if(b.dataset.gnew){await makeInvite({id:b.dataset.gnew});drawKids();show()}
+    else if(b.dataset.grm){await apiPost('guest_remove',{id:b.dataset.grm});gopen='';gsure=false;ginv=null;await loadGuests();drawKids()}}
+  catch(e){b.disabled=false;err('Dat lukte niet: '+(e instanceof TypeError?'geen verbinding.':e.message))}}
+/* ---------- instellingen van een gast ---------- */
+let fstop='',fadd=false;
+function drawGuestSet(){const gi=(ico,bg)=>`<span class="gi" style="background:${bg}">${ico}</span>`;
+  $('#kidsSheet').innerHTML=`<button class="x" id="kx" aria-label="Sluiten">✕</button><h2>Instellingen</h2>
+  <p class="gh">Kasten die je volgt</p><div class="grp">
+  ${gfams.map(f=>`<div class="gr">${dot({name:f.name,color:'#2a9d8f'})}<span class="gt"><b>${esc(f.name)}</b><small>${fstop===f.id?'Je hebt daarna een nieuwe uitnodiging nodig.':'Je heet hier '+esc(f.n)+'.'}</small></span><button class="${fstop===f.id?'danger':'sec'}" data-fstop="${esc(f.id)}">${fstop===f.id?'Zeker weten?':'Stoppen'}</button></div>`).join('')}
+  ${fadd?`<div class="gform"><label for="fc">Code of link van de uitnodiging</label><input class="f" id="fc" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX"><div class="row"><button class="sec" id="fcancel">Annuleren</button><span class="grow"></span><button class="big" id="fok">Volgen</button></div></div>`
+   :`<button class="gr" id="fnew">${gi(ICO.plus,'#f2b705')}<span class="gt"><b>Nog een familie volgen</b><small>Met een code of link van die familie.</small></span><span class="gch">${ICO.chev}</span></button>`}</div><p class="meta" id="kerr" role="alert"></p>
+  <p class="gh">Dit toestel</p><div class="grp">${pushUI()}${isIOS&&!standalone?`<button class="gr" id="fhome">${gi(ICO.key,'#7b5cff')}<span class="gt"><b>Op het beginscherm zetten</b><small>Met een code voor deze kast.</small></span><span class="gch">${ICO.chev}</span></button>`:''}</div>
+  <p class="gh">Over</p><div class="grp"><button class="gr" data-privacy>${gi(ICO.shield,'#2a9d8f')}<span class="gt"><b>Privacy</b><small>Welke gegevens we bewaren en waarom.</small></span><span class="gch">${ICO.chev}</span></button></div>
+  <p class="ver">Versie ${esc(BUILD)}</p>`}
+async function guestSetClick(b){
+  if(b.id==='fnew'||b.id==='fcancel'){fadd=b.id==='fnew';drawKids();$('#fc')?.focus();return}
+  if(b.id==='fhome'){close('ovKids');homeNote();return}
+  if(b.id==='fok'){const v=$('#fc').value.trim(),c=inviteOf(v.slice(v.indexOf('#')))||v.replace(/[^A-Za-z0-9]/g,'');if(!c){$('#fc').focus();return}b.disabled=true;
+    try{await joinCode(c);try{if(c.length===8)sessionStorage.removeItem('kk-gastnieuw')}catch(e){}location.replace(location.pathname)}catch(e){b.disabled=false;$('#kerr').textContent=e instanceof TypeError?'Geen verbinding.':e.message}return}
+  if(b.dataset.fstop){const f=gfams.find(x=>x.id===b.dataset.fstop);if(!f)return;if(fstop!==f.id){fstop=f.id;drawKids();return}
+    b.disabled=true;try{const r=await postAs(f.t,'logout');if(!r.ok&&r.status!==401)throw 0}catch(e){b.disabled=false;$('#kerr').textContent='Dat lukte niet. Controleer je internet.';return}
+    const next=dropFam(f.t);fstop='';if(f.t===token){setToken(next?next.t:'');location.replace(location.pathname)}else{drawKids();drawFams()}}}
+function drawKids(){if(guest){drawGuestSet();return}const gi=(ico,bg)=>`<span class="gi" style="background:${bg}">${ico}</span>`;
   $('#kidsSheet').innerHTML=`<button class="x" id="kx" aria-label="Sluiten">✕</button><h2>Instellingen</h2>
   <p class="gh">Kinderen</p><div class="grp">
   ${kids.map(k=>{const c=works.filter(w=>kidsOf(w).includes(k.id)).length;
@@ -1414,6 +1530,7 @@ function drawKids(){const gi=(ico,bg)=>`<span class="gi" style="background:${bg}
     <div class="row"><button class="sec" id="kcancel">Annuleren</button><span class="grow"></span><button class="big" id="kadd">Toevoegen</button></div></div>`
    :kidEdit?'':`<button class="gr" id="kopen">${gi(ICO.plus,'#f2b705')}<span class="gt"><b>Kind toevoegen</b>${kids.length?'':'<small>Nog niemand toegevoegd.</small>'}</span><span class="gch">${ICO.chev}</span></button>`}
   </div><p class="meta" id="kerr"></p>
+  ${guestsUI(gi)}
   <p class="gh">Kindmodus</p><div class="grp"><button class="gr" id="kcode">${gi(ICO.key,'#7b5cff')}<span class="gt"><b>Ouder-code</b><small>${lock?'Terug naar oudermodus: houd de titel “Onze knutselkast” even ingedrukt.':'Nog geen code. Je kiest er een als je de kindmodus aanzet.'}</small></span><span class="gv">${lock?'Wijzigen':'Instellen'}</span><span class="gch">${ICO.chev}</span></button></div>
   ${API?`<p class="gh">Dit toestel</p><div class="grp">${pushUI()}${pairUI()}<button class="gr${logoutSure?' warn':''}" id="klogout">${gi(ICO.out,logoutSure?'#e5385a':'#8a90a6')}<span class="gt"><b>${logoutSure?'Zeker weten? Tik nog een keer':'Uitloggen'}</b><small>${familyName?'Ingelogd als '+esc(familyName)+'.':'Ingelogd.'}</small></span></button></div>`:''}
   <p class="gh">Over</p><div class="grp"><button class="gr" data-privacy>${gi(ICO.shield,'#2a9d8f')}<span class="gt"><b>Privacy</b><small>Welke gegevens we bewaren en waarom.</small></span><span class="gch">${ICO.chev}</span></button></div>
@@ -1423,6 +1540,8 @@ $('#kidsSheet').addEventListener('input',e=>{if(e.target.id!=='kcol')return;newC
   for(const x of document.querySelectorAll('#kidsSheet .cols button'))x.classList.remove('on');const l=e.target.closest('.cpick');l.classList.add('on');l.style.setProperty('--cc',newColor);l.querySelector('span').textContent=''});
 $('#kidsSheet').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='kx'){close('ovKids');return}
+  if(['gnewbtn','gcancel','gdone','gshare','gcopy','gmake'].includes(b.id)||['gopen','gsure','gno','gnew','grm'].some(k=>k in b.dataset)){guestClick(b);return}
+  if(['fnew','fcancel','fhome','fok'].includes(b.id)||b.dataset.fstop){guestSetClick(b);return}
   if(b.id==='kcode'){openLock('set1');return}
   if(b.id==='kpair'){b.disabled=true;try{await makePair()}catch(err){const p=$('#kerr');if(p)p.textContent='Koppelcode maken lukte niet: '+err.message}drawKids();const pb=$('.pairbox');if(pb)pb.scrollIntoView({block:'center',behavior:'smooth'});return}
   if(b.id==='kpairx'){pair=null;clearInterval(pairTimer);drawKids();return}
@@ -1515,22 +1634,32 @@ applyMode();render();
 
 /* ---------- opslag ---------- */
 /* ---------- eigen opslag (PHP-API op je hosting) ---------- */
-function goLogin(){token='';try{localStorage.removeItem('kk-token')}catch(e){}needLogin=true;ready=false;clearTimeout(timer);render()}
+function goLogin(){
+  // Toegang van een gast is ingetrokken of verlopen: weg met wat er nog op het scherm staat, en door naar een volgende familie als die er is.
+  if(guest){const weg=gfams.find(x=>x.t===token),next=dropFam(token);try{sessionStorage.setItem('kk-gastweg',weg?weg.name:'')}catch(e){}setToken(next?next.t:'');location.replace(location.pathname+location.hash);return}
+  token='';try{localStorage.removeItem('kk-token')}catch(e){}needLogin=true;ready=false;clearTimeout(timer);render()}
+$('#main').addEventListener('submit',async e=>{if(e.target.id!=='joinf')return;e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;$('#lerr2').textContent='';
+  try{await joinCode(invite);location.replace(location.pathname)}catch(err){$('#lerr2').textContent=err instanceof TypeError?'Geen verbinding. Controleer je internet.':err.message;b.disabled=false}});
 $('#main').addEventListener('submit',async e=>{if(e.target.id!=='login')return;e.preventDefault();const b=e.target.querySelector('button'),pw=$('#pw').value;if(!pw)return;b.disabled=true;
   try{const r=await fetch(API+'?a=login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:pw.trim(),device:navigator.userAgent.slice(0,90)})});const j=await r.json().catch(()=>({}));
-    if(r.ok&&j.token){try{localStorage.setItem('kk-token',j.token);localStorage.removeItem('kk-lock');if(pw.replace(/[^A-Za-z0-9]/g,'').length===6)sessionStorage.setItem('kk-paired',pw.replace(/[^A-Za-z0-9]/g,'').toUpperCase().replace(/^(...)/,'$1-'))}catch(err){}location.reload();return}
+    if(r.ok&&j.token&&j.guest){addFam(j);try{sessionStorage.removeItem('kk-gastnieuw')}catch(err){}location.reload();return}
+    if(r.ok&&j.token){try{localStorage.removeItem('kk-gast');localStorage.setItem('kk-token',j.token);localStorage.removeItem('kk-lock');if(pw.replace(/[^A-Za-z0-9]/g,'').length===6)sessionStorage.setItem('kk-paired',pw.replace(/[^A-Za-z0-9]/g,'').toUpperCase().replace(/^(...)/,'$1-'))}catch(err){}location.reload();return}
     if(pw.replace(/[^A-Za-z0-9]/g,'').length===6&&r.status===403&&!/geblokkeerd/.test(j.error||'')){$('#lerr2').textContent='Deze koppelcode klopt niet of is verlopen. Maak een nieuwe op het andere toestel.';b.disabled=false;return}
+    if(pw.replace(/[^A-Za-z0-9]/g,'').length===8&&r.status===403&&!/geblokkeerd/.test(j.error||'')){$('#lerr2').textContent='Deze code klopt niet of is verlopen. Vraag om een nieuwe.';b.disabled=false;return}
     $('#lerr2').textContent=r.status===429?'Te vaak geprobeerd. Wacht een paar minuten.':r.status>=500?'Probleem op de server: '+(j.error||'fout '+r.status):/geblokkeerd/.test(j.error||'')?'Deze familie is geblokkeerd.':'Deze sleutel klopt niet.'}
   catch(err){$('#lerr2').textContent='Geen verbinding met de opslag.'}b.disabled=false});
 function makeApi(){
   const COLS=['kids','works','settings'],data={kids:[],works:[],settings:[]},subs={kids:[],works:[],settings:[]};let loaded=false;
-  async function call(a,opt={}){const r=await fetch(API+'?a='+a,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+token}});
-    if(r.status===401){goLogin();throw new Error('auth')}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'http '+r.status);return j}
+  async function call(a,opt={}){const used=token,r=await fetch(API+'?a='+a,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+token}});
+    if(r.status===401){if(used===token)goLogin();throw new Error('auth')}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'http '+r.status);return j}
   const post=(a,b)=>call(a,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
   const strip=d=>{const o={...d};delete o.id;return o};
   const snap=col=>({metadata:{fromCache:false},docs:data[col].map(d=>({id:d.id,exists:true,data:()=>strip(d)}))});
   const emit=col=>subs[col].forEach(s=>s.f(snap(col)));
-  async function refresh(){const j=await call('state');if(j.family&&j.family.name!==familyName){familyName=j.family.name;render()}const first=!loaded,ch=[];for(const c of COLS){const nv=Array.isArray(j[c])?j[c]:[];if(first||JSON.stringify(nv)!==JSON.stringify(data[c])){data[c]=nv;ch.push(c)}}loaded=true;ch.forEach(emit)}
+  async function refresh(){if(!token)return;const j=await call('state');canGuests=!!j.guests;
+    if(!!j.guest!==guest){if(j.guest){gfams=[...gfams.filter(x=>x.id!==j.family.id),{t:token,id:j.family.id,name:j.family.name,n:j.guest.name}];saveFams()}guest=!!j.guest;if(guest)kidMode=false;applyMode();render()}
+    if(guest){const f=gfams.find(x=>x.t===token);if(f&&(f.name!==j.family.name||f.n!==j.guest.name)){f.name=j.family.name;f.n=j.guest.name;saveFams();drawFams()}}
+    if(j.family&&j.family.name!==familyName){familyName=j.family.name;render()}const first=!loaded,ch=[];for(const c of COLS){const nv=Array.isArray(j[c])?j[c]:[];if(first||JSON.stringify(nv)!==JSON.stringify(data[c])){data[c]=nv;ch.push(c)}}loaded=true;ch.forEach(emit)}
   refresh().catch(err=>{for(const c of COLS)subs[c].forEach(s=>s.err&&s.err(err))});
   setInterval(()=>{if(document.visibilityState==='visible')refresh().catch(()=>{})},20000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh().catch(()=>{})});
@@ -1545,14 +1674,17 @@ function makeApi(){
   const assets={
     async upload(blob){const fd=new FormData();fd.append('file',blob,'foto.jpg');const j=await call('upload',{method:'POST',body:fd});return {id:j.id,url:src(j.id)}},
     async delete(id){await post('file_delete',{id})}};
-  return {db,assets}}
+  return {db,assets,post,refresh}}
+let api=null;
+// Vertellen waarom een kast weg is (na het herladen in goLogin).
+function gastWeg(){try{const n=sessionStorage.getItem('kk-gastweg');if(n===null)return;sessionStorage.removeItem('kk-gastweg');toast(`Je toegang tot de kast${n?' van '+esc(n):''} is gestopt. Vraag om een nieuwe uitnodiging als dat niet klopt.`,9000)}catch(e){}}
 const timer=setTimeout(()=>{if(!ready){failed=true;render()}},10000);
 (async()=>{
-  if(API){if(!token){clearTimeout(timer);needLogin=true;render();return}const a=makeApi();db=a.db;assets=a.assets}
+  if(API){if(!token&&gfams.length)setToken(gfams[0].t),guest=true,applyMode();if(!token){clearTimeout(timer);needLogin=true;render();gastWeg();return}if(otherFam())return;const a=api=makeApi();db=a.db;assets=a.assets}
   else{try{db=await claude.use('db');assets=await claude.use('assets')}catch(e){}}
   if(!db){clearTimeout(timer);failed=true;render();return}
   let gotK=false,gotW=false;const done=()=>{if(gotK&&gotW){clearTimeout(timer);ready=true;failed=false;render();if($('#ovView').classList.contains('open'))drawView();if($('#ovKids').classList.contains('open')){const n=$('#kn')?.value||'';drawKids();$('#kn').value=n}}};
-  fetchLock();
+  gastWeg();showInvite();if(API)pushSync();if(!guest)fetchLock();
   db.collection('kids').onSnapshot(s=>{kids=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0));gotK=true;done()},()=>{clearTimeout(timer);failed=true;render()});
   db.collection('works').onSnapshot(s=>{works=s.docs.map(d=>({id:d.id,...d.data()}));gotW=true;done()},()=>{clearTimeout(timer);failed=true;render()});
 })();

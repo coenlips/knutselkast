@@ -43,6 +43,7 @@ Web-app om kleurplaten, tekeningen en knutselwerkjes van de kinderen als foto te
 - Niet inzoomen door dubbeltikken: `touch-action: manipulation`.
 - De app laadt niets van een CDN of een andere site, ook de lettertypes niet.
 - Databasevragen met gebruikersinvoer altijd via `prepare()`; elke vraag filtert op de familie van het token.
+- Gasten (opa en oma) mogen op de server alleen wat in `guest_action()` in `index.php` staat; een nieuw veld van een werkje is voor hen verborgen tot het in `guest_work()` staat.
 - Teksten van gebruikers (titels, notities, namen, reacties) altijd escapen voordat ze in de pagina komen.
 - Foto's en geluid alleen via de API met een geldig token, nooit rechtstreeks uit `uploads/`.
 - Content-Security-Policy: alleen scripts van de eigen site en de inline scripts met hun vingerafdruk (`tools/csp.py`). Attributen als `onclick="…"` in de html werken daardoor niet.

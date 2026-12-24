@@ -65,11 +65,23 @@ alleen haar eigen kinderen en werkjes.
   in beeld (hij wordt alleen versleuteld bewaard). Kopieer de sleutel of de complete
   uitnodiging en stuur die naar de familie.
 - **Sleutel kwijt of uitgelekt:** *Nieuwe sleutel*. Alle toestellen van die familie
-  worden uitgelogd en moeten met de nieuwe sleutel opnieuw inloggen.
+  worden uitgelogd, krijgen geen meldingen meer en moeten met de nieuwe sleutel opnieuw inloggen.
 - **Blokkeren:** de familie kan tijdelijk niet meer inloggen; de gegevens blijven bewaard.
 - **Verwijderen:** alle werkjes en foto's van die familie worden definitief gewist
   (je moet ter bevestiging de naam intypen).
 - Hoofd- en kleine letters, spaties en streepjes in de sleutel maken niet uit.
+
+## Opa en oma
+
+Een ouder nodigt opa of oma zelf uit: Instellingen → *Opa of oma uitnodigen* → naam invullen → link sturen of
+QR-code laten scannen. Opa en oma kunnen kijken, luisteren, reageren en meldingen krijgen, maar niets veranderen.
+
+- Een link werkt 7 dagen, voor hooguit 3 toestellen. Bij *Nieuwe link* vervalt de vorige.
+- Op een iPhone of iPad krijgt de gast een korte code (10 minuten, 1 keer) om de app op het beginscherm in te loggen.
+- Opa en oma kunnen meer families volgen: elke familie nodigt ze apart uit, en in de app wisselen ze bovenaan van kast.
+- *Verwijderen* logt alle toestellen van die gast uit en stopt de meldingen. Reacties blijven hangen.
+- Een jaar niet gekeken: de toegang vervalt vanzelf. Een nieuwe familiesleutel trekt ook alle gasttoegang in.
+- De tabellen (`kk_guest…`) maakt de server vanzelf aan. Bestaande gegevens veranderen niet.
 
 **Overstappen van de oude versie (één familie):** bij de eerste aanroep van de nieuwe
 `index.php` worden alle bestaande gegevens ondergebracht in de familie `first_family_name`.

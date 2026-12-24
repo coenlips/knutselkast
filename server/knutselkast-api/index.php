@@ -7,6 +7,9 @@
  *
  * Elke familie logt in met een eigen sleutel en ziet alleen haar eigen werkjes.
  * Families en sleutels beheer je op de beheerpagina (beheer.html) met het beheerwachtwoord.
+ *
+ * Gasten (opa en oma) komen binnen met een uitnodiging van de familie. Ze hebben een eigen soort inlog
+ * (kk_guest_tokens, dus niet kk_tokens) en mogen alleen wat in guest_action() staat.
  */
 declare(strict_types=1);
 
@@ -185,6 +188,22 @@ if ($ver < 4) { // koppelcodes (QR) voor een nieuw toestel
         INDEX (family)) DEFAULT CHARSET=utf8mb4");
     $pdo->exec("REPLACE INTO kk_meta (k, v) VALUES ('schema', '4')");
 }
+if ($ver < 5) { // gasten (opa en oma): alleen nieuwe tabellen, bestaande gegevens blijven zoals ze zijn
+    push_tables($pdo);
+    $pdo->exec("CREATE TABLE IF NOT EXISTS kk_guests (
+        id VARCHAR(32) NOT NULL PRIMARY KEY, family VARCHAR(32) NOT NULL, name VARCHAR(80) NOT NULL,
+        created BIGINT NOT NULL, invited BIGINT NOT NULL, seen BIGINT NOT NULL DEFAULT 0, INDEX (family)) DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS kk_guest_tokens (
+        hash CHAR(64) NOT NULL PRIMARY KEY, guest VARCHAR(32) NOT NULL, family VARCHAR(32) NOT NULL, created BIGINT NOT NULL,
+        used BIGINT NOT NULL, device VARCHAR(100) NOT NULL DEFAULT '', INDEX (guest), INDEX (family)) DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS kk_guest_invites (
+        hash CHAR(64) NOT NULL PRIMARY KEY, guest VARCHAR(32) NOT NULL, family VARCHAR(32) NOT NULL, kind VARCHAR(8) NOT NULL,
+        expires BIGINT NOT NULL, uses INT NOT NULL, INDEX (guest), INDEX (family)) DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS kk_guest_comments (
+        id VARCHAR(40) NOT NULL PRIMARY KEY, family VARCHAR(32) NOT NULL, work VARCHAR(64) NOT NULL, guest VARCHAR(32) NOT NULL,
+        name VARCHAR(80) NOT NULL, txt VARCHAR(800) NOT NULL, at BIGINT NOT NULL, INDEX (family, work)) DEFAULT CHARSET=utf8mb4");
+    $pdo->exec("REPLACE INTO kk_meta (k, v) VALUES ('schema', '5')");
+}
 const PAIR_MINUTES = 10; // zo lang is een koppelcode geldig
 const PAIR_USES = 3;     // zo vaak mag hij gebruikt worden (Safari én beginscherm-app)
 function pair_hash(string $code): string
@@ -192,8 +211,106 @@ function pair_hash(string $code): string
     return hash('sha256', 'kk-pair:' . norm_key($code));
 }
 
+/* ---------- gasten: opa en oma ---------- */
+const INVITE_DAYS = 7;       // zo lang werkt de link uit een uitnodiging
+const INVITE_USES = 3;       // zo vaak mag hij gebruikt worden (bijvoorbeeld telefoon en tablet)
+const GUEST_CODE_MINUTES = 10; // korte code waarmee een gast de app op zijn eigen beginscherm inlogt
+const GUEST_MAX = 20;        // gasten per familie
+const GUEST_DEVICES = 5;     // toestellen per gast; bij meer vervalt het langst niet gebruikte
+const GUEST_COMMENTS = 20;   // reacties per gast bij één werkje
+function invite_hash(string $code): string
+{
+    return hash('sha256', 'kk-invite:' . norm_key($code));
+}
+/* Alle toegang van gasten intrekken: van een hele familie, of van één gast. Reacties blijven hangen. */
+function guest_revoke(PDO $pdo, string $col, string $id): void
+{
+    $col = $col === 'guest' ? 'guest' : 'family';
+    foreach (['kk_guest_invites', 'kk_guest_tokens', 'kk_guest_push'] as $t) $pdo->prepare("DELETE FROM `$t` WHERE $col = ?")->execute([$id]);
+}
+/* Uitnodiging inwisselen. De teller gaat in één stap omlaag, zodat hij nooit vaker werkt dan bedoeld. */
+function guest_join(PDO $pdo, string $code, string $device): ?array
+{
+    if (!in_array(strlen(norm_key($code)), [8, 32], true)) return null;
+    $h = invite_hash($code);
+    $st = $pdo->prepare('UPDATE kk_guest_invites SET uses = uses - 1 WHERE hash = ? AND uses > 0 AND expires > ?');
+    $st->execute([$h, now()]);
+    if ($st->rowCount() !== 1) return null;
+    $st = $pdo->prepare('SELECT g.id, g.name, g.family, f.name AS fname, f.disabled FROM kk_guest_invites i
+        JOIN kk_guests g ON g.id = i.guest JOIN kk_families f ON f.id = g.family WHERE i.hash = ?');
+    $st->execute([$h]);
+    $g = $st->fetch();
+    if (!$g) return null;
+    if ((int) $g['disabled']) fail('deze familie is geblokkeerd', 403);
+    $pdo->prepare('DELETE FROM kk_fails WHERE ip = ?')->execute([client_ip()]);
+    $t = bin2hex(random_bytes(32));
+    $n = now();
+    $pdo->prepare('INSERT INTO kk_guest_tokens (hash, guest, family, created, used, device) VALUES (?, ?, ?, ?, ?, ?)')
+        ->execute([hash('sha256', $t), $g['id'], $g['family'], $n, $n, substr($device, 0, 100)]);
+    $pdo->prepare('UPDATE kk_guests SET seen = ? WHERE id = ?')->execute([$n, $g['id']]);
+    $st = $pdo->prepare('SELECT hash FROM kk_guest_tokens WHERE guest = ? ORDER BY used DESC, created DESC');
+    $st->execute([$g['id']]);
+    foreach (array_slice($st->fetchAll(PDO::FETCH_COLUMN), GUEST_DEVICES) as $old) guest_logout($pdo, $old);
+    return ['token' => $t, 'guest' => ['name' => $g['name']], 'family' => ['id' => $g['family'], 'name' => $g['fname']]];
+}
+function guest_logout(PDO $pdo, string $hash): void
+{
+    $pdo->prepare('DELETE FROM kk_guest_push WHERE tok = ?')->execute([$hash]);
+    $pdo->prepare('DELETE FROM kk_guest_tokens WHERE hash = ?')->execute([$hash]);
+}
+/* Reacties van gasten, per werkje. Hun id begint met 'g-', zodat ze nooit in het werkje zelf worden opgeslagen. */
+function guest_comments(PDO $pdo, string $fam, string $me = ''): array
+{
+    $st = $pdo->prepare('SELECT id, work, guest, name, txt, at FROM kk_guest_comments WHERE family = ? ORDER BY at');
+    $st->execute([$fam]);
+    $res = [];
+    foreach ($st->fetchAll() as $c) {
+        $x = ['id' => $c['id'], 'n' => $c['name'], 't' => $c['txt'], 'at' => (int) $c['at'], 'g' => 1];
+        if ($me !== '' && $c['guest'] === $me) $x['mine'] = 1;
+        $res[$c['work']][] = $x;
+    }
+    return $res;
+}
+function with_comments(array $work, array $extra): array
+{
+    if (!$extra) return $work;
+    $all = array_merge(array_values(array_filter((array) ($work['comments'] ?? []), 'is_array')), $extra);
+    usort($all, fn($a, $b) => (int) ($a['at'] ?? 0) <=> (int) ($b['at'] ?? 0));
+    $work['comments'] = $all;
+    return $work;
+}
+/* Alleen deze velden gaan naar een gast. Dus geen notitie, geen originele foto en geen geboortedatum. */
+function guest_pick(array $d, array $fields): array
+{
+    return array_intersect_key($d, array_flip($fields));
+}
+function guest_work(array $d): array
+{
+    $w = guest_pick($d, ['kid', 'kids', 'kind', 'title', 'date', 'img', 'thumb', 'ar', 'audio', 'audioDur', 'fav', 'stickers', 'created']);
+    if (is_array($d['photos'] ?? null)) {
+        $w['photos'] = [];
+        foreach ($d['photos'] as $p) if (is_array($p)) $w['photos'][] = guest_pick($p, ['img', 'thumb', 'ar']);
+    }
+    $w['comments'] = [];
+    foreach ((array) ($d['comments'] ?? []) as $c) if (is_array($c)) $w['comments'][] = guest_pick($c, ['id', 'n', 't', 'at']);
+    return $w;
+}
+function guest_may_see(PDO $pdo, string $fam, string $file): bool
+{
+    $st = $pdo->prepare("SELECT data FROM kk_docs WHERE family = ? AND col = 'works' AND data LIKE ?");
+    $st->execute([$fam, "%$file%"]);
+    foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $j) {
+        $w = guest_work((array) json_decode((string) $j, true));
+        $ok = [$w['img'] ?? '', $w['thumb'] ?? '', $w['audio'] ?? ''];
+        foreach ($w['photos'] ?? [] as $p) array_push($ok, $p['img'] ?? '', $p['thumb'] ?? '');
+        if (in_array($file, $ok, true)) return true;
+    }
+    return false;
+}
+
 const COLS = ['kids', 'works', 'settings'];
 const ADMIN = '*beheer*';
+const MIMES = ['jpg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp', 'm4a' => 'audio/mp4', 'webm' => 'audio/webm', 'ogg' => 'audio/ogg'];
 $UPLOADS = __DIR__ . '/uploads';
 $action = (string) ($_GET['a'] ?? '');
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -204,6 +321,7 @@ function purge_old(PDO $pdo): void
 {
     $pdo->prepare('DELETE FROM kk_fails WHERE last < ?')->execute([now() - FAIL_KEEP_MS]);
     $pdo->prepare('DELETE FROM kk_pair WHERE created < ?')->execute([now() - PAIR_MINUTES * 60000]);
+    guest_purge($pdo);
 }
 function check_fails(PDO $pdo): void
 {
@@ -245,6 +363,8 @@ if ($action === 'login' || $action === 'admin_login') {
     $st = $pdo->prepare('SELECT id, disabled FROM kk_families WHERE key_hash = ?');
     $st->execute([key_hash($key)]);
     $fam = $st->fetch();
+    // Code van 8 tekens: daarmee zet een gast de app op zijn eigen beginscherm.
+    if (!$fam && strlen(norm_key($key)) === 8 && ($g = guest_join($pdo, $key, (string) ($b['device'] ?? '')))) out($g);
     // Geen familiesleutel? Misschien een koppelcode van 6 tekens (uit de QR-code).
     if (!$fam && strlen(norm_key($key)) === 6) {
         $pdo->prepare('DELETE FROM kk_pair WHERE created < ?')->execute([now() - PAIR_MINUTES * 60000]);
@@ -261,6 +381,17 @@ if ($action === 'login' || $action === 'admin_login') {
     out(['token' => issue_token($pdo, $fam['id'], (string) ($b['device'] ?? ''))]);
 }
 
+/* ---------- gast komt binnen met een uitnodiging ---------- */
+if ($action === 'guest_join') {
+    if ($method !== 'POST') fail('POST verwacht', 405);
+    check_fails($pdo);
+    $b = body();
+    $g = guest_join($pdo, (string) ($b['code'] ?? ''), (string) ($b['device'] ?? ''));
+    if ($g) out($g);
+    add_fail($pdo);
+    fail('deze uitnodiging klopt niet of is verlopen', 403);
+}
+
 /* ---------- alle andere acties: alleen met geldige sleutel ---------- */
 $auth = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
 $token = '';
@@ -270,6 +401,16 @@ if (!preg_match('/^[a-f0-9]{64}$/', $token)) fail('niet ingelogd', 401);
 $st = $pdo->prepare('SELECT t.family, t.created, f.name, f.disabled FROM kk_tokens t LEFT JOIN kk_families f ON f.id = t.family WHERE t.hash = ?');
 $st->execute([hash('sha256', $token)]);
 $me = $st->fetch();
+if (!$me) {
+    $st = $pdo->prepare('SELECT t.hash, t.guest, t.family, t.used, g.name AS gname, f.name FROM kk_guest_tokens t
+        JOIN kk_guests g ON g.id = t.guest AND g.family = t.family JOIN kk_families f ON f.id = t.family AND f.disabled = 0 WHERE t.hash = ?');
+    $st->execute([hash('sha256', $token)]);
+    $gast = $st->fetch();
+    if ($gast) {
+        guest_action($pdo, $gast, $action, $method, $UPLOADS);
+        fail('dat kan niet als gast', 403);
+    }
+}
 if (!$me) fail('niet ingelogd', 401);
 $isAdmin = $me['family'] === ADMIN;
 if ($isAdmin && now() - (int) $me['created'] > 12 * 3600 * 1000) fail('niet ingelogd', 401); // beheer: 12 uur geldig
@@ -285,7 +426,32 @@ function valid_id($id): bool
 {
     return is_string($id) && preg_match('/^[A-Za-z0-9_-]{1,64}$/', $id) === 1;
 }
-const MIMES = ['jpg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp', 'm4a' => 'audio/mp4', 'webm' => 'audio/webm', 'ogg' => 'audio/ogg'];
+function send_file(string $path, string $ext, int $age): void
+{
+    $mime = MIMES[$ext] ?? 'application/octet-stream';
+    $size = filesize($path);
+    header('Content-Type: ' . $mime);
+    header("Cache-Control: private, max-age=$age, immutable");
+    header('Accept-Ranges: bytes');
+    // iPhone-Safari speelt geluid alleen af als het in stukjes (Range) opgehaald kan worden
+    if (preg_match('/^bytes=(\d*)-(\d*)$/', (string) ($_SERVER['HTTP_RANGE'] ?? ''), $m) && ($m[1] !== '' || $m[2] !== '')) {
+        if ($m[1] === '') { $start = max(0, $size - (int) $m[2]); $end = $size - 1; }
+        else { $start = (int) $m[1]; $end = $m[2] === '' ? $size - 1 : min((int) $m[2], $size - 1); }
+        if ($start > $end || $start >= $size) { http_response_code(416); header("Content-Range: bytes */$size"); exit; }
+        http_response_code(206);
+        header("Content-Range: bytes $start-$end/$size");
+        header('Content-Length: ' . ($end - $start + 1));
+        $fh = fopen($path, 'rb');
+        fseek($fh, $start);
+        $left = $end - $start + 1;
+        while ($left > 0 && !feof($fh)) { $chunk = fread($fh, min(65536, $left)); echo $chunk; $left -= strlen($chunk); }
+        fclose($fh);
+        exit;
+    }
+    header('Content-Length: ' . $size);
+    readfile($path);
+    exit;
+}
 /* ingesproken verhaaltjes: herken het geluidsformaat aan de eerste bytes */
 function audio_ext(string $path): string
 {
@@ -313,6 +479,85 @@ function delete_family_files(PDO $pdo, string $fam, string $dir): void
         if (is_file($p)) unlink($p);
     }
     $pdo->prepare('DELETE FROM kk_files WHERE family = ?')->execute([$fam]);
+}
+
+/* ---------- wat een gast mag: alleen wat hier staat ---------- */
+function guest_action(PDO $pdo, array $g, string $action, string $method, string $dir): void
+{
+    $fam = $g['family'];
+    if (now() - (int) $g['used'] > 3600 * 1000) { // hooguit eens per uur bijhouden
+        $pdo->prepare('UPDATE kk_guest_tokens SET used = ? WHERE hash = ?')->execute([now(), $g['hash']]);
+        $pdo->prepare('UPDATE kk_guests SET seen = ? WHERE id = ?')->execute([now(), $g['guest']]);
+    }
+    if ($action === 'state') {
+        $res = ['family' => ['id' => $fam, 'name' => $g['name']], 'guest' => ['name' => $g['gname']], 'kids' => [], 'works' => [], 'settings' => []];
+        $extra = guest_comments($pdo, $fam, $g['guest']);
+        $st = $pdo->prepare("SELECT col, id, data FROM kk_docs WHERE family = ? AND col IN ('kids', 'works')");
+        $st->execute([$fam]);
+        foreach ($st->fetchAll() as $row) {
+            $d = json_decode($row['data'], true);
+            if (!is_array($d)) continue;
+            $d = $row['col'] === 'works' ? with_comments(guest_work($d), $extra[$row['id']] ?? []) : guest_pick($d, ['name', 'color', 'order']);
+            $d['id'] = $row['id'];
+            $res[$row['col']][] = $d;
+        }
+        out($res);
+    }
+    if ($action === 'img') {
+        $id = (string) ($_GET['id'] ?? '');
+        if (!preg_match('/^[a-f0-9]{32}$/', $id)) fail('onbekend', 404);
+        $st = $pdo->prepare('SELECT ext FROM kk_files WHERE id = ? AND family = ?');
+        $st->execute([$id, $fam]);
+        $ext = (string) $st->fetchColumn();
+        if ($ext === '' || !is_file("$dir/$id.$ext") || !guest_may_see($pdo, $fam, $id)) fail('onbekend', 404);
+        send_file("$dir/$id.$ext", $ext, 7 * 86400);
+    }
+    if ($action === 'push_key') out(['key' => b64u(vapid_keys($pdo)['pub'])]);
+    if (!in_array($action, ['logout', 'comment_add', 'comment_delete', 'push_sub', 'push_unsub', 'guest_code'], true)) return;
+    if ($method !== 'POST') fail('POST verwacht', 405);
+    $b = body();
+    if ($action === 'logout') {
+        guest_logout($pdo, $g['hash']);
+        out(['ok' => true]);
+    }
+    if ($action === 'comment_add') {
+        $work = $b['work'] ?? '';
+        $txt = is_string($b['text'] ?? null) ? trim($b['text']) : '';
+        if (!valid_id($work) || $txt === '' || preg_match('/^.{1,200}$/us', $txt) !== 1) fail('ongeldige gegevens');
+        $st = $pdo->prepare("SELECT 1 FROM kk_docs WHERE family = ? AND col = 'works' AND id = ?");
+        $st->execute([$fam, $work]);
+        if (!$st->fetchColumn()) fail('onbekend', 404);
+        $st = $pdo->prepare('SELECT COUNT(*) FROM kk_guest_comments WHERE family = ? AND work = ? AND guest = ?');
+        $st->execute([$fam, $work, $g['guest']]);
+        if ((int) $st->fetchColumn() >= GUEST_COMMENTS) fail('je hebt hier al genoeg reacties geplaatst', 429);
+        $id = 'g-' . rid();
+        $pdo->prepare('INSERT INTO kk_guest_comments (id, family, work, guest, name, txt, at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+            ->execute([$id, $fam, $work, $g['guest'], $g['gname'], $txt, now()]);
+        out(['id' => $id]);
+    }
+    if ($action === 'comment_delete') { // alleen een eigen reactie
+        $pdo->prepare('DELETE FROM kk_guest_comments WHERE id = ? AND family = ? AND guest = ?')->execute([(string) ($b['id'] ?? ''), $fam, $g['guest']]);
+        out(['ok' => true]);
+    }
+    if ($action === 'push_sub') {
+        $s = push_sub_check($b);
+        if (!$s) fail('ongeldige gegevens');
+        $pdo->prepare('DELETE FROM kk_push_subs WHERE hash = ?')->execute([$s['hash']]);
+        $pdo->prepare('REPLACE INTO kk_guest_push (hash, guest, family, tok, endpoint, p256dh, auth, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+            ->execute([$s['hash'], $g['guest'], $fam, $g['hash'], $s['endpoint'], $s['p256dh'], $s['auth'], now()]);
+        out(['ok' => true]);
+    }
+    if ($action === 'push_unsub') {
+        $pdo->prepare('DELETE FROM kk_guest_push WHERE hash = ? AND guest = ?')->execute([hash('sha256', (string) ($b['endpoint'] ?? '')), $g['guest']]);
+        out(['ok' => true]);
+    }
+    if ($action === 'guest_code') { // voor de app op het beginscherm van dezelfde gast
+        $pdo->prepare("DELETE FROM kk_guest_invites WHERE guest = ? AND kind = 'code'")->execute([$g['guest']]);
+        $code = substr(str_replace('-', '', new_key()), 0, 8);
+        $pdo->prepare("INSERT INTO kk_guest_invites (hash, guest, family, kind, expires, uses) VALUES (?, ?, ?, 'code', ?, 1)")
+            ->execute([invite_hash($code), $g['guest'], $fam, now() + GUEST_CODE_MINUTES * 60000]);
+        out(['code' => substr($code, 0, 4) . '-' . substr($code, 4), 'minutes' => GUEST_CODE_MINUTES]);
+    }
 }
 
 /* ---------- beheer ---------- */
@@ -355,6 +600,9 @@ if (strpos($action, 'admin_') === 0) {
         $pdo->prepare('UPDATE kk_families SET key_hash = ? WHERE id = ?')->execute([key_hash($key), $id]);
         $pdo->prepare('DELETE FROM kk_tokens WHERE family = ?')->execute([$id]);
         $pdo->prepare('DELETE FROM kk_pair WHERE family = ?')->execute([$id]);
+        // Uitgelogde toestellen krijgen ook geen meldingen meer (met de naam van het kind erin). Na opnieuw inloggen meldt de app zich weer aan.
+        $pdo->prepare('DELETE FROM kk_push_subs WHERE family = ?')->execute([$id]);
+        guest_revoke($pdo, 'family', $id);
         out(['key' => $key]);
     }
     if ($action === 'admin_block') {
@@ -365,7 +613,8 @@ if (strpos($action, 'admin_') === 0) {
     if ($action === 'admin_delete') {
         if (trim((string) ($b['confirm'] ?? '')) !== $fam['name']) fail('typ de naam van de familie ter bevestiging');
         delete_family_files($pdo, $id, $UPLOADS);
-        foreach (['kk_docs', 'kk_tokens', 'kk_push_subs', 'kk_push_queue', 'kk_pair'] as $t) $pdo->prepare("DELETE FROM `$t` WHERE family = ?")->execute([$id]);
+        foreach (['kk_docs', 'kk_tokens', 'kk_push_subs', 'kk_push_queue', 'kk_pair', 'kk_guests', 'kk_guest_comments'] as $t) $pdo->prepare("DELETE FROM `$t` WHERE family = ?")->execute([$id]);
+        guest_revoke($pdo, 'family', $id);
         $pdo->prepare('DELETE FROM kk_families WHERE id = ?')->execute([$id]);
         out(['ok' => true]);
     }
@@ -378,7 +627,9 @@ switch ($action) {
     case 'state': {
         purge_old($pdo); // ook opruimen als er lang niemand inlogt
         guard_uploads($UPLOADS);
-        $res = ['family' => ['name' => $me['name']], 'kids' => [], 'works' => [], 'settings' => []];
+        // 'guests' vertelt de app dat deze server gasten kent
+        $res = ['family' => ['name' => $me['name']], 'guests' => true, 'kids' => [], 'works' => [], 'settings' => []];
+        $extra = guest_comments($pdo, $FAM);
         $st = $pdo->prepare('SELECT col, id, data FROM kk_docs WHERE family = ?');
         $st->execute([$FAM]);
         foreach ($st->fetchAll() as $row) {
@@ -388,6 +639,7 @@ switch ($action) {
             if ($row['col'] === 'settings' && $row['id'] === 'lock') {
                 $d = ['salt' => $d['salt'] ?? '', 'hash' => $d['hash'] ?? '', 'set' => $d['set'] ?? 0];
             }
+            if ($row['col'] === 'works') $d = with_comments($d, $extra[$row['id']] ?? []);
             $d['id'] = $row['id'];
             $res[$row['col']][] = $d;
         }
@@ -402,6 +654,10 @@ switch ($action) {
         $data = $b['data'] ?? null;
         if (!in_array($col, COLS, true) || !valid_id($id) || !is_array($data)) fail('ongeldige gegevens');
         unset($data['id']);
+        // Reacties van gasten staan in een eigen tabel: nooit ook nog in het werkje zelf bewaren.
+        if ($col === 'works' && is_array($data['comments'] ?? null)) {
+            $data['comments'] = array_values(array_filter($data['comments'], fn($c) => is_array($c) && strpos((string) ($c['id'] ?? ''), 'g-') !== 0));
+        }
         if (!empty($b['merge'])) {
             $st = $pdo->prepare('SELECT data FROM kk_docs WHERE family = ? AND col = ? AND id = ?');
             $st->execute([$FAM, $col, $id]);
@@ -438,6 +694,7 @@ switch ($action) {
         $b = body();
         if (!in_array($b['col'] ?? '', COLS, true) || !valid_id($b['id'] ?? '')) fail('ongeldige gegevens');
         $pdo->prepare('DELETE FROM kk_docs WHERE family = ? AND col = ? AND id = ?')->execute([$FAM, $b['col'], $b['id']]);
+        if ($b['col'] === 'works') $pdo->prepare('DELETE FROM kk_guest_comments WHERE family = ? AND work = ?')->execute([$FAM, $b['id']]);
         out(['ok' => true]);
     }
 
@@ -451,6 +708,59 @@ switch ($action) {
         out(['code' => substr($code, 0, 3) . '-' . substr($code, 3), 'minutes' => PAIR_MINUTES]);
     }
 
+    /* ---------- opa en oma uitnodigen ---------- */
+    case 'guest_list': {
+        $st = $pdo->prepare('SELECT g.id, g.name, g.seen,
+            (SELECT COUNT(*) FROM kk_guest_tokens t WHERE t.guest = g.id) AS devices,
+            (SELECT MAX(i.expires) FROM kk_guest_invites i WHERE i.guest = g.id AND i.kind = \'link\' AND i.uses > 0 AND i.expires > ?) AS invite
+            FROM kk_guests g WHERE g.family = ? ORDER BY g.created');
+        $st->execute([now(), $FAM]);
+        $rows = $st->fetchAll();
+        foreach ($rows as &$r) foreach (['seen', 'devices', 'invite'] as $k) $r[$k] = (int) $r[$k];
+        out(['guests' => $rows]);
+    }
+
+    case 'guest_invite': { // nieuwe gast (naam) of een nieuwe link voor een bestaande gast (id)
+        if ($method !== 'POST') fail('POST verwacht', 405);
+        $b = body();
+        $id = is_string($b['id'] ?? null) ? $b['id'] : '';
+        if ($id !== '') {
+            $st = $pdo->prepare('SELECT name FROM kk_guests WHERE id = ? AND family = ?');
+            $st->execute([$id, $FAM]);
+            $name = $st->fetchColumn();
+            if ($name === false) fail('onbekend', 404);
+            $pdo->prepare('UPDATE kk_guests SET invited = ? WHERE id = ?')->execute([now(), $id]);
+        } else {
+            $name = is_string($b['name'] ?? null) ? trim($b['name']) : '';
+            if (preg_match('/^[^\p{C}]{1,20}$/u', $name) !== 1) fail('vul een naam in van hooguit 20 tekens');
+            $st = $pdo->prepare('SELECT COUNT(*) FROM kk_guests WHERE family = ?');
+            $st->execute([$FAM]);
+            if ((int) $st->fetchColumn() >= GUEST_MAX) fail('er zijn al ' . GUEST_MAX . ' gasten; verwijder er eerst een');
+            $id = rid();
+            $pdo->prepare('INSERT INTO kk_guests (id, family, name, created, invited) VALUES (?, ?, ?, ?, ?)')->execute([$id, $FAM, $name, now(), now()]);
+        }
+        $pdo->prepare('DELETE FROM kk_guest_invites WHERE guest = ?')->execute([$id]); // de vorige link vervalt
+        $code = rid(16);
+        $pdo->prepare("INSERT INTO kk_guest_invites (hash, guest, family, kind, expires, uses) VALUES (?, ?, ?, 'link', ?, ?)")
+            ->execute([invite_hash($code), $id, $FAM, now() + INVITE_DAYS * 86400000, INVITE_USES]);
+        out(['id' => $id, 'name' => $name, 'code' => $code, 'days' => INVITE_DAYS, 'uses' => INVITE_USES]);
+    }
+
+    case 'guest_remove': {
+        if ($method !== 'POST') fail('POST verwacht', 405);
+        $id = (string) (body()['id'] ?? '');
+        $st = $pdo->prepare('DELETE FROM kk_guests WHERE id = ? AND family = ?');
+        $st->execute([$id, $FAM]);
+        if ($st->rowCount()) guest_revoke($pdo, 'guest', $id);
+        out(['ok' => true]);
+    }
+
+    case 'guest_comment_delete': { // de familie mag elke reactie van een gast weghalen
+        if ($method !== 'POST') fail('POST verwacht', 405);
+        $pdo->prepare('DELETE FROM kk_guest_comments WHERE id = ? AND family = ?')->execute([(string) (body()['id'] ?? ''), $FAM]);
+        out(['ok' => true]);
+    }
+
     case 'push_key': {
         out(['key' => b64u(vapid_keys($pdo)['pub'])]);
     }
@@ -458,12 +768,11 @@ switch ($action) {
     case 'push_sub': {
         if ($method !== 'POST') fail('POST verwacht', 405);
         $b = body();
-        $ep = (string) ($b['endpoint'] ?? '');
-        $p = (string) ($b['p256dh'] ?? '');
-        $a = (string) ($b['auth'] ?? '');
-        if (!push_endpoint_ok($ep) || !preg_match('/^[A-Za-z0-9_-]{80,100}$/', $p) || !preg_match('/^[A-Za-z0-9_-]{16,30}$/', $a)) fail('ongeldige gegevens');
+        $s = push_sub_check($b);
+        if (!$s) fail('ongeldige gegevens');
+        $pdo->prepare('DELETE FROM kk_guest_push WHERE hash = ?')->execute([$s['hash']]);
         $pdo->prepare('REPLACE INTO kk_push_subs (hash, family, endpoint, p256dh, auth, device, created) VALUES (?, ?, ?, ?, ?, ?, ?)')
-            ->execute([hash('sha256', $ep), $FAM, $ep, $p, $a, substr((string) ($b['device'] ?? ''), 0, 40), now()]);
+            ->execute([$s['hash'], $FAM, $s['endpoint'], $s['p256dh'], $s['auth'], substr((string) ($b['device'] ?? ''), 0, 40), now()]);
         out(['ok' => true]);
     }
 
@@ -499,29 +808,7 @@ switch ($action) {
         $ext = $st->fetchColumn();
         $path = "$UPLOADS/$id.$ext";
         if (!$ext || !is_file($path)) fail('onbekend', 404);
-        $mime = MIMES[$ext] ?? 'application/octet-stream';
-        $size = filesize($path);
-        header('Content-Type: ' . $mime);
-        header('Cache-Control: private, max-age=31536000, immutable');
-        header('Accept-Ranges: bytes');
-        // iPhone-Safari speelt geluid alleen af als het in stukjes (Range) opgehaald kan worden
-        if (preg_match('/^bytes=(\d*)-(\d*)$/', (string) ($_SERVER['HTTP_RANGE'] ?? ''), $m) && ($m[1] !== '' || $m[2] !== '')) {
-            if ($m[1] === '') { $start = max(0, $size - (int) $m[2]); $end = $size - 1; }
-            else { $start = (int) $m[1]; $end = $m[2] === '' ? $size - 1 : min((int) $m[2], $size - 1); }
-            if ($start > $end || $start >= $size) { http_response_code(416); header("Content-Range: bytes */$size"); exit; }
-            http_response_code(206);
-            header("Content-Range: bytes $start-$end/$size");
-            header('Content-Length: ' . ($end - $start + 1));
-            $fh = fopen($path, 'rb');
-            fseek($fh, $start);
-            $left = $end - $start + 1;
-            while ($left > 0 && !feof($fh)) { $chunk = fread($fh, min(65536, $left)); echo $chunk; $left -= strlen($chunk); }
-            fclose($fh);
-            exit;
-        }
-        header('Content-Length: ' . $size);
-        readfile($path);
-        exit;
+        send_file($path, (string) $ext, 31536000);
     }
 
     case 'file_delete': {
