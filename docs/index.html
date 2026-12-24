@@ -1570,6 +1570,8 @@ $('#kidsSheet').addEventListener('click',async e=>{const b=e.target.closest('but
   }catch(err){$('#kerr').textContent=db?'Opslaan lukte niet.':'Opslaan werkt hier niet.'}});
 
 /* ---------- kindmodus & ouder-code ---------- */
+// Terugvegen kan een bewaarde pagina van vóór de kindmodus terughalen: dan opnieuw laden, zodat de kindmodus klopt.
+addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 let lock=null;try{lock=JSON.parse(localStorage.getItem('kk-lock')||'null')}catch(e){}
 let lk={mode:'unlock',pin:'',first:'',msg:'',after:''},fails=0,blockUntil=0;
 async function sha(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
