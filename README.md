@@ -52,7 +52,7 @@ Foto's worden in de app al verkleind tot max. ±2200 pixels (meestal 0,5–1,5 M
    |-------|-----------|----------------------|
    | CNAME | knutselkast | coenlips.github.io.  |
 
-3. Open https://knutselkast.coenlips.nl/beheer.html, log in met het beheerwachtwoord
+3. Open https://knutselkast.coenlips.nl/beheer.html, log in met het beheerwachtwoord (de gebruikersnaam `beheerder` staat al ingevuld, voor je wachtwoordmanager)
    en maak een familie aan (zie hieronder).
 
 ## Families en sleutels

@@ -31,6 +31,7 @@ button:disabled{opacity:.5}
 :focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 input{min-height:46px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:transparent;color:var(--ink);width:100%}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row input{flex:1 1 220px;width:auto}
+.login{display:grid;gap:6px;max-width:420px}.login label{font-weight:700}.login button{margin-top:8px}.login input[readonly]{background:var(--bg);color:var(--muted)}
 .msg{color:var(--red);font-weight:700;min-height:1.4em;margin:8px 0 0}
 .key{font:800 clamp(22px,5vw,34px)/1.2 ui-monospace,Menlo,monospace;letter-spacing:.04em;background:var(--bg);border:2px dashed var(--blue);border-radius:12px;padding:14px;text-align:center;margin:10px 0;user-select:all;overflow-wrap:anywhere}
 .note{color:var(--muted);font-size:14px}
@@ -53,7 +54,9 @@ input{min-height:46px;border:2px solid var(--line);border-radius:12px;padding:8p
 <main id="main">
   <section class="card" id="loginCard">
     <h2>Inloggen</h2>
-    <form id="login" class="row"><input type="password" id="pw" autocomplete="current-password" placeholder="Beheerwachtwoord" aria-label="Beheerwachtwoord"><button class="pri" type="submit">Inloggen</button></form>
+    <!-- De gebruikersnaam staat vast en gaat niet naar de server: hij is er zodat een wachtwoordmanager deze inlog herkent en bewaart. -->
+    <form id="login" class="login"><label for="user">Gebruikersnaam</label><input type="text" id="user" name="username" autocomplete="username" value="beheerder" readonly>
+      <label for="pw">Beheerwachtwoord</label><input type="password" id="pw" name="password" autocomplete="current-password"><button class="pri" type="submit">Inloggen</button></form>
     <p class="msg" id="lmsg"></p>
   </section>
 
