@@ -1,22 +1,22 @@
 # Veiligheid en onderhoud van de knutselkast
 
-Laatste controle: 12 december 2026 (PHP-versie). Onderdelen van anderen: 11 december 2026.
+Laatste controle: 26 december 2026.
 
 ## Gebruikte onderdelen van anderen
 
 | Onderdeel | Versie in de knutselkast | Nieuwste (dec 2026) | Waar | Licentie | Waarvoor |
 |---|---|---|---|---|---|
 | QR Code Generator (Kazuhiko Arase) | 1.4.4 | 2.0.4 (`qrcode-generator`) | `docs/qrcode.js` | MIT | QR-code om een ander toestel te koppelen |
-| Nunito (via @fontsource/nunito) | 5.3.1 | 5.3.1 | `docs/fonts/` | SIL OFL 1.1 | Lettertype voor de tekst |
-| Baloo 2 (via @fontsource/baloo-2) | 5.3.1 | 5.3.1 | `docs/fonts/` | SIL OFL 1.1 | Lettertype voor de koppen |
+| Nunito (via @fontsource/nunito) | 5.3.1 | 6.0.0 (25 december 2026) | `docs/fonts/` | SIL OFL 1.1 | Lettertype voor de tekst |
+| Baloo 2 (via @fontsource/baloo-2) | 5.3.1 | 6.0.0 (25 december 2026) | `docs/fonts/` | SIL OFL 1.1 | Lettertype voor de koppen |
 
-`npm audit` op qrcode-generator 1.4.4: geen bekende kwetsbaarheden (11 december 2026).
+`npm audit` op qrcode-generator 1.4.4: geen bekende kwetsbaarheden (26 december 2026). Lettertypes zijn geen programma's; een nieuwe versie van Fontsource verandert vooral hoe het pakket is opgebouwd. Bijwerken is niet nodig voor de veiligheid.
 
 Alle onderdelen staan op de eigen site. De app laadt niets van een CDN of een andere site, ook de lettertypes niet meer.
 
 De server (`server/knutselkast-api/`) is gewone PHP zonder onderdelen van anderen. Wel belangrijk:
 
-- **PHP-versie bij de hosting:** 8.6 (gecontroleerd op 12 december 2026). Kijk elke maand of die nog beveiligingsupdates krijgt. De API werkt met PHP 7.4 en hoger.
+- **PHP-versie bij de hosting:** 8.6 (geregeld op 12 december 2026). Kijk elke maand of die nog beveiligingsupdates krijgt. De API werkt met PHP 7.4 en hoger.
 - **MySQL/MariaDB** wordt door de hosting bijgehouden.
 
 ## Wat er al goed geregeld is
@@ -42,7 +42,17 @@ De server (`server/knutselkast-api/`) is gewone PHP zonder onderdelen van andere
 - De cronjob via een webadres werkt alleen met de geheime `cron_key`.
 - Teksten van gebruikers (titels, notities, namen, reacties) worden altijd ge-escaped voordat ze in de pagina komen.
 
-## Verbeterd bij deze controle
+## Nagekeken op 26 december 2026
+
+Niets hoefde verbeterd te worden. Nagekeken is de nieuwe opa-en-oma-modus (gasten) van 24 december, en de nieuwe knop naar de beheerpagina:
+
+- Gasten mogen op de server alleen wat in `guest_action()` staat en zien alleen de velden uit `guest_work()`. Alle databasevragen gebruiken `prepare()` en filteren op de familie.
+- Uitnodigingen, codes en inlogtokens van gasten staan alleen als hash in de database. Een uitnodiging wordt in één stap afgeteld, zodat hij nooit vaker werkt dan bedoeld.
+- Een korte code (8 tekens) werkt 10 minuten en één keer; raden wordt beperkt door hetzelfde maximum aantal pogingen per IP als bij de familiesleutel (zie wel het punt hieronder bij "Kleine punten om te onthouden").
+- Reacties en namen van gasten worden in de app ge-escaped.
+- Een nieuwe familiesleutel, een geblokkeerde of verwijderde familie, of een verwijderde gast: dan stopt de toegang van de gasten ook echt.
+
+## Verbeterd bij de controle van 11 en 12 december 2026
 
 1. **Content-Security-Policy** op `index.html` en `beheer.html`. De browser voert alleen scripts van de eigen site uit, plus precies de inline scripts van de app (herkend aan hun sha256-vingerafdruk). De pagina mag ook alleen met de eigen site en de API praten. De CSP wordt bij het online zetten automatisch toegevoegd door `tools/csp.py` (zie `.github/workflows/pages.yml`), omdat de vingerafdruk bij elke versie verandert.
 2. **Lettertypes op de eigen site** in plaats van bij Google Fonts. Daardoor krijgt Google niet meer bij elk bezoek het IP-adres van de gebruiker.
@@ -58,6 +68,7 @@ De server (`server/knutselkast-api/`) is gewone PHP zonder onderdelen van andere
 - Er is geen maximum aan de totale hoeveelheid foto's per familie (wel 15 MB per bestand). Op `beheer.html` zie je per familie hoeveel ruimte er gebruikt wordt.
 - Een gast kan met de korte code voor het beginscherm nog een toestel koppelen (samen hooguit 5) en die code dus ook aan een ander geven. De ouder ziet per gast het aantal toestellen en kan de gast verwijderen.
 - Wat een gast al heeft gezien, opgeslagen of als schermafdruk heeft bewaard, is niet terug te halen. Foto's kunnen nog hooguit 7 dagen in het geheugen van de browser van de gast staan.
+- Wie een code inwisselt (een eigen gastcode of een koppelcode), zet daarmee de teller van foute pogingen voor zijn IP weer op nul. Een gast of familielid kan zo vaker raden dan 5 keer per 10 minuten. Het risico is klein: familiesleutels zijn te lang om te raden en korte codes werken maar 10 minuten. Verbetering voor later: de teller bij het inwisselen niet meer wissen, of `guest_code` beperken tot een paar keer per uur.
 - De kindercode (kindermodus) is een kinderslot, geen echte beveiliging: iedereen in de familie kan hem omzeilen.
 - De API zegt of een sleutel klopt. Dat is nodig om in te loggen. Raden wordt beperkt door het maximum aantal pogingen.
 
