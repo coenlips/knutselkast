@@ -42,13 +42,17 @@ De server (`server/knutselkast-api/`) is gewone PHP zonder onderdelen van andere
 - De cronjob via een webadres werkt alleen met de geheime `cron_key`.
 - Teksten van gebruikers (titels, notities, namen, reacties) worden altijd ge-escaped voordat ze in de pagina komen.
 
+## Verbeterd op 26 december 2026
+
+1. **De teller van foute pogingen gaat niet meer op nul na een code.** Wie een koppelcode of een gastcode inwisselde, zette daarmee de teller voor zijn IP weer op nul. Omdat iedereen van de familie en elke gast zelf zulke codes kan maken, kon die zo vaker raden dan 5 keer per 10 minuten. Nu zet alleen inloggen met de echte familiesleutel of het beheerwachtwoord de teller op nul.
+
 ## Nagekeken op 26 december 2026
 
 Niets hoefde verbeterd te worden. Nagekeken is de nieuwe opa-en-oma-modus (gasten) van 24 december, en de nieuwe knop naar de beheerpagina:
 
 - Gasten mogen op de server alleen wat in `guest_action()` staat en zien alleen de velden uit `guest_work()`. Alle databasevragen gebruiken `prepare()` en filteren op de familie.
 - Uitnodigingen, codes en inlogtokens van gasten staan alleen als hash in de database. Een uitnodiging wordt in één stap afgeteld, zodat hij nooit vaker werkt dan bedoeld.
-- Een korte code (8 tekens) werkt 10 minuten en één keer; raden wordt beperkt door hetzelfde maximum aantal pogingen per IP als bij de familiesleutel (zie wel het punt hieronder bij "Kleine punten om te onthouden").
+- Een korte code (8 tekens) werkt 10 minuten en één keer; raden wordt beperkt door hetzelfde maximum aantal pogingen per IP als bij de familiesleutel.
 - Reacties en namen van gasten worden in de app ge-escaped.
 - Een nieuwe familiesleutel, een geblokkeerde of verwijderde familie, of een verwijderde gast: dan stopt de toegang van de gasten ook echt.
 
@@ -68,7 +72,6 @@ Niets hoefde verbeterd te worden. Nagekeken is de nieuwe opa-en-oma-modus (gaste
 - Er is geen maximum aan de totale hoeveelheid foto's per familie (wel 15 MB per bestand). Op `beheer.html` zie je per familie hoeveel ruimte er gebruikt wordt.
 - Een gast kan met de korte code voor het beginscherm nog een toestel koppelen (samen hooguit 5) en die code dus ook aan een ander geven. De ouder ziet per gast het aantal toestellen en kan de gast verwijderen.
 - Wat een gast al heeft gezien, opgeslagen of als schermafdruk heeft bewaard, is niet terug te halen. Foto's kunnen nog hooguit 7 dagen in het geheugen van de browser van de gast staan.
-- Wie een code inwisselt (een eigen gastcode of een koppelcode), zet daarmee de teller van foute pogingen voor zijn IP weer op nul. Een gast of familielid kan zo vaker raden dan 5 keer per 10 minuten. Het risico is klein: familiesleutels zijn te lang om te raden en korte codes werken maar 10 minuten. Verbetering voor later: de teller bij het inwisselen niet meer wissen, of `guest_code` beperken tot een paar keer per uur.
 - De kindercode (kindermodus) is een kinderslot, geen echte beveiliging: iedereen in de familie kan hem omzeilen.
 - De API zegt of een sleutel klopt. Dat is nodig om in te loggen. Raden wordt beperkt door het maximum aantal pogingen.
 
