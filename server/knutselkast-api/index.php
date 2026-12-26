@@ -246,7 +246,7 @@ function guest_join(PDO $pdo, string $code, string $device): ?array
     $g = $st->fetch();
     if (!$g) return null;
     if ((int) $g['disabled']) fail('deze familie is geblokkeerd', 403);
-    $pdo->prepare('DELETE FROM kk_fails WHERE ip = ?')->execute([client_ip()]);
+    // De teller van foute pogingen blijft staan: een gast kan zelf codes maken, en mag daarmee het maximum niet omzeilen.
     $t = bin2hex(random_bytes(32));
     $n = now();
     $pdo->prepare('INSERT INTO kk_guest_tokens (hash, guest, family, created, used, device) VALUES (?, ?, ?, ?, ?, ?)')
@@ -341,9 +341,11 @@ function add_fail(PDO $pdo): void
         ->execute([client_ip(), now(), now() - 10 * 60 * 1000]);
     usleep(800000);
 }
-function issue_token(PDO $pdo, string $family, string $device): string
+/* $wis: alleen na de echte familiesleutel of het beheerwachtwoord de teller van foute pogingen op nul zetten.
+   Na een koppelcode niet: die kan iedereen van de familie zelf maken, en zo zou het maximum te omzeilen zijn. */
+function issue_token(PDO $pdo, string $family, string $device, bool $wis = false): string
 {
-    $pdo->prepare('DELETE FROM kk_fails WHERE ip = ?')->execute([client_ip()]);
+    if ($wis) $pdo->prepare('DELETE FROM kk_fails WHERE ip = ?')->execute([client_ip()]);
     $t = bin2hex(random_bytes(32));
     $pdo->prepare('INSERT INTO kk_tokens (hash, family, created, device) VALUES (?, ?, ?, ?)')
         ->execute([hash('sha256', $t), $family, now(), substr($device, 0, 100)]);
@@ -361,7 +363,7 @@ if ($action === 'login' || $action === 'admin_login') {
             add_fail($pdo);
             fail('onjuist wachtwoord', 403);
         }
-        out(['token' => issue_token($pdo, ADMIN, 'beheer')]);
+        out(['token' => issue_token($pdo, ADMIN, 'beheer', true)]);
     }
     $key = (string) ($b['key'] ?? $b['password'] ?? '');
     $st = $pdo->prepare('SELECT id, disabled FROM kk_families WHERE key_hash = ?');
@@ -370,6 +372,7 @@ if ($action === 'login' || $action === 'admin_login') {
     // Code van 8 tekens: daarmee zet een gast de app op zijn eigen beginscherm.
     if (!$fam && strlen(norm_key($key)) === 8 && ($g = guest_join($pdo, $key, (string) ($b['device'] ?? '')))) out($g);
     // Geen familiesleutel? Misschien een koppelcode van 6 tekens (uit de QR-code).
+    $echteSleutel = (bool) $fam;   // de familiesleutel zelf, geen koppelcode
     if (!$fam && strlen(norm_key($key)) === 6) {
         $pdo->prepare('DELETE FROM kk_pair WHERE created < ?')->execute([now() - PAIR_MINUTES * 60000]);
         $st = $pdo->prepare('SELECT p.family AS id, f.disabled FROM kk_pair p JOIN kk_families f ON f.id = p.family WHERE p.hash = ? AND p.uses < ?');
@@ -382,7 +385,7 @@ if ($action === 'login' || $action === 'admin_login') {
         fail('onbekende sleutel', 403);
     }
     if ((int) $fam['disabled']) fail('deze familie is geblokkeerd', 403);
-    out(['token' => issue_token($pdo, $fam['id'], (string) ($b['device'] ?? ''))]);
+    out(['token' => issue_token($pdo, $fam['id'], (string) ($b['device'] ?? ''), $echteSleutel)]);
 }
 
 /* ---------- gast komt binnen met een uitnodiging ---------- */
