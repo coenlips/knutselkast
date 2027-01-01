@@ -1,16 +1,16 @@
 # Veiligheid en onderhoud van de knutselkast
 
-Laatste controle: 26 december 2026.
+Laatste controle: 1 januari 2027.
 
 ## Gebruikte onderdelen van anderen
 
-| Onderdeel | Versie in de knutselkast | Nieuwste (dec 2026) | Waar | Licentie | Waarvoor |
+| Onderdeel | Versie in de knutselkast | Nieuwste (jan 2027) | Waar | Licentie | Waarvoor |
 |---|---|---|---|---|---|
-| QR Code Generator (Kazuhiko Arase) | 1.4.4 | 2.0.4 (`qrcode-generator`) | `docs/qrcode.js` | MIT | QR-code om een ander toestel te koppelen |
-| Nunito (via @fontsource/nunito) | 5.3.1 | 6.0.0 (25 december 2026) | `docs/fonts/` | SIL OFL 1.1 | Lettertype voor de tekst |
-| Baloo 2 (via @fontsource/baloo-2) | 5.3.1 | 6.0.0 (25 december 2026) | `docs/fonts/` | SIL OFL 1.1 | Lettertype voor de koppen |
+| QR Code Generator (Kazuhiko Arase, `qrcode-generator`) | 2.0.4 | 2.0.4 | `docs/qrcode.js` | MIT | QR-code om een ander toestel te koppelen |
+| Nunito (via @fontsource/nunito) | 6.0.2 | 6.0.2 | `docs/fonts/` | SIL OFL 1.1 | Lettertype voor de tekst |
+| Baloo 2 (via @fontsource/baloo-2) | 6.0.3 | 6.0.3 | `docs/fonts/` | SIL OFL 1.1 | Lettertype voor de koppen |
 
-`npm audit` op qrcode-generator 1.4.4: geen bekende kwetsbaarheden (26 december 2026). Lettertypes zijn geen programma's; een nieuwe versie van Fontsource verandert vooral hoe het pakket is opgebouwd. Bijwerken is niet nodig voor de veiligheid.
+`npm audit` op qrcode-generator 2.0.4: geen bekende kwetsbaarheden (1 januari 2027). Lettertypes zijn geen programma's; een nieuwe versie van Fontsource verandert vooral hoe het pakket is opgebouwd. Bijwerken is niet nodig voor de veiligheid.
 
 Alle onderdelen staan op de eigen site. De app laadt niets van een CDN of een andere site, ook de lettertypes niet meer.
 
@@ -41,6 +41,11 @@ De server (`server/knutselkast-api/`) is gewone PHP zonder onderdelen van andere
 - Koppelcodes (QR) zijn 10 minuten geldig en maximaal 3 keer te gebruiken.
 - De cronjob via een webadres werkt alleen met de geheime `cron_key`.
 - Teksten van gebruikers (titels, notities, namen, reacties) worden altijd ge-escaped voordat ze in de pagina komen.
+
+## Bijgewerkt op 1 januari 2027
+
+1. **QR Code Generator van 1.4.4 naar 2.0.4.** Het bestand `docs/qrcode.js` is nu `dist/qrcode.js` uit het npm-pakket (dezelfde als in Ricetta). Ten opzichte van 1.4.4 is alleen het tekenen op een canvas verbeterd (rijen en kolommen waren omgedraaid); de knutselkast gebruikt `createSvgTag` en dat is niet veranderd.
+2. **Lettertypes Nunito (6.0.2) en Baloo 2 (6.0.3).** Zelfde lettertype en dezelfde maten; Fontsource heeft de Latijnse set opnieuw samengesteld met wat extra tekens (elk bestand ongeveer 1 kB groter; alleen de `Ă` zit niet meer in Nunito, die komt in het Nederlands niet voor). De licentiebestanden in `docs/fonts/` komen uit de nieuwe pakketten.
 
 ## Verbeterd op 26 december 2026
 
